@@ -55,7 +55,10 @@ impl Daemon {
         // never shadow the runtimes LocDev put first (a pnpm or node in
         // ~/.local/bin was taken over the project's own).
         let mut dirs: Vec<PathBuf> = std::env::split_paths(&base).collect();
-        for extra in locdev_scaffold::tools::extra_dirs(&home) {
+        for extra in locdev_scaffold::tools::extra_dirs(&home)
+            .into_iter()
+            .chain(self.runtimes.off_path_dirs())
+        {
             if extra.is_dir() && !dirs.contains(&extra) {
                 dirs.push(extra);
             }

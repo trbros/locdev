@@ -226,6 +226,16 @@ const META: &[Meta] = &[
         ],
         ..meta("tunnel start", "sites", "0.3")
     },
+    meta("lan", "sites", "0.20"),
+    Meta {
+        examples: &["locdev lan start shop", "locdev lan stop shop"],
+        notes: &[
+            "The site gets a port on this computer's network address (http://192.168.…:8800) that reaches only it; links, redirects and cookies are translated, and Vite's assets and hot reload work on the phone. Off until you start it, and it ends when LocDev stops. Plain HTTP: features browsers keep for HTTPS (camera, service workers) need `locdev tunnel`.",
+        ],
+        ..meta("lan start", "sites", "0.20")
+    },
+    meta("lan stop", "sites", "0.20"),
+    meta("lan list", "sites", "0.20"),
     meta("tunnel stop", "sites", "0.3"),
     meta("tunnel list", "sites", "0.3"),
     meta("tunnel logs", "sites", "0.3"),

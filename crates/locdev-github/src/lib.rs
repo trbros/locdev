@@ -146,6 +146,13 @@ pub fn gh_cli_token() -> Result<Token> {
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
+        // The system's certificates, so downloads also work behind an antivirus or
+        // a company proxy that inspects HTTPS.
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
         .timeout_global(Some(Duration::from_secs(30)))
         .http_status_as_error(false)
         .user_agent(concat!("locdev/", env!("CARGO_PKG_VERSION")))

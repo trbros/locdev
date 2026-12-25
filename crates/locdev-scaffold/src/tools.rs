@@ -192,25 +192,7 @@ const DEFS: &[Def] = &[
         description: "JavaScript runtime and package manager.",
         docs: "https://bun.com/docs/installation",
         programs: &["bun"],
-        // Bun's own installers (into ~/.bun/bin). `npm install -g` lands in
-        // the global prefix of whichever Node comes first: /usr for a system
-        // Node (fails without sudo), or one LocDev Node version only.
-        install: Install::Commands(&[
-            cmd(
-                Os::Windows,
-                "powershell",
-                &[
-                    "-NoProfile",
-                    "-Command",
-                    "irm https://bun.com/install.ps1 | iex",
-                ],
-            ),
-            cmd(
-                Os::Unix,
-                "bash",
-                &["-c", "curl -fsSL https://bun.com/install | bash"],
-            ),
-        ]),
+        install: Install::Runtime("bun"),
     },
     Def {
         id: "python",
@@ -636,19 +618,15 @@ mod tests {
         }
         // Everything that has a command for every OS gets steps here.
         for id in [
-            "laravel", "symfony", "bun", "uv", "poetry", "cargo", "rustup", "wp", "rails", "dotnet",
+            "laravel", "symfony", "uv", "poetry", "cargo", "rustup", "wp", "rails", "dotnet",
         ] {
             assert!(install_steps(id, home).is_some(), "{id}");
         }
-        // Bun through its own installer, never `npm install -g`.
-        assert!(
-            !install_steps("bun", home).unwrap()[0]
-                .display()
-                .contains("npm")
-        );
-        assert!(
-            install_steps("php", home).is_none(),
-            "runtimes install as runtimes"
-        );
+        for id in ["php", "node", "pnpm", "bun", "composer"] {
+            assert!(
+                install_steps(id, home).is_none(),
+                "{id}: runtimes install as runtimes"
+            );
+        }
     }
 }

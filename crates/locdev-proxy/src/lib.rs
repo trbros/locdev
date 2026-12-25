@@ -3,6 +3,7 @@
 //! (needed for Vite/Next.js hot reload).
 
 pub mod files;
+pub mod lan;
 pub mod metrics;
 mod pages;
 
@@ -63,6 +64,8 @@ pub(crate) struct Origin {
 pub struct Route {
     pub name: String,
     pub port: Option<u16>,
+    /// The port of the asset server next to it (Vite in a Laravel site).
+    pub helper: Option<u16>,
     /// HTTPS only: plain HTTP is redirected (when HTTPS is being served).
     pub secure: bool,
     /// Subdomains that go somewhere else than the site's port.
@@ -162,6 +165,8 @@ pub type Failures = tokio::sync::mpsc::UnboundedSender<HttpFailure>;
 pub struct Proxy {
     routes: Arc<Routes>,
     client: Client<HttpConnector, Incoming>,
+    /// For requests the proxy makes itself (`nuxt_retry`).
+    own: Client<HttpConnector, Full<Bytes>>,
     failures: Option<Failures>,
 }
 
@@ -176,6 +181,7 @@ impl Proxy {
         Arc::new(Self {
             routes,
             client,
+            own: Client::builder(TokioExecutor::new()).build_http(),
             failures,
         })
     }
@@ -362,8 +368,9 @@ impl Proxy {
         relabel_next_dev_origin(headers, host, &shown_path);
         relabel_nuxt_dev_host(headers, host, &shown_path);
 
+        let retry = nuxt_retry(&req, host);
         let mut response = match self.client.request(req).await {
-            Ok(response) => response,
+            Ok(response) => self.past_nuxt_host_check(response, retry).await,
             Err(error) => {
                 debug!(site = %route.name, %error, "upstream unavailable");
                 record(502, true);
@@ -403,8 +410,73 @@ impl Proxy {
             self.report(failure(response.status().as_u16(), false));
         }
 
-        response.map(|body| body.boxed())
+        response
     }
+
+    /// Sends `retry` when `response` is Nuxt's refusal of the host.
+    async fn past_nuxt_host_check(
+        &self,
+        response: Response<Incoming>,
+        retry: Option<Request<Full<Bytes>>>,
+    ) -> Response<Body> {
+        let refused = response.status() == StatusCode::FORBIDDEN
+            && response
+                .headers()
+                .get(header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok()?.parse::<usize>().ok())
+                .is_some_and(|n| n >= NUXT_FORBIDDEN.len() && n <= 1024);
+        let Some(retry) = retry.filter(|_| refused) else {
+            return response.map(|body| body.boxed());
+        };
+        let (parts, body) = response.into_parts();
+        let bytes = match body.collect().await {
+            Ok(body) => body.to_bytes(),
+            Err(_) => Bytes::new(),
+        };
+        if bytes.starts_with(NUXT_FORBIDDEN)
+            && let Ok(again) = self.own.request(retry).await
+        {
+            return again.map(|body| body.boxed());
+        }
+        Response::from_parts(
+            parts,
+            Full::new(bytes).map_err(|never| match never {}).boxed(),
+        )
+    }
+}
+
+/// What the Nuxt CLI says to a host it doesn't know (see `nuxt_retry`).
+const NUXT_FORBIDDEN: &[u8] = b"Forbidden: this host is not allowed. Pass it to `--host`";
+
+/// While Nuxt is still starting (and when its config fails to load), its CLI
+/// answers the page itself with a loading or error screen, but only for a
+/// `Host` it knows; `<site>.test` gets a plain 403. That page is asked for
+/// again as the site's `.localhost` twin. Once the app is up it answers
+/// every request with the site's own name. Only a `GET` for a page.
+fn nuxt_retry(req: &Request<Incoming>, host: &str) -> Option<Request<Full<Bytes>>> {
+    let page = req.method() == hyper::Method::GET
+        && req
+            .headers()
+            .get(header::ACCEPT)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.contains("text/html"));
+    let twin = localhost_twin(host).filter(|_| page)?;
+    let mut retry = Request::new(Full::default());
+    *retry.uri_mut() = req.uri().clone();
+    *retry.version_mut() = Version::HTTP_11;
+    *retry.headers_mut() = req.headers().clone();
+    retry
+        .headers_mut()
+        .insert(header::HOST, HeaderValue::from_str(&twin).ok()?);
+    Some(retry)
+}
+
+/// `shop.test:8443` → `shop.localhost:8443`; `None` outside `.test`.
+fn localhost_twin(host: &str) -> Option<String> {
+    let name = host::strip_port(host);
+    let base = name.strip_suffix(&format!(".{}", locdev_core::TLD))?;
+    let port = host.strip_prefix(name).unwrap_or("");
+    Some(format!("{base}.localhost{port}"))
 }
 
 fn is_upgrade(headers: &HeaderMap) -> bool {
@@ -497,12 +569,10 @@ fn relabel_next_dev_origin(headers: &mut HeaderMap, host: &str, path: &str) {
     if !authority.eq_ignore_ascii_case(host) {
         return;
     }
-    let name = host::strip_port(host);
-    let Some(base) = name.strip_suffix(&format!(".{}", locdev_core::TLD)) else {
+    let Some(twin) = localhost_twin(host) else {
         return;
     };
-    let port = host.strip_prefix(name).unwrap_or("");
-    if let Ok(value) = HeaderValue::from_str(&format!("{scheme}://{base}.localhost{port}")) {
+    if let Ok(value) = HeaderValue::from_str(&format!("{scheme}://{twin}")) {
         headers.insert(header::ORIGIN, value);
     }
 }
@@ -517,12 +587,10 @@ fn relabel_nuxt_dev_host(headers: &mut HeaderMap, host: &str, path: &str) {
     if !path.starts_with("/__nuxt_dev__/") {
         return;
     }
-    let name = host::strip_port(host);
-    let Some(base) = name.strip_suffix(&format!(".{}", locdev_core::TLD)) else {
+    let Some(twin) = localhost_twin(host) else {
         return;
     };
-    let port = host.strip_prefix(name).unwrap_or("");
-    if let Ok(value) = HeaderValue::from_str(&format!("{base}.localhost{port}")) {
+    if let Ok(value) = HeaderValue::from_str(&twin) {
         headers.insert(header::HOST, value);
     }
 }

@@ -12,7 +12,7 @@ locdev-env = { path = "../locdev-env" }
 locdev-git = { path = "../locdev-git" }
 serde_json.workspace = true
 sha2 = "0.11"
-ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 
 [dev-dependencies]
 tempfile.workspace = true

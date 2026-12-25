@@ -108,6 +108,23 @@ pub fn node_companions(node: &Path) -> Vec<Shim> {
         .collect()
 }
 
+/// The runner that comes with a package manager, next to it: `npx`, `pnpx`,
+/// `bunx`.
+pub fn tool_companion(name: &str, executable: &Path) -> Option<Shim> {
+    let runner = match name {
+        "npm" => "npx",
+        "pnpm" => "pnpx",
+        "bun" => "bunx",
+        _ => return None,
+    };
+    let file = executable.file_name()?.to_str()?;
+    let target = executable.with_file_name(file.replacen(name, runner, 1));
+    target.is_file().then(|| Shim {
+        name: runner.to_string(),
+        target,
+    })
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;

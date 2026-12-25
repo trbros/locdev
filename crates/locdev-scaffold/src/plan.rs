@@ -465,12 +465,17 @@ pub fn plan(project: &NewProject) -> Result<ProjectPlan, String> {
                     &["create-project", "symfony/skeleton", name],
                 ));
                 if webapp {
-                    steps.push(step(
-                        "Add the web app pack",
-                        &dir,
-                        "composer",
-                        &["require", "webapp"],
-                    ));
+                    steps.push(Step {
+                        // Flex stops to ask about Docker files otherwise; like
+                        // the Symfony CLI, the answer is no unless wanted.
+                        env: vec![("SYMFONY_DOCKER".into(), "0".into())],
+                        ..step(
+                            "Add the web app pack",
+                            &dir,
+                            "composer",
+                            &["require", "webapp"],
+                        )
+                    });
                 }
             }
         }
@@ -562,7 +567,11 @@ pub fn plan(project: &NewProject) -> Result<ProjectPlan, String> {
                     "--packageManager",
                     m,
                     git,
-                    "--install",
+                    if m == "pnpm" {
+                        "--no-install"
+                    } else {
+                        "--install"
+                    },
                     "--no-modules",
                 ],
             );
@@ -573,6 +582,17 @@ pub fn plan(project: &NewProject) -> Result<ProjectPlan, String> {
                 cwd: parent.into(),
                 env: Vec::new(),
             });
+            // Its own install with pnpm stops to ask which build scripts to
+            // approve; pnpm 11+ fails instead unless told not to. Skipping
+            // them is safe: esbuild's only speeds up its launcher.
+            if m == "pnpm" {
+                steps.push(step(
+                    "Install the front-end dependencies",
+                    &dir,
+                    m,
+                    &["install", "--config.strict-dep-builds=false"],
+                ));
+            }
         }
         "astro" => {
             let git = if on(project, starter, "git") {

@@ -139,6 +139,13 @@ pub(crate) struct Http {
 impl Http {
     pub(crate) fn new(base: String, token: String) -> Self {
         let agent = ureq::Agent::config_builder()
+            // The system's certificates, so downloads also work behind an antivirus or
+            // a company proxy that inspects HTTPS.
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                    .build(),
+            )
             .timeout_global(Some(std::time::Duration::from_secs(30)))
             .build()
             .into();

@@ -240,6 +240,13 @@ fn javascript_starters_follow_each_tools_cli() {
         ]
     );
     assert_eq!(
+        cmd("nuxt", "pnpm", &[]),
+        [
+            "pnpm dlx create-nuxt@latest shop --template minimal --packageManager pnpm --gitInit --no-install --no-modules",
+            "pnpm install --config.strict-dep-builds=false"
+        ]
+    );
+    assert_eq!(
         cmd("astro", "bun", &[("git", "false")]),
         ["bunx create-astro@latest shop --template basics --install --no-git --skip-houston"]
     );
@@ -268,7 +275,7 @@ fn other_stacks() {
         cmd("symfony", "composer", &[]),
         [
             "composer create-project symfony/skeleton shop",
-            "composer require webapp"
+            "SYMFONY_DOCKER=0 composer require webapp"
         ]
     );
     assert_eq!(

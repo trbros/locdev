@@ -319,3 +319,152 @@ async fn routes_subdomains_by_the_most_specific_rule() {
         "{off}"
     );
 }
+
+/// Answers any request with `response`, after checking what it got.
+async fn fixed_upstream(respond: impl Fn(&str) -> String + Send + Sync + 'static) -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let respond = Arc::new(respond);
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let respond = respond.clone();
+            tokio::spawn(async move {
+                let head = read_head(&mut stream).await;
+                let _ = stream.write_all(respond(&head).as_bytes()).await;
+            });
+        }
+    });
+    port
+}
+
+async fn exchange(port: u16, request: String) -> String {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).await.unwrap();
+    response
+}
+
+#[tokio::test]
+async fn a_site_on_the_network_keeps_its_own_address() {
+    use locdev_proxy::lan::{Lan, Part};
+
+    let vite = fixed_upstream(|head| {
+        assert!(head.contains("origin: http://shop.test\r\n"), "{head}");
+        let body = "const hmr = \"shop.test\"";
+        format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: text/javascript\r\naccess-control-allow-origin: http://shop.test\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    })
+    .await;
+    let site = fixed_upstream(move |head| {
+        assert!(head.contains("host: shop.test\r\n"), "{head}");
+        assert!(!head.contains("gzip"), "{head}");
+        let body = format!(
+            "<a href=\"https://shop.test/a\"></a><script src=\"http://localhost:{vite}/x.js\"></script>"
+        );
+        format!(
+            "HTTP/1.1 302 Found\r\nlocation: http://shop.test/login\r\nset-cookie: s=1; Domain=shop.test; Secure\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    })
+    .await;
+    let table = Arc::new(Routes::default());
+    table.replace([Route {
+        name: "shop".into(),
+        port: Some(site),
+        helper: Some(vite),
+        ..Default::default()
+    }]);
+    let lan = Lan::new(table, None);
+    let mut ports = Vec::new();
+    let mut tasks = Vec::new();
+    for part in [Part::Site, Part::Helper] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        ports.push(listener.local_addr().unwrap().port());
+        tasks.push(tokio::spawn(lan.clone().serve(
+            listener,
+            "shop".into(),
+            part,
+        )));
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    let (page, assets) = (ports[0], ports[1]);
+
+    let response = exchange(
+        page,
+        format!("GET / HTTP/1.1\r\nhost: 127.0.0.1:{page}\r\naccept-encoding: gzip\r\nconnection: close\r\n\r\n"),
+    )
+    .await;
+    for part in [
+        format!("location: http://127.0.0.1:{page}/login\r\n"),
+        "set-cookie: s=1\r\n".into(),
+        format!("href=\"http://127.0.0.1:{page}/a\""),
+        format!("src=\"http://127.0.0.1:{assets}/x.js\""),
+    ] {
+        assert!(response.contains(&part), "{part} not in {response}");
+    }
+
+    // The asset server (plain HTTP here) sees the page's origin as the
+    // site's, and reloads come back to the address the phone used.
+    let response = exchange(
+        assets,
+        format!("GET /@vite/client HTTP/1.1\r\nhost: 127.0.0.1:{assets}\r\norigin: http://127.0.0.1:{page}\r\nconnection: close\r\n\r\n"),
+    )
+    .await;
+    assert!(
+        response.contains(&format!(
+            "access-control-allow-origin: http://127.0.0.1:{page}\r\n"
+        )) && response.contains("const hmr = \"127.0.0.1\""),
+        "{response}"
+    );
+
+    // A domain pointed at this computer from outside gets nothing.
+    let response = exchange(
+        page,
+        "GET / HTTP/1.1\r\nhost: evil.example\r\nconnection: close\r\n\r\n".into(),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 421"), "{response}");
+
+    tasks[0].abort();
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    assert!(TcpStream::connect(("127.0.0.1", page)).await.is_err());
+}
+
+#[tokio::test]
+async fn nuxt_shows_its_loading_page_under_the_sites_name() {
+    let nuxt = fixed_upstream(|head| {
+        let (status, body) = if head.contains("host: shop.localhost") {
+            ("503 Service Unavailable", "<p>Starting Nuxt</p>")
+        } else {
+            (
+                "403 Forbidden",
+                "Forbidden: this host is not allowed. Pass it to `--host` or `devServer.allowedHosts`",
+            )
+        };
+        format!(
+            "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    })
+    .await;
+    let proxy = start_proxy(vec![Route {
+        name: "shop".into(),
+        port: Some(nuxt),
+        ..Default::default()
+    }])
+    .await;
+    let ask = |accept: &str| {
+        format!(
+            "GET / HTTP/1.1\r\nhost: shop.test\r\naccept: {accept}\r\nconnection: close\r\n\r\n"
+        )
+    };
+    let page = exchange(proxy, ask("text/html")).await;
+    assert!(page.contains("Starting Nuxt"), "{page}");
+    // Only pages: anything else gets Nuxt's own answer.
+    let data = exchange(proxy, ask("application/json")).await;
+    assert!(data.contains("Forbidden: this host"), "{data}");
+}

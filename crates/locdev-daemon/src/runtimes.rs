@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use locdev_core::detect::requirements;
+use locdev_core::detect::{lockfile_manager, requirements};
 use locdev_core::model::{
     InstallJob, JobState, Project, Release, Requirement, ResolvedRuntime, RuntimeCategory,
     RuntimeInfo, RuntimeKind, RuntimeSource, RuntimeUpdate, RuntimeVersion, today,
@@ -52,6 +52,8 @@ pub struct Runtimes {
     /// Set once the first system scan finished; until then system versions
     /// are unknown, not absent.
     detected: tokio::sync::watch::Sender<bool>,
+    /// What the last scan found, for the next start.
+    system_path: PathBuf,
 }
 
 impl Runtimes {
@@ -80,31 +82,57 @@ impl Runtimes {
             _ => bundled,
         };
 
+        // What the last run found, minus what is gone since: running every
+        // `--version` again takes seconds, and until then nothing about a
+        // site can be shown. The scan still runs, right after.
+        let system_path = data_dir.join("runtimes").join("system.json");
+        let system: HashMap<RuntimeKind, Vec<RuntimeVersion>> = std::fs::read(&system_path)
+            .ok()
+            .and_then(|raw| serde_json::from_slice(&raw).ok())
+            .map(|mut found: HashMap<_, Vec<RuntimeVersion>>| {
+                for versions in found.values_mut() {
+                    versions.retain(|v| v.executable.is_file());
+                }
+                found
+            })
+            .unwrap_or_default();
+
         Ok(Self {
+            detected: tokio::sync::watch::Sender::new(!system.is_empty()),
+            system_path,
+            system: Mutex::new(system),
             store: Arc::new(Store::new(data_dir.join("runtimes"), php)),
             terminal_dir: data_dir.join("bin"),
             state_path,
             lifecycle_path,
             defaults: Mutex::new(state.defaults),
-            system: Mutex::default(),
             catalog: Mutex::default(),
             jobs: Mutex::default(),
             lifecycle: Mutex::new(lifecycle),
             requirements: Mutex::default(),
-            detected: tokio::sync::watch::Sender::new(false),
         })
     }
 
     /// Re-detects runtimes already on the machine (runs each candidate once).
     pub async fn refresh_system(&self) {
         let found = tokio::task::spawn_blocking(|| {
-            RuntimeKind::ALL
-                .into_iter()
-                .map(|kind| (kind, locdev_runtimes::system(kind)))
-                .collect::<HashMap<_, _>>()
+            // Each kind waits for programs to print their version: together.
+            std::thread::scope(|scope| {
+                RuntimeKind::ALL
+                    .map(|kind| (kind, scope.spawn(move || locdev_runtimes::system(kind))))
+                    .into_iter()
+                    .filter_map(|(kind, found)| Some((kind, found.join().ok()?)))
+                    .collect::<HashMap<_, _>>()
+            })
         })
         .await
         .unwrap_or_default();
+        if let Ok(raw) = serde_json::to_vec(&found)
+            && std::fs::read(&self.system_path).ok().as_deref() != Some(&raw)
+        {
+            let _ = std::fs::create_dir_all(self.system_path.parent().unwrap_or(Path::new("")));
+            let _ = std::fs::write(&self.system_path, raw);
+        }
         *self.system.lock().unwrap() = found;
         self.detected.send_replace(true);
         self.sync_terminal();
@@ -129,6 +157,16 @@ impl Runtimes {
                     &version.executable,
                 ));
             }
+            // A default npm replaces the one that came with Node.js.
+            if kind == RuntimeKind::Npm {
+                shims.retain(|s: &locdev_runtimes::terminal::Shim| {
+                    !matches!(s.name.as_str(), "npm" | "npx")
+                });
+            }
+            shims.extend(locdev_runtimes::terminal::tool_companion(
+                kind.executable(),
+                &version.executable,
+            ));
             shims.push(locdev_runtimes::terminal::Shim {
                 name: kind.executable().to_string(),
                 target: version.executable,
@@ -212,7 +250,7 @@ impl Runtimes {
     }
 
     /// npm inside each managed Node.js (read from its package.json, nothing
-    /// is run). It follows its Node.js, so it is listed but never pinned.
+    /// is run).
     fn bundled_npm(&self) -> Vec<RuntimeVersion> {
         self.store
             .installed(RuntimeKind::Node)
@@ -317,6 +355,20 @@ impl Runtimes {
             .collect()
     }
 
+    /// Folders of the newest installed version of everything a bare name
+    /// wouldn't find on PATH, for programs that run outside a site (the
+    /// installers of new projects). They go last on PATH.
+    pub fn off_path_dirs(&self) -> Vec<PathBuf> {
+        RuntimeKind::ALL
+            .into_iter()
+            .filter(|kind| *kind != RuntimeKind::Npm && self.on_path(*kind).is_none())
+            .filter_map(|kind| {
+                let newest = self.versions(kind).into_iter().next()?;
+                self.store.path_entry(kind, &newest).ok()
+            })
+            .collect()
+    }
+
     /// The version a bare `node`/`php` finds on the daemon's PATH: what a
     /// site without any pin or default runs with.
     pub fn on_path(&self, kind: RuntimeKind) -> Option<RuntimeVersion> {
@@ -396,16 +448,120 @@ impl Runtimes {
 
     /// The versions a project runs with. Per kind, the first that applies:
     /// its own pin, a version file (`.nvmrc`…), the newest installed version
-    /// in a declared range (`engines`, `require.php`) unless the default
-    /// already fits, then the global default.
+    /// in a declared range (`engines`, `require.php`) unless the default (or,
+    /// without one, the version on PATH) already fits, then the global
+    /// default. What the project needs and isn't here comes without a
+    /// version, and with what to install when LocDev can download it.
     pub fn for_project(&self, project: &Project) -> Vec<ResolvedRuntime> {
         let defaults = self.defaults.lock().unwrap().clone();
         let reqs = self.project_requirements(&project.path);
-        RuntimeKind::ALL
+        let mut out: Vec<ResolvedRuntime> = Vec::new();
+        for kind in RuntimeKind::ALL {
+            let default = defaults.get(&kind);
+            let resolved = if kind == RuntimeKind::Npm {
+                let node = out.iter().find(|r| r.kind == RuntimeKind::Node);
+                let node = match node {
+                    Some(r) => r.version.clone(),
+                    None => self.on_path(RuntimeKind::Node),
+                };
+                self.resolve_npm(project, &reqs, default, node.as_ref())
+            } else {
+                self.resolve_kind(project, kind, &reqs, default)
+                    .or_else(|| self.off_path(project, kind))
+            };
+            let Some(mut resolved) = resolved else {
+                continue;
+            };
+            if self.store.downloads(kind) {
+                resolved.install = match (&resolved.version, &resolved.unmet) {
+                    (None, _) => Some(resolved.requested.clone()),
+                    (_, Some(unmet)) => Some(unmet.constraint.clone()),
+                    _ => None,
+                };
+            }
+            out.push(resolved);
+        }
+        out
+    }
+
+    /// A tool the project's files show it needs that a bare `node`/`pnpm`
+    /// wouldn't find on PATH: the newest installed version (one LocDev
+    /// downloaded and nobody made the default, or nvm's), if there is one.
+    fn off_path(&self, project: &Project, kind: RuntimeKind) -> Option<ResolvedRuntime> {
+        if self.on_path(kind).is_some() {
+            return None;
+        }
+        let has = |file: &str| project.path.join(file).is_file();
+        let (requested, from) = match kind {
+            RuntimeKind::Node if has("package.json") => ("lts".into(), "package.json".into()),
+            RuntimeKind::Php if has("composer.json") => ("latest".into(), "composer.json".into()),
+            _ => {
+                let lock = lockfile_manager(&project.path).filter(|r| r.kind == kind)?;
+                (lock.constraint, lock.file)
+            }
+        };
+        let versions = self.versions(kind);
+        let version = parse_range(kind, &requested)
+            .and_then(|range| newest_in(&range, &versions))
+            .or_else(|| versions.first().cloned());
+        Some(ResolvedRuntime {
+            kind,
+            requested,
+            pinned: false,
+            version,
+            from,
+            unmet: None,
+            install: None,
+        })
+    }
+
+    /// npm is the one inside the site's Node.js, unless the site (or the
+    /// default) asks for another version: then the npm LocDev installed on
+    /// its own. Another Node.js's npm is never an answer: its folder would
+    /// put that Node.js on the site's PATH.
+    fn resolve_npm(
+        &self,
+        project: &Project,
+        reqs: &[Requirement],
+        default: Option<&String>,
+        node: Option<&RuntimeVersion>,
+    ) -> Option<ResolvedRuntime> {
+        let kind = RuntimeKind::Npm;
+        let of_kind = |exact| {
+            reqs.iter()
+                .find(move |r| r.kind == kind && r.exact == exact)
+        };
+        let (requested, from, pinned) = if let Some(pin) = project.pin(kind) {
+            (pin.to_string(), "projects.toml".to_string(), true)
+        } else if let Some(req) = of_kind(true).or_else(|| of_kind(false)) {
+            (req.constraint.clone(), req.file.clone(), true)
+        } else {
+            (default?.clone(), "default".into(), false)
+        };
+        let bundled = node.and_then(|node| {
+            let system = self.system.lock().unwrap().get(&kind).cloned();
+            system
+                .unwrap_or_default()
+                .into_iter()
+                .chain(self.bundled_npm())
+                .find(|npm| npm.executable.parent() == node.executable.parent())
+        });
+        let own = self.store.installed(kind);
+        let version = [bundled.as_slice(), own.as_slice()]
             .into_iter()
-            .filter(|kind| kind.pinnable())
-            .filter_map(|kind| self.resolve_kind(project, kind, &reqs, defaults.get(&kind)))
-            .collect()
+            .find_map(|versions| {
+                self.pick(kind, &requested, versions)
+                    .or_else(|| newest_in(&parse_range(kind, &requested)?, versions))
+            });
+        Some(ResolvedRuntime {
+            kind,
+            requested,
+            pinned,
+            version,
+            from,
+            unmet: None,
+            install: None,
+        })
     }
 
     fn resolve_kind(
@@ -427,6 +583,7 @@ impl Runtimes {
                 version: self.pick(kind, pin, &versions),
                 from: "projects.toml".into(),
                 unmet: None,
+                install: None,
             }
         } else if let Some(req) = reqs.iter().find(|r| r.kind == kind && r.exact) {
             ResolvedRuntime {
@@ -436,37 +593,52 @@ impl Runtimes {
                 version: self.pick(kind, &req.constraint, &versions),
                 from: req.file.clone(),
                 unmet: None,
+                install: None,
             }
         } else {
             let from_default = default.and_then(|d| self.pick(kind, d, &versions));
-            let default_fits = match (&range, &from_default) {
-                (Some(range), Some(v)) => satisfies(range, &v.version),
-                _ => true,
+            let otherwise = match default {
+                Some(_) => from_default.clone(),
+                None => range.as_ref().and_then(|_| self.on_path(kind)),
             };
-            let in_range = range.as_ref().filter(|_| !default_fits).and_then(|range| {
-                versions
-                    .iter()
-                    .filter(|v| satisfies(range, &v.version))
-                    .max_by(|a, b| version::compare(&a.version, &b.version))
-                    .cloned()
-            });
-            match (in_range, range_req) {
-                (Some(v), Some(req)) => ResolvedRuntime {
+            let fits = |range: &Range| {
+                otherwise
+                    .as_ref()
+                    .is_some_and(|v| satisfies(range, &v.version))
+            };
+            let wanted = range.as_ref().filter(|range| !fits(range));
+            let in_range = wanted.and_then(|range| newest_in(range, &versions));
+            match (in_range, range_req, default) {
+                (Some(v), Some(req), _) => ResolvedRuntime {
                     kind,
                     requested: req.constraint.clone(),
                     pinned: true,
                     version: Some(v),
                     from: req.file.clone(),
                     unmet: None,
+                    install: None,
                 },
-                _ => ResolvedRuntime {
+                (_, _, Some(default)) => ResolvedRuntime {
                     kind,
-                    requested: default?.clone(),
+                    requested: default.clone(),
                     pinned: false,
                     version: from_default,
                     from: "default".into(),
                     unmet: None,
+                    install: None,
                 },
+                // Nothing here fits: the site runs with the PATH's version,
+                // if any, and this says what it asked for.
+                (None, Some(req), None) if wanted.is_some() => ResolvedRuntime {
+                    kind,
+                    requested: req.constraint.clone(),
+                    pinned: false,
+                    version: None,
+                    from: req.file.clone(),
+                    unmet: None,
+                    install: None,
+                },
+                _ => return None,
             }
         };
 
@@ -586,19 +758,57 @@ impl Runtimes {
         }
     }
 
-    /// Turns "lts", "22" or "22.11.0" into an exact released version.
+    /// Turns "lts", "22", "22.11.0" or a range a project declares
+    /// (`>=20 <23`, `^9`, `lts/iron`) into an exact released version.
     async fn pick_release(&self, kind: RuntimeKind, spec: &str) -> Result<String, AppError> {
         let releases = self.catalog(kind).await?;
-        let found = if spec.eq_ignore_ascii_case("lts") {
+        let spec = spec.trim();
+        let lower = spec.to_ascii_lowercase();
+        let found = if lower == "lts" {
             releases.iter().find(|r| r.lts.is_some())
-        } else if spec.eq_ignore_ascii_case("latest") {
+        } else if let Some(codename) = lower.strip_prefix("lts/") {
+            let lifecycle = self.lifecycle.lock().unwrap();
+            let major = lifecycle.codename_major(codename);
+            releases
+                .iter()
+                .find(|r| match (version::parts(&r.version).first(), major) {
+                    _ if codename == "*" => r.lts.is_some(),
+                    (Some(m), Some(major)) => *m == major,
+                    _ => false,
+                })
+        } else if matches!(
+            lower.as_str(),
+            "latest" | "node" | "current" | "stable" | "*"
+        ) {
             releases.first()
         } else {
-            version::best(spec, &releases, |r| r.version.as_str())
+            version::best(spec, &releases, |r| r.version.as_str()).or_else(|| {
+                let range = parse_range(kind, spec)?;
+                let fitting = || releases.iter().filter(|r| satisfies(&range, &r.version));
+                // Node.js: the newest LTS line that fits, before a Current.
+                fitting()
+                    .find(|r| kind == RuntimeKind::Node && r.lts.is_some())
+                    .or_else(|| fitting().next())
+            })
         };
-        found.map(|r| r.version.clone()).ok_or_else(|| {
-            AppError::not_found(format!("no {} release matches '{spec}'", kind.label()))
-        })
+        if let Some(release) = found {
+            return Ok(release.version.clone());
+        }
+        // A project pinned to a release the catalog leaves out (deprecated).
+        if version::parts(spec).len() == 3 && validate_pin(kind, spec).is_ok() {
+            let exact = spec.trim_start_matches('v').to_string();
+            let asked = exact.clone();
+            let published = tokio::task::spawn_blocking(move || {
+                locdev_runtimes::tools::published(kind, &asked)
+            });
+            if matches!(published.await, Ok(Ok(true))) {
+                return Ok(exact);
+            }
+        }
+        Err(AppError::not_found(format!(
+            "no {} release matches '{spec}'",
+            kind.label()
+        )))
     }
 
     /// Resolves `spec` to a release and marks its install as queued (the
@@ -890,12 +1100,6 @@ fn not_downloadable(kind: RuntimeKind) -> AppError {
             RuntimeKind::Php => "PHP downloads are not configured in this LocDev build \
                 (no signed build source); installed PHP versions are detected automatically"
                 .to_string(),
-            RuntimeKind::Npm => {
-                "npm comes with each Node.js version; install a Node.js version instead".to_string()
-            }
-            RuntimeKind::Bun => "LocDev doesn't install Bun yet; versions from bun.sh's installer \
-                or a package manager are detected automatically"
-                .to_string(),
             _ => format!("LocDev can't download {} on this platform", kind.label()),
         },
     )
@@ -920,17 +1124,21 @@ fn parse_range(kind: RuntimeKind, raw: &str) -> Option<Range> {
     }
 }
 
+/// The newest of `versions` inside `range`.
+fn newest_in(range: &Range, versions: &[RuntimeVersion]) -> Option<RuntimeVersion> {
+    versions
+        .iter()
+        .filter(|v| satisfies(range, &v.version))
+        .max_by(|a, b| version::compare(&a.version, &b.version))
+        .cloned()
+}
+
 fn satisfies(range: &Range, v: &str) -> bool {
     Version::parse(v).is_some_and(|v| range.matches(&v))
 }
 
 /// A pin is one to three numeric components: "22", "8.3", "22.11.0".
 pub fn validate_pin(kind: RuntimeKind, pin: &str) -> Result<(), AppError> {
-    if !kind.pinnable() {
-        return Err(AppError::invalid(
-            "npm follows the site's Node.js version; pin Node.js instead",
-        ));
-    }
     let segments: Vec<&str> = pin.trim_start_matches('v').split('.').collect();
     let well_formed = (1..=3).contains(&segments.len())
         && segments
@@ -940,7 +1148,8 @@ pub fn validate_pin(kind: RuntimeKind, pin: &str) -> Result<(), AppError> {
         Ok(())
     } else {
         Err(AppError::invalid(format!(
-            "'{pin}' is not a version; use something like 22, 8.3 or 22.11.0"
+            "'{pin}' is not a {} version; use something like 22, 8.3 or 22.11.0",
+            kind.label()
         )))
     }
 }
@@ -993,6 +1202,7 @@ mod tests {
             version: None,
             from: from.into(),
             unmet: None,
+            install: None,
         };
         let site = project(node_site.path());
         assert!(!uses(&site, &resolved(RuntimeKind::Php, "default")));
@@ -1015,7 +1225,7 @@ mod tests {
             assert!(validate_pin(RuntimeKind::Node, bad).is_err(), "{bad}");
         }
         assert!(validate_pin(RuntimeKind::Pnpm, "9").is_ok());
-        assert!(validate_pin(RuntimeKind::Npm, "10").is_err());
+        assert!(validate_pin(RuntimeKind::Npm, "10").is_ok());
     }
 
     #[test]
@@ -1143,6 +1353,107 @@ mod tests {
             .unwrap();
         assert_eq!(php.version.unwrap().version, "8.4.2");
         assert_eq!(php.unmet.unwrap().constraint, ">=8.2 <8.4");
+    }
+
+    #[test]
+    fn says_what_a_site_needs_installed() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        std::fs::create_dir(&data).unwrap();
+        let rt = runtimes(&data);
+        fake_system(&rt, RuntimeKind::Node, &["18.20.0"]);
+        let write = |file: &str, text: &str| {
+            std::fs::write(dir.path().join(file), text).unwrap();
+            rt.requirements.lock().unwrap().clear();
+        };
+        let of = |kind| {
+            rt.for_project(&project(dir.path()))
+                .into_iter()
+                .find(|r| r.kind == kind)
+        };
+
+        // Exact (Corepack's field): that very version, and the site starts.
+        write(
+            "package.json",
+            r#"{"packageManager":"pnpm@9.12.0+sha512.x","engines":{"node":">=20 <23"}}"#,
+        );
+        let pnpm = of(RuntimeKind::Pnpm).unwrap();
+        assert_eq!(
+            (pnpm.version.is_none(), pnpm.install.as_deref()),
+            (true, Some("9.12.0"))
+        );
+        // A range nothing here fits: offered, never a reason not to start.
+        let node = of(RuntimeKind::Node).unwrap();
+        assert_eq!(node.install.as_deref(), Some(">=20 <23"));
+        assert!(!node.pinned);
+        assert!(rt.env_for(&project(dir.path())).is_ok());
+        // With a default outside the range, both are shown.
+        rt.set_default(RuntimeKind::Node, Some("18".into()))
+            .unwrap();
+        let node = of(RuntimeKind::Node).unwrap();
+        assert_eq!(node.version.unwrap().version, "18.20.0");
+        assert_eq!(node.install.as_deref(), Some(">=20 <23"));
+
+        // Only a lockfile: the tool that wrote it, while none is installed.
+        write("package.json", "{}");
+        write("bun.lock", "{}");
+        let bun = of(RuntimeKind::Bun).unwrap();
+        assert_eq!((bun.from.as_str(), bun.version), ("bun.lock", None));
+        // Installed but neither the default nor on PATH: used all the same.
+        fake_system(&rt, RuntimeKind::Bun, &["1.0.0", "1.4.5"]);
+        let bun = of(RuntimeKind::Bun).unwrap();
+        assert_eq!(bun.version.unwrap().version, "1.4.5");
+        assert!(bun.install.is_none());
+    }
+
+    #[test]
+    fn npm_is_the_one_of_the_sites_node() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        std::fs::create_dir(&data).unwrap();
+        let rt = runtimes(&data);
+        let at = |kind, version: &str, dir: &str| RuntimeVersion {
+            version: version.into(),
+            source: RuntimeSource::System,
+            executable: PathBuf::from(dir).join(RuntimeKind::executable(kind)),
+            origin: "test".into(),
+            support: None,
+        };
+        {
+            let mut system = rt.system.lock().unwrap();
+            system.insert(
+                RuntimeKind::Node,
+                vec![
+                    at(RuntimeKind::Node, "22.11.0", "/n22"),
+                    at(RuntimeKind::Node, "20.11.1", "/n20"),
+                ],
+            );
+            system.insert(
+                RuntimeKind::Npm,
+                vec![
+                    at(RuntimeKind::Npm, "10.9.0", "/n22"),
+                    at(RuntimeKind::Npm, "9.8.1", "/n20"),
+                ],
+            );
+        }
+        rt.set_default(RuntimeKind::Node, Some("22".into()))
+            .unwrap();
+        let npm = |json: &str| {
+            std::fs::write(dir.path().join("package.json"), json).unwrap();
+            rt.requirements.lock().unwrap().clear();
+            rt.for_project(&project(dir.path()))
+                .into_iter()
+                .find(|r| r.kind == RuntimeKind::Npm)
+        };
+        // Nothing asked: it just follows Node.js.
+        assert!(npm("{}").is_none());
+        let fits = npm(r#"{"engines":{"npm":">=10"}}"#).unwrap();
+        assert_eq!(fits.version.unwrap().version, "10.9.0");
+        assert!(fits.install.is_none());
+        // Never the npm inside another Node.js.
+        let other = npm(r#"{"packageManager":"npm@9.8.1"}"#).unwrap();
+        assert!(other.version.is_none());
+        assert_eq!(other.install.as_deref(), Some("9.8.1"));
     }
 
     #[test]

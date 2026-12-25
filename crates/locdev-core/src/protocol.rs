@@ -318,6 +318,19 @@ pub enum Request {
         #[serde(default)]
         limit: Option<usize>,
     },
+    /// Sites open to the local network, with their addresses.
+    LanList,
+    /// Opens a site to devices on the same network (phone, tablet).
+    LanStart {
+        site: String,
+    },
+    LanStop {
+        site: String,
+    },
+    /// The site's README, if its folder has one.
+    SiteReadme {
+        site: String,
+    },
     /// The PHP version lines LocDev can configure.
     PhpConfigLines,
     /// One line's settings: PHP's own values, LocDev's file and its effect.
@@ -1266,6 +1279,10 @@ pub enum Response {
     },
     Tunnel {
         tunnel: crate::tunnel::TunnelView,
+    },
+    LanShares(crate::lan::LanStatus),
+    Readme {
+        readme: Option<crate::readme::Readme>,
     },
     PhpLines {
         lines: Vec<PhpLine>,

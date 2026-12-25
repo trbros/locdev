@@ -16,6 +16,13 @@ pub fn search(registry: PackageRegistry, query: &str) -> Result<Vec<PackageHit>,
         return Err("type 1 to 100 characters to search".into());
     }
     let agent = ureq::Agent::config_builder()
+        // The system's certificates, so downloads also work behind an antivirus or
+        // a company proxy that inspects HTTPS.
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
         .timeout_global(Some(Duration::from_secs(15)))
         .user_agent(concat!("LocDev/", env!("CARGO_PKG_VERSION")))
         .build()
