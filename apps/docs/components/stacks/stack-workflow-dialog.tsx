@@ -1,12 +1,10 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Link2, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { CodeBlock } from "@/components/docs/code-block";
-import { Button } from "@/components/ui/button";
+import { CommandBlock } from "@/components/ui/command-block";
 import {
-	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
@@ -18,44 +16,18 @@ import { frameworkCommands, getLocdevCommands } from "@/lib/stack-workflow";
 import { type Stack, stages } from "@/lib/stacks";
 import { StackIcon } from "./stack-icon";
 
-function CommandBlock({ command }: { command: string }) {
-	return (
-		<CodeBlock code={command} language="bash">
-			<pre>
-				<code>
-					{command.split("\n").map((line, index) => {
-						const [executable, ...args] = line.split(" ");
-						return (
-							<span
-								className="stack-workflow-code-line"
-								key={`${index}-${line}`}
-							>
-								<span className="stack-command-executable">{executable}</span>
-								{args.length > 0 && ` ${args.join(" ")}`}
-								{index < command.split("\n").length - 1 && "\n"}
-							</span>
-						);
-					})}
-				</code>
-			</pre>
-		</CodeBlock>
-	);
-}
-
 export function StackWorkflowDialog({ stack }: { stack: Stack }) {
 	const t = useTranslations("Stacks");
 	const locale = useLocale();
-	const servicesT = useTranslations("Services");
 	const [shareStatus, setShareStatus] = useState<{
 		id: string;
 		status: "copied" | "failed";
 	} | null>(null);
 	async function share() {
 		try {
-			const params = new URLSearchParams(window.location.search);
 			const path = stackLocationHref(
 				localizedPathname("/stacks", locale as AppLocale),
-				params,
+				new URLSearchParams(window.location.search),
 				{ stack: stack.id, workflow: "1" },
 			);
 			await navigator.clipboard.writeText(
@@ -66,84 +38,73 @@ export function StackWorkflowDialog({ stack }: { stack: Stack }) {
 			setShareStatus({ id: stack.id, status: "failed" });
 		}
 	}
+	const status = shareStatus?.id === stack.id ? shareStatus.status : null;
 	return (
-		<DialogContent
-			className="stack-workflow-dialog"
-			closeLabel={t("closeWorkflow")}
-		>
-			<div className="stack-workflow-heading">
-				<StackIcon stack={stack} className="size-12" />
+		<DialogContent className="detail-dialog" closeLabel={t("closeWorkflow")}>
+			<header>
+				<StackIcon stack={stack} className="size-10" />
 				<div>
-					<span className="stack-support" data-support={stack.support}>
-						{t(`support.${stack.support}`)}
-					</span>
-					<DialogTitle>{t("workflowTitle", { name: stack.name })}</DialogTitle>
+					<DialogTitle className="sub-heading">{stack.name}</DialogTitle>
+					<p>{t(`support.${stack.support}`)}</p>
 				</div>
-			</div>
+			</header>
 			<DialogDescription>{t("workflowDescription")}</DialogDescription>
-			<div className="workflow-share-actions">
-				<Button variant="outline" onClick={share}>
-					{t("share")}
-				</Button>
-				<Link href={`/configure?stack=${stack.id}`} className="btn-outline">
-					{t("configure")}
-				</Link>
-				<span role="status">
-					{shareStatus?.id === stack.id && shareStatus.status === "copied"
-						? t("linkCopied")
-						: shareStatus?.id === stack.id && shareStatus.status === "failed"
-							? t("linkFailed")
-							: ""}
-				</span>
-			</div>
-			<section className="stack-workflow-section">
-				<h3>{t("nativeCommands")}</h3>
-				<div className="stack-workflow-native-grid">
-					{stages.map((stage) => (
-						<div key={stage}>
-							<h4>{t(`stages.${stage}`)}</h4>
-							{stack.commands[stage] ? (
-								<CommandBlock command={stack.commands[stage]} />
-							) : (
-								<p className="stack-workflow-fallback">
-									{t(stage === "deploy" ? "providerCommand" : "projectCommand")}
-								</p>
-							)}
-						</div>
-					))}
-				</div>
-			</section>
-			<section className="stack-workflow-section">
-				<h3>{t("specificCommand")}</h3>
-				<CommandBlock command={frameworkCommands[stack.id]} />
-				<p>{t("toolsNote")}</p>
-			</section>
-			<section className="stack-workflow-section">
+			<section>
 				<h3>{t("locdevCommands")}</h3>
-				<p>{t("locdevDescription")}</p>
 				<CommandBlock command={getLocdevCommands(stack).join("\n")} />
 				{!stack.commands.run && (
-					<p className="stack-workflow-warning">{t("missingServer")}</p>
+					<p className="notice-line">{t("missingServer")}</p>
 				)}
 				<p>{t("portNote", { port: "{port}" })}</p>
 			</section>
-			<Link href="/services" className="btn-outline">
-				{servicesT("homeLink")}
-			</Link>
-			<a
-				className="stack-workflow-docs"
-				href={stack.docs}
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				{t("officialDocs")}
-				<ArrowUpRight size={14} />
-			</a>
-			<DialogClose
-				render={<Button variant="outline" className="justify-self-end" />}
-			>
-				{t("closeWorkflow")}
-			</DialogClose>
+			<section>
+				<h3>{t("nativeCommands")}</h3>
+				<dl className="stage-list">
+					{stages.map((stage) => (
+						<div key={stage}>
+							<dt>{t(`stages.${stage}`)}</dt>
+							<dd>
+								{stack.commands[stage] ? (
+									<CommandBlock command={stack.commands[stage]} />
+								) : (
+									t(stage === "deploy" ? "providerCommand" : "projectCommand")
+								)}
+							</dd>
+						</div>
+					))}
+					<div>
+						<dt>{t("specificCommand")}</dt>
+						<dd>
+							<CommandBlock command={frameworkCommands[stack.id]} />
+						</dd>
+					</div>
+				</dl>
+				<p>{t("toolsNote")}</p>
+			</section>
+			<footer>
+				<Link href={`/configure?stack=${stack.id}`} className="btn-ember small">
+					<SlidersHorizontal size={16} aria-hidden="true" />
+					{t("configure")}
+				</Link>
+				<button type="button" className="btn-outline small" onClick={share}>
+					<Link2 size={16} aria-hidden="true" />
+					{status
+						? t(status === "copied" ? "linkCopied" : "linkFailed")
+						: t("share")}
+				</button>
+				<a
+					className="btn-outline small"
+					href={stack.docs}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{t("officialDocs")}
+					<ArrowUpRight size={16} aria-hidden="true" />
+				</a>
+				<span className="sr-only" role="status">
+					{status && t(status === "copied" ? "linkCopied" : "linkFailed")}
+				</span>
+			</footer>
 		</DialogContent>
 	);
 }

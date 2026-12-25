@@ -1,15 +1,53 @@
 "use client";
 import { Download } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { ClientHighlightedCode } from "@/components/docs/client-highlighted-code";
-import { CodeBlock } from "@/components/docs/code-block";
-import { Button } from "@/components/ui/button";
+import { type ReactNode, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceSelect } from "@/components/ui/choice-select";
+import { CommandBlock } from "@/components/ui/command-block";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { buildProjectRecipe, type RecipeInput } from "@/lib/project-recipe";
 import { stacks } from "@/lib/stacks";
+
+/** Starts on the stack a link asked for (`?stack=nextjs`). */
+export function ProjectGeneratorFromUrl() {
+	const stack = useSearchParams().get("stack") ?? undefined;
+	return <ProjectGenerator key={stack} initialStack={stack} />;
+}
+
+/** TOML with its tables and keys marked. */
+function Toml({ code }: { code: string }) {
+	return (
+		<div className="command-line toml">
+			{/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard */}
+			<pre tabIndex={0}>
+				<code>
+					{code.split("\n").map((line, index): ReactNode => {
+						const key = /^[\w.-]+(?= =)/.exec(line)?.[0];
+						return (
+							<span key={`${index}-${line}`}>
+								{line.startsWith("[") ? (
+									<b>{line}</b>
+								) : key ? (
+									<>
+										<i>{key}</i>
+										{line.slice(key.length)}
+									</>
+								) : (
+									line
+								)}
+								{"\n"}
+							</span>
+						);
+					})}
+				</code>
+			</pre>
+			<CopyButton value={code} />
+		</div>
+	);
+}
 
 export function ProjectGenerator({
 	initialStack = "laravel",
@@ -17,7 +55,6 @@ export function ProjectGenerator({
 	initialStack?: string;
 }) {
 	const t = useTranslations("Generator");
-	const n = useTranslations("PageImprovements");
 	const first = stacks.find((s) => s.id === initialStack) ?? stacks[0];
 	const [stackId, setStackId] = useState(first.id as string);
 	const [name, setName] = useState("my-app");
@@ -48,17 +85,20 @@ export function ProjectGenerator({
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
+	const fields = [
+		{ id: "name", error: "nameError", value: name, set: setName },
+		{ id: "path", error: "pathError", value: path, set: setPath },
+		{ id: "command", error: "commandError", value: command, set: setCommand },
+		{ id: "port", error: "portError", value: port, set: setPort },
+	] as const;
 	return (
-		<div className="project-generator">
-			<form
-				className="tool-form-panel"
-				onSubmit={(event) => event.preventDefault()}
-			>
-				<h2>{t("project")}</h2>
-				<label htmlFor="generator-choice-1">
-					{t("stack")}
+		<div className="generator">
+			<form onSubmit={(event) => event.preventDefault()}>
+				<h2 className="sub-heading">{t("project")}</h2>
+				<div className="field">
+					<label htmlFor="generator-stack">{t("stack")}</label>
 					<ChoiceSelect
-						id="generator-choice-1"
+						id="generator-stack"
 						label={t("stack")}
 						value={stackId}
 						onChange={(value) => {
@@ -69,62 +109,43 @@ export function ProjectGenerator({
 						}}
 						options={stacks.map((s) => ({ value: s.id, label: s.name }))}
 					/>
-				</label>
-				<label htmlFor="project-name">
-					{t("name")}
-					<Input
-						id="project-name"
-						value={name}
-						onChange={(e) => setName(e.target.value)}
-						aria-invalid={result.errors.includes("nameError")}
-						aria-describedby={
-							result.errors.includes("nameError") ? "recipe-errors" : undefined
-						}
-					/>
-				</label>
-				<label htmlFor="project-path">
-					{t("path")}
-					<Input
-						id="project-path"
-						value={path}
-						onChange={(e) => setPath(e.target.value)}
-						aria-invalid={result.errors.includes("pathError")}
-						aria-describedby={
-							result.errors.includes("pathError") ? "recipe-errors" : undefined
-						}
-					/>
-				</label>
-				<label htmlFor="project-command">
-					{t("command")}
-					<Input
-						id="project-command"
-						value={command}
-						onChange={(e) => setCommand(e.target.value)}
-						aria-invalid={result.errors.includes("commandError")}
-						aria-describedby={
-							result.errors.includes("commandError")
-								? "recipe-errors"
-								: undefined
-						}
-					/>
-				</label>
-				<label htmlFor="project-port">
-					{t("port")}
-					<Input
-						id="project-port"
-						inputMode="numeric"
-						value={port}
-						onChange={(e) => setPort(e.target.value)}
-						aria-invalid={result.errors.includes("portError")}
-						aria-describedby={
-							result.errors.includes("portError") ? "recipe-errors" : undefined
-						}
-					/>
-				</label>
-				<label htmlFor="generator-choice-2">
-					{t("shell")}
+				</div>
+				{fields.map(({ id, error, value, set }) => {
+					const invalid = result.errors.includes(error);
+					return (
+						<div className="field" key={id} data-field={id}>
+							<label htmlFor={`project-${id}`}>{t(id)}</label>
+							<Input
+								id={`project-${id}`}
+								value={value}
+								inputMode={id === "port" ? "numeric" : undefined}
+								spellCheck={false}
+								autoCapitalize="none"
+								onChange={(event) => set(event.target.value)}
+								aria-invalid={invalid}
+								aria-describedby={
+									invalid
+										? `project-${id}-error`
+										: id === "command"
+											? "command-help"
+											: undefined
+								}
+							/>
+							{invalid && (
+								<p className="field-error" id={`project-${id}-error`}>
+									{t(error)}
+								</p>
+							)}
+							{id === "command" && (
+								<p id="command-help">{t("portHelp", { port: "{port}" })}</p>
+							)}
+						</div>
+					);
+				})}
+				<div className="field">
+					<label htmlFor="generator-shell">{t("shell")}</label>
 					<ChoiceSelect
-						id="generator-choice-2"
+						id="generator-shell"
 						label={t("shell")}
 						value={shell}
 						onChange={(value) => {
@@ -139,8 +160,8 @@ export function ProjectGenerator({
 							{ value: "powershell", label: "PowerShell" },
 						]}
 					/>
-				</label>
-				<label htmlFor="project-auto-start" className="tool-checkbox">
+				</div>
+				<label htmlFor="project-auto-start" className="field-check">
 					<Checkbox
 						id="project-auto-start"
 						checked={autoStart}
@@ -148,79 +169,45 @@ export function ProjectGenerator({
 					/>
 					{t("autoStart")}
 				</label>
-				<p className="tool-caption">{t("portHelp", { port: "{port}" })}</p>
 			</form>
-			<section
-				className="tool-preview-panel"
-				aria-labelledby="recipe-preview-title"
-			>
-				<p
-					className="recipe-readiness"
-					role="status"
-					data-ready={!result.errors.length}
-				>
-					{n(result.errors.length ? "outputReview" : "outputReady")}
-				</p>
-				<div className="tool-preview-heading">
-					<h2 id="recipe-preview-title">{t("preview")}</h2>
-					<div className="flex gap-2" role="group" aria-label={t("preview")}>
-						<Button
-							variant={tab === "cli" ? "secondary" : "ghost"}
-							aria-pressed={tab === "cli"}
-							onClick={() => setTab("cli")}
-						>
-							CLI
-						</Button>
-						<Button
-							variant={tab === "toml" ? "secondary" : "ghost"}
-							aria-pressed={tab === "toml"}
-							onClick={() => setTab("toml")}
-						>
-							TOML
-						</Button>
-					</div>
+			<section className="generator-output" aria-labelledby="recipe-title">
+				<div>
+					<h2 className="sub-heading" id="recipe-title">
+						{t("preview")}
+					</h2>
+					<fieldset className="segmented" aria-label={t("format")}>
+						{(["cli", "toml"] as const).map((value) => (
+							<button
+								key={value}
+								type="button"
+								aria-pressed={tab === value}
+								onClick={() => setTab(value)}
+							>
+								{value.toUpperCase()}
+							</button>
+						))}
+					</fieldset>
 				</div>
-				{result.errors.length ? (
-					<div className="tool-empty" id="recipe-errors" role="status">
-						<h3>{t("fixFields")}</h3>
-						<ul>
-							{result.errors.map((error) => (
-								<li key={error}>{t(error)}</li>
-							))}
-						</ul>
-					</div>
-				) : (
-					<>
-						<CodeBlock
-							code={tab === "cli" ? result.cli : result.toml}
-							language={
-								tab === "cli"
-									? shell === "powershell"
-										? "powershell"
-										: "bash"
-									: "toml"
-							}
-						>
-							<ClientHighlightedCode
-								code={tab === "cli" ? result.cli : result.toml}
-								language={
-									tab === "cli"
-										? shell === "powershell"
-											? "powershell"
-											: "bash"
-										: "toml"
-								}
-							/>
-						</CodeBlock>
-						<div className="route-actions">
-							<Button variant="outline" onClick={download}>
-								<Download size={15} />
+				<p role="status" data-ready={!result.errors.length}>
+					{t(result.errors.length ? "fixFields" : "ready")}
+				</p>
+				{!result.errors.length &&
+					(tab === "cli" ? (
+						<CommandBlock command={result.cli} />
+					) : (
+						<>
+							<Toml code={result.toml} />
+							<button
+								type="button"
+								className="btn-outline small"
+								onClick={download}
+							>
+								<Download size={15} aria-hidden="true" />
 								{t("save")}
-							</Button>
-						</div>
-					</>
-				)}
-				<p className="tool-warning">{t("registryNote")}</p>
+							</button>
+							<p className="notice-line">{t("registryNote")}</p>
+						</>
+					))}
 				<p>{t("privacy")}</p>
 			</section>
 		</div>

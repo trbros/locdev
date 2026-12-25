@@ -1,41 +1,48 @@
-import { Download, GitBranch, Terminal } from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ClientMessages } from "@/components/client-messages";
+import { PageHead, PageNext } from "@/components/layout/page-parts";
+import { SectionIndex } from "@/components/navigation/section-index";
 import { InstallGuide } from "@/components/onboarding/install-guide";
+import { Link } from "@/i18n/navigation";
 import { getReleaseFeed } from "@/lib/github-releases";
-export async function generateMetadata(): Promise<Metadata> {
-	const t = await getTranslations("Onboarding");
-	return { title: t("title"), description: t("body") };
-}
-export default async function GetStartedPage() {
-	const t = await getTranslations("Onboarding");
+import { selectRelease } from "@/lib/releases";
+import { route } from "@/lib/routes.generated";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import "../../../styles/install.css";
+
+export const revalidate = 900;
+export const generateMetadata = pageMetadata("get-started");
+
+export default async function GetStartedPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
+	const t = await getTranslations("Start");
 	const feed = await getReleaseFeed();
-	const n = await getTranslations("InstallationGuide");
 	return (
-		<div className="page-container tool-page installation-page">
-			<header className="installation-hero">
-				<p className="section-eyebrow">{t("eyebrow")}</p>
-				<h1>
-					{n("heroTitle")}
-					<span>{n("heroAccent")}</span>
-				</h1>
-				<p className="route-description">{n("heroBody")}</p>
-				<div className="installation-hero-paths">
-					<span>
-						<Download size={16} />
-						{n("app")}
-					</span>
-					<span>
-						<Terminal size={16} />
-						{n("terminal")}
-					</span>
-					<span>
-						<GitBranch size={16} />
-						Git
-					</span>
+		<>
+			<PageHead title={t("title")} body={t("body")} />
+			<div className="page-container guide-layout">
+				<SectionIndex
+					label={t("steps")}
+					items={(["install", "check", "site", "https"] as const).map((id) => ({
+						id,
+						label: t(`${id}.title`),
+					}))}
+				/>
+				<div className="guide">
+					<ClientMessages namespaces={["Start"]}>
+						<InstallGuide
+							assets={selectRelease(feed.releases, "stable")?.assets ?? []}
+						/>
+					</ClientMessages>
 				</div>
-			</header>
-			<InstallGuide feed={feed} />
-		</div>
+			</div>
+			<PageNext title={t("nextTitle")} body={t("nextBody")}>
+				<Link href={route("docs")} className="btn-ember">
+					{t("docs")}
+					<ArrowRight size={17} aria-hidden="true" />
+				</Link>
+			</PageNext>
+		</>
 	);
 }

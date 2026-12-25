@@ -1,134 +1,122 @@
-import {
-	ArrowUpRight,
-	Bug,
-	Code2,
-	FileText,
-	Heart,
-	Languages,
-	Puzzle,
-} from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { CodeBlock } from "@/components/docs/code-block";
-import { HighlightedCode } from "@/components/docs/highlighted-code";
-import { PageReveal } from "@/components/page-reveal";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { PageHead, PageNext } from "@/components/layout/page-parts";
+import { CommandBlock } from "@/components/ui/command-block";
 import { Link } from "@/i18n/navigation";
 import { repository } from "@/lib/repository";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
 import { frameworkRequestUrl } from "@/lib/stacks";
-export async function generateMetadata(): Promise<Metadata> {
+import "../../../styles/project.css";
+
+export const generateMetadata = pageMetadata("contribute");
+
+const issue = (title: string, body: string) =>
+	`${repository.issues}?${new URLSearchParams({ title, body })}`;
+const ways = [
+	{
+		key: "bugs",
+		href: issue(
+			"Bug report",
+			"## LocDev version\n\n## OS and architecture\n\n## Steps to reproduce\n\n## Expected and actual behavior\n\n## Relevant logs (remove personal information and secrets)\n",
+		),
+	},
+	{ key: "code", href: repository.pulls },
+	{ key: "frameworks", href: frameworkRequestUrl() },
+	{
+		key: "docs",
+		href: issue(
+			"Documentation improvement",
+			"## Documentation page\n\n## What needs to change\n\n## Suggested correction\n",
+		),
+	},
+	{
+		key: "translations",
+		href: issue(
+			"Translation improvement",
+			"## Language\n\n## Page URL\n\n## Current text\n\n## Suggested translation\n",
+		),
+	},
+] as const;
+
+export default async function ContributePage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("Contribute");
-	return { title: t("title"), description: t("body") };
-}
-function issue(kind: string, body: string) {
-	return `${repository.issues}?${new URLSearchParams({ title: kind, body })}`;
-}
-export default async function ContributePage() {
-	const t = await getTranslations("Contribute");
-	const ways = [
-		{ key: "code", icon: Code2, url: repository.pulls },
-		{
-			key: "bugs",
-			icon: Bug,
-			url: issue(
-				"Bug report",
-				"## LocDev version\n\n## OS and architecture\n\n## Steps to reproduce\n\n## Expected and actual behavior\n\n## Relevant logs (remove personal information and secrets)\n",
-			),
-		},
-		{ key: "frameworks", icon: Puzzle, url: frameworkRequestUrl() },
-		{
-			key: "docs",
-			icon: FileText,
-			url: issue(
-				"Documentation improvement",
-				"## Documentation page\n\n## What needs to change\n\n## Suggested correction\n",
-			),
-		},
-		{
-			key: "translations",
-			icon: Languages,
-			url: issue(
-				"Translation improvement",
-				"## Language\n\n## Page URL\n\n## Current text\n\n## Suggested translation\n",
-			),
-		},
-	];
-	const checks =
-		"cargo fmt --all --check\ncargo clippy --all-targets -- -D warnings\ncargo test";
 	return (
-		<div className="page-container tool-page contribute-page">
-			<header className="route-hero tool-hero">
-				<p className="section-eyebrow">{t("eyebrow")}</p>
-				<h1 className="section-heading">{t("title")}</h1>
-				<p className="route-description">{t("body")}</p>
-				<div className="route-actions">
-					<a href="#contribution-paths" className="btn-ember">
-						{t("startTitle")}
-						<ArrowUpRight size={15} />
-					</a>
-					<a
-						href={repository.url}
-						className="btn-outline"
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						GitHub
-						<ArrowUpRight size={15} />
-					</a>
-				</div>
-			</header>
-			<div id="contribution-paths">
-				<PageReveal className="contribution-grid">
-					{ways.map((way) => (
+		<>
+			<PageHead
+				title={t("title")}
+				body={t("body")}
+				actions={
+					<>
 						<a
-							key={way.key}
-							className="contribution-card"
-							href={way.url}
+							href={repository.url}
+							className="btn-ember"
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							<way.icon size={26} />
-							<h2>{t(`${way.key}Title`)}</h2>
-							<p>{t(`${way.key}Body`)}</p>
-							<span>
-								{t("openGithub")}
-								<ArrowUpRight size={15} />
-							</span>
+							{t("openGithub")}
+							<ArrowUpRight size={16} aria-hidden="true" />
 						</a>
+						<a href="#first-pull-request" className="btn-outline">
+							{t("startTitle")}
+						</a>
+					</>
+				}
+			/>
+			<section className="page-container" aria-labelledby="contribute-ways">
+				<h2 className="sr-only" id="contribute-ways">
+					{t("waysTitle")}
+				</h2>
+				<ul className="line-links">
+					{ways.map(({ key, href }) => (
+						<li key={key}>
+							<a href={href} target="_blank" rel="noopener noreferrer">
+								<strong>{t(`${key}Title`)}</strong>
+								<span>{t(`${key}Body`)}</span>
+								<ArrowUpRight size={19} aria-hidden="true" />
+							</a>
+						</li>
 					))}
-					<Link href="/donate" className="contribution-card">
-						<Heart size={26} />
-						<h2>{t("fundingTitle")}</h2>
-						<p>{t("fundingBody")}</p>
-						<span>
-							{t("viewFunding")}
-							<ArrowUpRight size={15} />
-						</span>
-					</Link>
-				</PageReveal>
-			</div>
-			<section className="contribute-start">
-				<div>
-					<p className="section-eyebrow">{t("startEyebrow")}</p>
-					<h2>{t("startTitle")}</h2>
-					<ol>
-						{["step1", "step2", "step3", "step4"].map((key) => (
-							<li key={key}>{t(key)}</li>
-						))}
-					</ol>
-					<p>{t("reviewNote")}</p>
-				</div>
-				<div>
-					<CodeBlock
-						code={`git clone ${repository.clone} locdev\ncd locdev`}
-						language="bash"
-					/>{" "}
-					<h3>{t("checks")}</h3>
-					<CodeBlock code={checks} language="bash">
-						<HighlightedCode code={checks} language="bash" />
-					</CodeBlock>
-					<p className="tool-caption">{t("ciNote")}</p>
+				</ul>
+				<p className="fine-print">{t("reviewNote")}</p>
+			</section>
+			<section
+				className="report"
+				id="first-pull-request"
+				aria-labelledby="contribute-start"
+			>
+				<div className="page-container">
+					<div>
+						<h2 className="section-heading" id="contribute-start">
+							{t("startTitle")}
+						</h2>
+						<ol className="step-list">
+							{(["step1", "step2", "step3", "step4"] as const).map((key) => (
+								<li key={key}>{t(key)}</li>
+							))}
+						</ol>
+					</div>
+					<div>
+						<h3 className="sub-heading">{t("clone")}</h3>
+						<CommandBlock
+							command={`git clone ${repository.clone} locdev\ncd locdev`}
+						/>
+						<h3 className="sub-heading">{t("checks")}</h3>
+						<CommandBlock
+							command={
+								"cargo fmt --all --check\ncargo clippy --all-targets -- -D warnings\ncargo test"
+							}
+						/>
+						<p className="fine-print">{t("ciNote")}</p>
+					</div>
 				</div>
 			</section>
-		</div>
+			<PageNext title={t("fundingTitle")} body={t("fundingBody")}>
+				<Link href="/donate" className="btn-outline">
+					{t("viewFunding")}
+					<ArrowRight size={16} aria-hidden="true" />
+				</Link>
+			</PageNext>
+		</>
 	);
 }

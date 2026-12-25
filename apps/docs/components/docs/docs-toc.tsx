@@ -81,7 +81,7 @@ export function DocsToc({
 							key={heading.id}
 							href={`#${heading.id}`}
 							aria-current={active === heading.id ? "location" : undefined}
-							className={heading.level === 3 ? "docs-toc-nested" : undefined}
+							data-depth={heading.level - 2}
 						>
 							{heading.title}
 						</a>

@@ -1,59 +1,54 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useMemo } from "react";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Link } from "@/i18n/navigation";
-import { route } from "@/lib/routes.generated";
 import { readStackLocation, stackLocationHref } from "@/lib/stack-links";
-import { frameworkRequestUrl, type StackSupport, stacks } from "@/lib/stacks";
+import {
+	frameworkRequestUrl,
+	type StackCategory,
+	type StackSupport,
+	stacks,
+} from "@/lib/stacks";
 import { StackIcon } from "./stack-icon";
-import { StackPlayer } from "./stack-player";
 import { StackWorkflowDialog } from "./stack-workflow-dialog";
 
+const categories: StackCategory[] = [
+	"frontend",
+	"backend",
+	"runtime",
+	"tooling",
+];
+
+function changeLocation(patch: Record<string, string | null>, push = false) {
+	const href = stackLocationHref(
+		window.location.pathname,
+		new URLSearchParams(window.location.search),
+		patch,
+	);
+	if (push) window.history.pushState(null, "", href);
+	else window.history.replaceState(null, "", href);
+}
+
 export function StackCatalog() {
+	return <StackCatalogView search={useSearchParams().toString()} />;
+}
+
+/** The search, filter and open stack live in the address, so they can be
+ *  linked and survive a reload. */
+export function StackCatalogView({ search }: { search: string }) {
 	const t = useTranslations("Stacks");
-	const searchParams = useSearchParams();
-	const location = readStackLocation(new URLSearchParams(searchParams));
-	const { index, filter, query } = location;
-	const [playing, setPlaying] = useState(!searchParams.has("stack"));
-	const changeLocation = useCallback(
-		(patch: Record<string, string | null>, push = false) => {
-			const href = stackLocationHref(
-				window.location.pathname,
-				new URLSearchParams(window.location.search),
-				patch,
-			);
-			if (push) window.history.pushState(null, "", href);
-			else window.history.replaceState(null, "", href);
-		},
-		[],
+	const { index, filter, query, open } = useMemo(
+		() => readStackLocation(new URLSearchParams(search)),
+		[search],
 	);
 	const setQuery = (value: string) =>
 		changeLocation({ q: value.slice(0, 160) || null });
 	const setFilter = (value: StackSupport | "all") =>
 		changeLocation({ filter: value === "all" ? null : value }, true);
-	const next = useCallback(
-		() =>
-			changeLocation({
-				stack: stacks[(index + 1) % stacks.length].id,
-				workflow: "0",
-			}),
-		[index, changeLocation],
-	);
-	const previous = useCallback(
-		() =>
-			changeLocation({
-				stack: stacks[(index - 1 + stacks.length) % stacks.length].id,
-				workflow: "0",
-			}),
-		[index, changeLocation],
-	);
-	const selected = stacks[index];
 	const results = stacks.filter(
 		(stack) =>
 			(filter === "all" || stack.support === filter) &&
@@ -63,157 +58,116 @@ export function StackCatalog() {
 	);
 	return (
 		<Dialog
-			open={location.open}
-			onOpenChange={(open) => {
-				if (!open) changeLocation({ workflow: "0" });
+			open={open}
+			onOpenChange={(next) => {
+				if (!next) changeLocation({ workflow: "0" });
 			}}
 		>
-			<div id="stack-preview" className="stack-catalog-preview">
-				<StackPlayer
-					stack={selected}
-					playing={playing}
-					onToggle={() => setPlaying((p) => !p)}
-					onNext={next}
-					onPrevious={previous}
-				/>
-			</div>
-			<section
-				className="route-section"
-				aria-labelledby="stack-directory-title"
-			>
-				<div className="route-section-heading">
-					<div>
-						<p className="section-eyebrow">{t("directoryEyebrow")}</p>
-						<h2 id="stack-directory-title">{t("directoryTitle")}</h2>
-					</div>
-					<span className="stack-catalog-count" aria-live="polite">
-						{t("count", { count: results.length })}
-					</span>
-				</div>
-				<div className="stack-catalog-tools">
-					<div className="stack-search">
-						<Search size={17} aria-hidden="true" />
-						<Input
-							aria-label={t("search")}
-							placeholder={t("search")}
-							value={query}
-							onChange={(e) => setQuery(e.target.value)}
-						/>
-						{query && (
-							<Button
-								variant="ghost"
-								size="icon"
-								aria-label={t("clear")}
-								onClick={() => setQuery("")}
-							>
-								<X size={15} />
-							</Button>
-						)}
-					</div>
-					<fieldset className="stack-filters" aria-label={t("filterLabel")}>
-						{(["all", "detected", "script", "custom"] as const).map((value) => (
-							<Button
-								key={value}
-								variant={value === filter ? "secondary" : "ghost"}
-								aria-pressed={value === filter}
-								onClick={() => setFilter(value)}
-							>
-								{t(value === "all" ? "all" : `support.${value}`)}
-							</Button>
-						))}
-					</fieldset>
-				</div>
-				<p className="stack-directory-note">{t("supportNote")}</p>
-				<div className="stack-catalog-grid">
-					{results.map((stack) => (
-						<article
-							key={stack.id}
-							className="stack-catalog-card"
-							data-selected={selected.id === stack.id}
+			<div className="catalog-tools">
+				<div className="search-field">
+					<Search size={17} aria-hidden="true" />
+					<Input
+						type="search"
+						aria-label={t("search")}
+						placeholder={t("search")}
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
+					/>
+					{query && (
+						<button
+							type="button"
+							className="icon-button"
+							aria-label={t("clear")}
+							onClick={() => setQuery("")}
 						>
-							<div className="stack-card-heading">
-								<StackIcon stack={stack} className="size-11" />
-								<span className="stack-support" data-support={stack.support}>
-									{t(`support.${stack.support}`)}
-								</span>
-							</div>
-							<h3>{stack.name}</h3>
-							<p>{t(`categories.${stack.category}`)}</p>
-							<div className="stack-card-actions">
-								<DialogTrigger
-									render={
-										<Button
-											variant="ghost"
-											onClick={() => {
-												changeLocation(
-													{ stack: stack.id, workflow: "1" },
-													true,
-												);
-												setPlaying(false);
-											}}
-											aria-label={`${t("viewWorkflow")}: ${stack.name}`}
-										/>
-									}
-								>
-									{t("viewWorkflow")}
-									<ArrowRight size={14} />
-								</DialogTrigger>
-								<a
-									href={stack.docs}
-									aria-label={`${t("officialDocs")}: ${stack.name}`}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									<ArrowUpRight size={16} />
-								</a>
-							</div>
-						</article>
-					))}
+							<X size={16} />
+						</button>
+					)}
 				</div>
-				{results.length === 0 && (
-					<div className="stack-empty">
-						<Search size={28} />
-						<h3>{t("emptyTitle")}</h3>
-						<p>{t("emptyBody")}</p>
-						<Button
-							variant="outline"
-							onClick={() => {
-								setQuery("");
-								setFilter("all");
-							}}
+				<fieldset className="segmented" aria-label={t("filterLabel")}>
+					{(["all", "detected", "script", "custom"] as const).map((value) => (
+						<button
+							key={value}
+							type="button"
+							aria-pressed={value === filter}
+							onClick={() => setFilter(value)}
+						>
+							{t(value === "all" ? "all" : `support.${value}`)}
+							<small>
+								{value === "all"
+									? stacks.length
+									: stacks.filter((stack) => stack.support === value).length}
+							</small>
+						</button>
+					))}
+				</fieldset>
+			</div>
+			<p className="catalog-note">{t("supportNote")}</p>
+			<p className="sr-only" role="status">
+				{t("count", { count: results.length })}
+			</p>
+			{categories.map((category) => {
+				const items = results.filter((stack) => stack.category === category);
+				return (
+					items.length > 0 && (
+						<section
+							key={category}
+							className="catalog-group"
+							aria-labelledby={`stacks-${category}`}
+						>
+							<h2 className="sub-heading" id={`stacks-${category}`}>
+								{t(`categories.${category}`)}
+							</h2>
+							<ul>
+								{items.map((stack) => (
+									<li key={stack.id}>
+										<DialogTrigger
+											className="catalog-row"
+											onClick={() =>
+												changeLocation({ stack: stack.id, workflow: "1" }, true)
+											}
+										>
+											<StackIcon stack={stack} className="size-7" />
+											<strong>{stack.name}</strong>
+											<code>{stack.commands.run ?? t("projectServer")}</code>
+											<span data-support={stack.support}>
+												{t(`support.${stack.support}`)}
+											</span>
+											<ChevronRight size={17} aria-hidden="true" />
+										</DialogTrigger>
+									</li>
+								))}
+							</ul>
+						</section>
+					)
+				);
+			})}
+			{results.length === 0 && (
+				<div className="empty-state">
+					<Search size={24} aria-hidden="true" />
+					<h2 className="sub-heading">{t("emptyTitle")}</h2>
+					<p>{t("emptyBody")}</p>
+					<div className="actions">
+						<button
+							type="button"
+							className="btn-outline"
+							onClick={() => changeLocation({ q: null, filter: null })}
 						>
 							{t("reset")}
-						</Button>
+						</button>
+						<a
+							className="btn-outline"
+							href={frameworkRequestUrl(query.trim() || undefined)}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{t("request")}
+						</a>
 					</div>
-				)}
-			</section>
-			<section
-				className="stack-request-panel"
-				aria-labelledby="stack-request-title"
-			>
-				<div>
-					<p className="section-eyebrow">{t("requestEyebrow")}</p>
-					<h2 id="stack-request-title">{t("requestTitle")}</h2>
-					<p>{t("requestBody")}</p>
 				</div>
-				<a
-					className="btn-ember"
-					href={frameworkRequestUrl(query.trim() || undefined)}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{t("request")}
-					<ArrowUpRight size={16} />
-				</a>
-			</section>
-			<div className="stack-catalog-help">
-				<p>{t("scopeNote")}</p>
-				<Link href={route("docs.$slug", { slug: "sites" })}>
-					{t("setup")}
-					<ArrowRight size={14} />
-				</Link>
-			</div>
-			<StackWorkflowDialog stack={selected} />
+			)}
+			<p className="catalog-note catalog-foot">{t("scopeNote")}</p>
+			<StackWorkflowDialog stack={stacks[index]} />
 		</Dialog>
 	);
 }

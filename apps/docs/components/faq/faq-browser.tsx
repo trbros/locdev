@@ -1,136 +1,69 @@
 "use client";
-import {
-	ArrowRight,
-	BookOpen,
-	CircleHelp,
-	Search,
-	Wrench,
-	X,
-} from "lucide-react";
+
+import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Link } from "@/i18n/navigation";
+import { DocsSearchButton } from "@/components/docs/docs-search-button";
 import { faqMatches } from "@/lib/faq-search";
-import { route } from "@/lib/routes.generated";
-import { FAQAnswer } from "./faq-answer";
+import { type FaqEntry, FaqList } from "./faq-list";
 
-type Group = {
-	id: "basics" | "daily";
-	items: {
-		id: string;
-		question: string;
-		answer: unknown;
-		href: string;
-		action: string;
-	}[];
-};
-export function FaqBrowser({ groups }: { groups: readonly Group[] }) {
+export function FaqBrowser({
+	groups,
+}: {
+	groups: { id: string; title: string; entries: FaqEntry[] }[];
+}) {
 	const t = useTranslations("FaqPage");
-	const n = useTranslations("PageImprovements");
+	const docs = useTranslations("Docs");
 	const [query, setQuery] = useState("");
-	const results = groups.map((group) => ({
-		...group,
-		items: group.items.filter((item) =>
-			faqMatches(item.question, item.answer, query),
-		),
-	}));
-	const count = results.reduce((total, group) => total + group.items.length, 0);
+	const shown = groups
+		.map((group) => ({
+			...group,
+			entries: group.entries.filter(({ question, answer }) =>
+				faqMatches(question, answer, query),
+			),
+		}))
+		.filter(({ entries }) => entries.length > 0);
 	return (
-		<>
-			<div className="faq-search">
+		<div className="page-container">
+			<div className="search-field faq-search">
 				<Search size={18} aria-hidden="true" />
-				<Input
+				<input
 					type="search"
+					className="site-input"
+					placeholder={t("search")}
+					aria-label={t("search")}
+					maxLength={160}
 					value={query}
-					onChange={(event) => setQuery(event.target.value.slice(0, 160))}
-					aria-label={n("faqSearch")}
-					placeholder={n("faqSearch")}
+					onChange={(event) => setQuery(event.target.value)}
 				/>
 				{query && (
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label={n("clear")}
+					<button
+						type="button"
+						className="icon-button"
+						aria-label={t("clear")}
 						onClick={() => setQuery("")}
 					>
-						<X size={16} />
-					</Button>
+						<X size={16} aria-hidden="true" />
+					</button>
 				)}
 			</div>
-			<p className="faq-results-count" role="status">
-				{n("faqCount", { count })}
-			</p>
-			<div className="faq-page-layout">
-				<nav className="faq-page-outline" aria-label={t("topics")}>
-					{results
-						.filter((group) => group.items.length > 0)
-						.map((group) => {
-							const Icon = group.id === "basics" ? CircleHelp : Wrench;
-							return (
-								<a key={group.id} href={`#${group.id}`}>
-									<Icon size={17} aria-hidden="true" />
-									{t(group.id)}
-									<span>{group.items.length}</span>
-								</a>
-							);
-						})}
-					<Link href={route("docs")}>
-						<BookOpen size={17} aria-hidden="true" />
-						{t("docs")}
-					</Link>
-				</nav>
-				<div className="faq-page-groups">
-					{count ? (
-						results
-							.filter((group) => group.items.length)
-							.map((group) => (
-								<section
-									key={group.id}
-									id={group.id}
-									className="faq-page-group"
-								>
-									<h2>{t(group.id)}</h2>
-									<Accordion className="faq-list" multiple>
-										{group.items.map((item) => (
-											<AccordionItem
-												key={item.id}
-												value={item.id}
-												className="faq-item"
-											>
-												<AccordionTrigger className="hover:no-underline">
-													<strong>{item.question}</strong>
-												</AccordionTrigger>
-												<AccordionContent>
-													<FAQAnswer value={item.answer} />
-													<Link href={item.href} className="faq-answer-link">
-														{item.action}
-														<ArrowRight size={14} />
-													</Link>
-												</AccordionContent>
-											</AccordionItem>
-										))}
-									</Accordion>
-								</section>
-							))
-					) : (
-						<div className="tool-empty">
-							<h2>{n("faqEmpty")}</h2>
-							<p>{n("faqEmptyBody")}</p>
-							<Button variant="outline" onClick={() => setQuery("")}>
-								{n("clear")}
-							</Button>
-						</div>
-					)}
-				</div>
+			{shown.map(({ id, title, entries }) => (
+				<section key={id} className="faq-group" aria-labelledby={`faq-${id}`}>
+					<h2 className="section-heading" id={`faq-${id}`}>
+						{title}
+					</h2>
+					<FaqList entries={entries} />
+				</section>
+			))}
+			<div role="status">
+				{shown.length === 0 && (
+					<div className="empty-state">
+						<p>{t("empty", { query })}</p>
+						<p>{t("emptyBody")}</p>
+						<DocsSearchButton label={docs("search")} />
+					</div>
+				)}
 			</div>
-		</>
+		</div>
 	);
 }

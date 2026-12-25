@@ -16,7 +16,7 @@ LocDev は 3 つの部分でできていて、すべて同じ言葉で通信し�
 
 ## できること
 
-- **サイト:** 46 のスタック (Laravel、Next.js、Django、Rails、Vite、Spring、.NET、Go…) の検出、ログ付きで監視される開発サーバー、補助プロセス (キュー、スケジューラー、WebSocket)、LocDev と一緒の起動。[サイト](/docs/sites)と[フレームワーク](/docs/frameworks)を参照してください。
+- **サイト:** 47 のスタック (Laravel、Next.js、Django、Rails、Vite、Spring、.NET、Go…) の検出、ログ付きで監視される開発サーバー、補助プロセス (キュー、スケジューラー、WebSocket)、LocDev と一緒の起動。[サイト](/docs/sites)と[フレームワーク](/docs/frameworks)を参照してください。
 - **ネットワーク:** WebSocket に対応したホスト名ベースの HTTP/HTTPS プロキシ、`*.test` 用の独自 DNS、[サブドメインとワイルドカード](/docs/subdomains)、名前制約付きのローカル CA。
 - **ランタイム:** サイトごとの Node.js、PHP、パッケージマネージャーのバージョン。SHA-256 で検証してダウンロードします ([ランタイム](/docs/runtimes))。
 - **環境とサービス:** プロセスに注入される[共有変数とシークレット](/docs/environment)、PostgreSQL、MySQL、MariaDB、MongoDB、Redis、Valkey のインスタンス ([サービス](/docs/services))。

@@ -15,14 +15,14 @@ O LocDev separa três coisas:
 - **Gerenciadas pelo LocDev** (selo `locdev`): baixadas da distribuição oficial e **verificadas com o SHA-256 publicado** antes de instalar. A instalação acontece numa pasta temporária e só entra no lugar com um `rename`, então nunca fica pela metade.
 - **Detectadas no sistema** (selo com a origem): pacotes do sistema (`/usr/bin/php8.3`), Homebrew (`php@8.2`, `node@20`), nvm, fnm e outras ferramentas no `PATH`. O LocDev só usa essas versões; nunca as altera nem remove.
 
-| Ferramenta | Instalação pelo LocDev                                                                            | Detecção                                             |
-| ---------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Node.js    | nodejs.org, verificado por `SHASUMS256.txt`                                                       | nvm, fnm, Homebrew, `PATH`                           |
-| PHP        | binários prontos do StaticPHP (Linux/macOS) e do windows.php.net (Windows), SHA-256 do publicador | apt (`php8.x`), Homebrew, outras ferramentas, `PATH` |
-| npm        | registro do npm, sha512; sem versão própria, usa o que vem com o Node.js do site                  | o npm de cada Node.js gerenciado, `PATH`             |
-| pnpm       | registry npm, verificado pelo `integrity` (sha512)                                                | `~/.local/share/pnpm`, `PATH`                        |
-| Yarn       | registry npm (`yarn` 1.x, `@yarnpkg/cli-dist` 2+), sha512                                         | `~/.yarn/bin`, `PATH`                                |
-| Composer   | getcomposer.org, verificado pelo SHA-256 publicado                                                | `PATH`                                               |
+| Ferramenta | Instalação pelo LocDev                                                                                          | Detecção                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Node.js    | nodejs.org, verificado por `SHASUMS256.txt`                                                                     | nvm, fnm, Homebrew, `PATH`                           |
+| PHP        | binários prontos do StaticPHP (Linux/macOS) e do windows.php.net (Windows), SHA-256 do publicador               | apt (`php8.x`), Homebrew, outras ferramentas, `PATH` |
+| npm        | registro do npm, sha512; sem versão própria, usa o que vem com o Node.js do site                                | o npm de cada Node.js gerenciado, `PATH`             |
+| pnpm       | registry npm, verificado pelo `integrity` (sha512)                                                              | `~/.local/share/pnpm`, `PATH`                        |
+| Yarn       | registry npm (`yarn` 1.x, `@yarnpkg/cli-dist` 2+), sha512                                                       | `~/.yarn/bin`, `PATH`                                |
+| Composer   | getcomposer.org, verificado pelo SHA-256 publicado                                                              | `PATH`                                               |
 | Bun        | registro do npm (`@oven/bun-*`, os mesmos binários que o bun.com instala), verificado pelo `integrity` (sha512) | `~/.bun/bin`, `PATH`                                 |
 
 pnpm, Yarn e Composer não são binários nativos: cada versão instalada ganha pequenos _launchers_ (`locdev-bin/pnpm`, `pnpm.cmd` no Windows) que chamam o `node`/`php` do `PATH`, isto é, o do site. Se a versão exigir um runtime mais novo (o `engines.node` do pnpm, o PHP mínimo do Composer), o `doctor` avisa.

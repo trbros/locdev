@@ -54,6 +54,7 @@ api.shop.test
 ```
 
 Each line is a separate step:
+
 - **dns:** does the name reach this machine? And was it LocDev's DNS that answered?
 - **route:** where the proxy sends the name, and whether something answers on that port right now.
 - **https:** which names the certificate covers, and whether the CA is trusted.

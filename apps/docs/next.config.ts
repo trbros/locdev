@@ -28,6 +28,10 @@ function releaseVersion(): string {
 const nextConfig: NextConfig = {
 	reactStrictMode: true,
 	poweredByHeader: false,
+	redirects: async () => [
+		// The social image of pages shared before each page had its own.
+		{ source: "/og.svg", destination: "/og/en/home.png", permanent: true },
+	],
 	env: {
 		NEXT_PUBLIC_APP_VERSION:
 			process.env.NEXT_PUBLIC_APP_VERSION?.trim() || releaseVersion(),

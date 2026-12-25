@@ -11,11 +11,11 @@ Em **Configurações → Atualizações** o app procura versões novas, instala 
 
 O app usa o atualizador do Tauri. Cada release traz um `latest.json` e os arquivos de atualização **assinados pela chave de release do LocDev**; o app só instala o que a assinatura (a chave pública vem dentro do app) confirma, e recusa o resto. A interface só escolhe a versão: o endereço é montado pelo próprio app, sempre nas releases do LocDev no GitHub.
 
-| Sistema                 | Atualização pelo app                                                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows                 | Sim (instalador NSIS, sem pedir administrador). O daemon para antes de instalar, porque o Windows não substitui um programa em execução. |
-| macOS                   | Sim.                                                                                                                                     |
-| Linux, AppImage         | Sim.                                                                                                                                     |
+| Sistema                 | Atualização pelo app                                                                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows                 | Sim (instalador NSIS, sem pedir administrador). O daemon para antes de instalar, porque o Windows não substitui um programa em execução.                                                                                                                                                    |
+| macOS                   | Sim.                                                                                                                                                                                                                                                                                        |
+| Linux, AppImage         | Sim.                                                                                                                                                                                                                                                                                        |
 | Linux, `.deb` ou `.rpm` | Sim: o app baixa o pacote do mesmo tipo da release e o instala com a ferramenta de pacotes do sistema (`pkexec dpkg -i` ou `rpm -U`), que pede sua senha. Uma cópia instalada antes desse suporte (0.19.1 ou anterior, ou as primeiras builds da 0.19.2) precisa de uma atualização manual. |
 
 Uma cópia de desenvolvimento (`make app`) também não se atualiza.
@@ -85,6 +85,6 @@ O início pode reabrir os projetos com `auto_start`. Confira as versões do clie
 
 ## Limitações
 
-- Não validado com uma release real: ainda não existe nenhuma. Foram testados a leitura das releases (contra uma API falsa) e a tela com o backend simulado; o download e a troca do app pelo atualizador do Tauri dependem da primeira release assinada.
+- Os testes automáticos cobrem a leitura das releases (contra uma API falsa) e a tela com o backend simulado. O download e a troca do app pelo atualizador do Tauri ficam fora deles.
 - A atualização de `.deb` e `.rpm` pelo app ainda não foi executada com uma release real: a primeira é a atualização seguinte à versão que a trouxe.
 - A volta de versão só alcança releases que já traziam o `latest.json` assinado.

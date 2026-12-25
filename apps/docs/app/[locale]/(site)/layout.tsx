@@ -1,7 +1,7 @@
+import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { getDocsSearchIndex } from "@/lib/docs-search-index";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 export default async function SiteLayout({
 	children,
 	params,
@@ -9,10 +9,10 @@ export default async function SiteLayout({
 	children: ReactNode;
 	params: Promise<{ locale: string }>;
 }) {
-	const { locale } = await params;
+	setRequestLocale((await params).locale);
 	return (
 		<div className="site-shell">
-			<SiteHeader searchEntries={await getDocsSearchIndex(locale)} />
+			<SiteHeader />
 			<main id="main-content" tabIndex={-1}>
 				{children}
 			</main>

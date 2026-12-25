@@ -1,101 +1,77 @@
-import { ArrowRight, ArrowUpRight, ChevronRight, LifeBuoy } from "lucide-react";
-import { getTranslations } from "next-intl/server";
-import { docIcons } from "@/components/docs/doc-icons";
+import { ArrowRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { DocsSearchButton } from "@/components/docs/docs-search-button";
 import { DocsSidebar } from "@/components/docs/docs-sidebar";
-import { Screenshot } from "@/components/docs/screenshot";
 import { Link } from "@/i18n/navigation";
 import { docGroups } from "@/lib/docs";
 import { getDocLabels } from "@/lib/docs-labels";
 import { route } from "@/lib/routes.generated";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import "../../../styles/docs.css";
 
-export default async function DocsIndex({
-	params,
-}: {
-	params: Promise<{ locale: string }>;
-}) {
+export const generateMetadata = pageMetadata("docs");
+
+const paths = [
+	{
+		id: "first",
+		slugs: ["installation", "getting-started", "app", "architecture"],
+	},
+	{ id: "stuck", slugs: ["doctor", "troubleshooting", "domains", "https"] },
+] as const;
+
+export default async function DocsIndex({ params }: LocaleParams) {
 	const { locale } = await params;
+	setRequestLocale(locale);
 	const t = await getTranslations("Docs");
 	const labels = getDocLabels(locale);
-	const support = await getTranslations("Support");
+	const [start, ...groups] = docGroups;
 	return (
-		<div className="page-container docs-detail-shell docs-index-shell">
+		<div className="page-container docs-shell" data-index>
 			<DocsSidebar locale={locale} />
-			<div className="docs-index-content">
-				<section className="docs-index-hero">
-					<div className="docs-breadcrumb">
-						<Link href="/">LocDev</Link>
-						<ChevronRight size={13} />
-						<span>{t("title")}</span>
-					</div>
-					<h1>{t("title")}</h1>
-					<p>{t("body")}</p>
-					<div className="docs-quickstarts">
-						<Link
-							href={route("docs.$slug", { slug: "getting-started" })}
-							className="btn-ember"
-						>
-							{labels.titles["getting-started"]}
-							<ArrowRight size={16} />
-						</Link>
-						<Link
-							href={route("docs.$slug", { slug: "app" })}
-							className="btn-outline"
-						>
-							{labels.titles.app}
-							<ArrowUpRight size={16} />
-						</Link>
-					</div>
-				</section>
-				<div className="docs-landing">
-					{docGroups.map((group) => (
-						<section key={group.id} className="docs-group">
-							<header className="docs-group-heading">
-								<h2>{labels.groups[group.id]}</h2>
-							</header>
-							<div className="docs-link-grid">
-								{group.slugs.map((slug) => {
-									const Icon = docIcons[slug];
-									return (
-										<Link
-											href={route("docs.$slug", { slug: slug })}
-											key={slug}
-											className="docs-link-card"
-										>
-											<Icon
-												size={21}
-												className="docs-card-icon"
-												aria-hidden="true"
-											/>
-											<strong>{labels.titles[slug]}</strong>
-											<span className="text-muted-foreground text-sm leading-6">
-												{labels.descriptions[slug]}
-											</span>
-											<ArrowUpRight size={17} className="docs-link-arrow" />
+			<div className="docs-index">
+				<h1 className="display">{t("title")}</h1>
+				<p className="lead">{t("body")}</p>
+				<DocsSearchButton label={t("search")} />
+				<div className="docs-paths">
+					{paths.map(({ id, slugs }) => (
+						<section key={id} aria-labelledby={`docs-${id}`}>
+							<h2 className="sub-heading" id={`docs-${id}`}>
+								{t(id)}
+							</h2>
+							<ul>
+								{slugs.map((slug) => (
+									<li key={slug}>
+										<Link href={route("docs.$slug", { slug })}>
+											{labels.titles[slug]}
+											<ArrowRight size={16} aria-hidden="true" />
 										</Link>
-									);
-								})}
-							</div>
+									</li>
+								))}
+							</ul>
 						</section>
 					))}
-					<Link href="/support" className="docs-help">
-						<LifeBuoy size={22} />
-						<span>
-							<strong>{support("title")}</strong>
-							<small>{labels.descriptions.troubleshooting}</small>
-						</span>
-						<ArrowRight size={18} />
-					</Link>
-					<Link
-						href={route("docs.$slug", { slug: "app" })}
-						className="docs-tour"
-					>
-						<Screenshot name="sites" alt={labels.descriptions.app} />
-						<span>
-							{labels.titles.app}
-							<ArrowRight size={16} />
-						</span>
-					</Link>
 				</div>
+				{[...groups, start].map((group) => (
+					<section
+						key={group.id}
+						className="docs-group"
+						aria-labelledby={`docs-group-${group.id}`}
+					>
+						<h2 className="sub-heading" id={`docs-group-${group.id}`}>
+							{labels.groups[group.id]}
+						</h2>
+						<ul>
+							{group.slugs.map((slug) => (
+								<li key={slug}>
+									<Link href={route("docs.$slug", { slug })}>
+										<strong>{labels.titles[slug]}</strong>
+										<span>{labels.descriptions[slug]}</span>
+									</Link>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
 			</div>
 		</div>
 	);

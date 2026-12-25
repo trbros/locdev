@@ -15,14 +15,14 @@ LocDev は次の 3 つを区別します。
 - **LocDev が管理** (`locdev` バッジ): 公式の配布元からダウンロードし、インストール前に**公開されている SHA-256 で検証**します。インストールは一時フォルダーで行い、`rename` で配置するので、途中で止まった状態は残りません。
 - **システムで検出** (出どころのバッジ): システムのパッケージ (`/usr/bin/php8.3`)、Homebrew (`php@8.2`、`node@20`)、nvm、fnm、`PATH` 上のほかのツール。LocDev はこれらを使うだけで、変更も削除もしません。
 
-| ツール   | LocDev によるインストール                                                                   | 検出                                           |
-| -------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Node.js  | nodejs.org、`SHASUMS256.txt` で検証                                                         | nvm、fnm、Homebrew、`PATH`                     |
-| PHP      | StaticPHP（Linux/macOS）と windows.php.net（Windows）のビルド済みバイナリ、公開元の SHA-256 | apt (`php8.x`)、Homebrew、ほかのツール、`PATH` |
-| npm      | npm レジストリ、sha512。指定がなければサイトの Node.js に付属するもの                                | 管理対象の各 Node.js の npm、`PATH`            |
-| pnpm     | npm レジストリ、`integrity` (sha512) で検証                                                 | `~/.local/share/pnpm`、`PATH`                  |
-| Yarn     | npm レジストリ (`yarn` 1.x、`@yarnpkg/cli-dist` 2+)、sha512                                 | `~/.yarn/bin`、`PATH`                          |
-| Composer | getcomposer.org、公開されている SHA-256 で検証                                              | `PATH`                                         |
+| ツール   | LocDev によるインストール                                                                       | 検出                                           |
+| -------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Node.js  | nodejs.org、`SHASUMS256.txt` で検証                                                             | nvm、fnm、Homebrew、`PATH`                     |
+| PHP      | StaticPHP（Linux/macOS）と windows.php.net（Windows）のビルド済みバイナリ、公開元の SHA-256     | apt (`php8.x`)、Homebrew、ほかのツール、`PATH` |
+| npm      | npm レジストリ、sha512。指定がなければサイトの Node.js に付属するもの                           | 管理対象の各 Node.js の npm、`PATH`            |
+| pnpm     | npm レジストリ、`integrity` (sha512) で検証                                                     | `~/.local/share/pnpm`、`PATH`                  |
+| Yarn     | npm レジストリ (`yarn` 1.x、`@yarnpkg/cli-dist` 2+)、sha512                                     | `~/.yarn/bin`、`PATH`                          |
+| Composer | getcomposer.org、公開されている SHA-256 で検証                                                  | `PATH`                                         |
 | Bun      | npm レジストリ (`@oven/bun-*`、bun.com が入れるものと同じバイナリ)、`integrity` (sha512) で検証 | `~/.bun/bin`、`PATH`                           |
 
 pnpm、Yarn、Composer はネイティブバイナリではありません。インストールした各バージョンには小さな*ランチャー* (`locdev-bin/pnpm`、Windows では `pnpm.cmd`) が作られ、`PATH` 上の `node`/`php`、つまりサイトのものを呼び出します。そのバージョンがより新しいランタイムを必要とする場合 (pnpm の `engines.node`、Composer の最低 PHP バージョン)、`doctor` が警告します。
@@ -119,7 +119,7 @@ LocDev は専用のフォルダー（Linux では `~/.local/share/locdev/bin`）
 | `locdev runtime list [--refresh]`                                          | 管理対象と検出されたバージョン、デフォルト、サポート、使用状況、更新。`--refresh` でマシンを再スキャン。 |
 | `locdev runtime available <kind> [--all]`                                  | カタログ (各ラインの最新、またはすべて)。                                                                |
 | `locdev runtime install <kind> <version>`                                  | ダウンロード、検証、インストール。`22`、`8.3`、`22.11.0`、`lts`、`latest` を受け付けます。               |
-| `locdev runtime install --site <site>`                                     | サイトが求めていてこのコンピューターにないバージョンをすべてインストール。                                       |
+| `locdev runtime install --site <site>`                                     | サイトが求めていてこのコンピューターにないバージョンをすべてインストール。                               |
 | `locdev runtime update <kind> [line]`                                      | インストール済みのラインの最新バージョンをインストール。                                                 |
 | `locdev runtime uninstall <kind> <version> [--force]`                      | 管理対象のバージョンを削除。                                                                             |
 | `locdev runtime default <kind> [version]`                                  | デフォルトを設定 (`--clear` で解除)。                                                                    |

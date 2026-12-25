@@ -11,11 +11,11 @@ In **Settings → Updates** the app looks for new versions, installs them with t
 
 The app uses the Tauri updater. Every release carries a `latest.json` and update files **signed with LocDev's release key**; the app installs only what the signature confirms (the public key ships inside the app) and refuses anything else. The interface only picks the version: the app builds the address itself, always on LocDev's releases on GitHub.
 
-| System                  | Updates through the app                                                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Windows                 | Yes (NSIS installer, no administrator prompt). The daemon stops before installing, because Windows can't replace a running program. |
-| macOS                   | Yes.                                                                                                                                |
-| Linux, AppImage         | Yes.                                                                                                                                |
+| System                  | Updates through the app                                                                                                                                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows                 | Yes (NSIS installer, no administrator prompt). The daemon stops before installing, because Windows can't replace a running program.                                                                                                                                                       |
+| macOS                   | Yes.                                                                                                                                                                                                                                                                                      |
+| Linux, AppImage         | Yes.                                                                                                                                                                                                                                                                                      |
 | Linux, `.deb` or `.rpm` | Yes: the app downloads the release's package of the same kind and installs it with the system's package tool (`pkexec dpkg -i` or `rpm -U`), which asks for your password. A copy installed before this support (0.19.1 or earlier, or the first 0.19.2 builds) needs one update by hand. |
 
 A development copy (`make app`) doesn't update itself either.
@@ -85,6 +85,6 @@ Starting may reopen projects with `auto_start`. Check the client and daemon vers
 
 ## Limitations
 
-- Not validated against a real release: none exists yet. The release reading (against a fake API) and the page (with the mock backend) were tested; downloading and replacing the app through the Tauri updater depend on the first signed release.
+- Automated tests cover reading the releases (against a fake API) and the page (with the mock backend). Downloading and replacing the app through the Tauri updater is outside them.
 - Updating a `.deb` or `.rpm` through the app hasn't been run against a real release yet: the first one is the update after the version that brought it.
 - Going back only reaches releases that already carried the signed `latest.json`.

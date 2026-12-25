@@ -18,6 +18,11 @@ const highlight = cache((code: string, language: string) =>
 	codeToHtml(code, {
 		lang: languages[language] ?? "text",
 		themes: { light: "github-light", dark: "github-dark" },
+		// The themes' comment grey is below AA on both backgrounds.
+		colorReplacements: {
+			"github-light": { "#6a737d": "#5f6871" },
+			"github-dark": { "#6a737d": "#868f99" },
+		},
 		defaultColor: false,
 	}),
 );

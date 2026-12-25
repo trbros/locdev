@@ -16,16 +16,13 @@ export function DocsVersionSelector({
 }) {
 	const router = useRouter();
 	return (
-		<div className="docs-version-selector">
-			<p>{label}</p>
-			<ChoiceSelect
-				label={label}
-				value={version}
-				onChange={(value) => {
-					if (value !== version) router.push(`/changelog#${value}`);
-				}}
-				options={versions}
-			/>
-		</div>
+		<ChoiceSelect
+			label={label}
+			value={version}
+			onChange={(value) => {
+				if (value !== version) router.push(`/changelog#${value}`);
+			}}
+			options={versions}
+		/>
 	);
 }

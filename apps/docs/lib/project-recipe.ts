@@ -9,10 +9,7 @@ export type RecipeInput = {
 	stack: Stack;
 };
 export type RecipeError =
-	| "nameError"
-	| "pathError"
-	| "commandError"
-	| "portError";
+	"nameError" | "pathError" | "commandError" | "portError";
 export function quoteArgument(value: string, shell: RecipeInput["shell"]) {
 	return `'${value.replaceAll("'", shell === "powershell" ? "''" : "'\\''")}'`;
 }

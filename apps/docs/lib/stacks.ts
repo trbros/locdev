@@ -1,6 +1,9 @@
 import { repository } from "./repository.ts";
-/** Ecosystem examples, not an exhaustive promise of native integrations.
- * Detection audited against locdev-core/src/detect.rs (2026-11-01).
+/** The stacks the site presents. `support` and `run` follow the app's own
+ * definitions (generated/frameworks.json; tests/stacks.test.mjs compares them):
+ * - detected: LocDev recognises the project and knows its server command;
+ * - script: recognised through package.json, runs the project's own script;
+ * - custom: a language on its own, which needs a server command from you.
  * Commands assume an existing project with the referenced tools/scripts installed.
  * Custom servers must bind to the assigned port. Deployments remain provider-owned.
  */
@@ -16,7 +19,7 @@ export const stacks = [
 		docs: "https://laravel.com/docs/deployment",
 		commands: {
 			install: "composer install",
-			run: "php artisan serve --host=127.0.0.1 --port={port}",
+			run: "php artisan serve --host=127.0.0.1 --port={port} --no-reload",
 			build: null,
 			test: "php artisan test",
 			deploy: null,
@@ -27,11 +30,11 @@ export const stacks = [
 		name: "Next.js",
 		icon: "Nextjs",
 		category: "frontend",
-		support: "detected",
+		support: "script",
 		docs: "https://nextjs.org/docs/app/api-reference/cli/next",
 		commands: {
 			install: "npm install",
-			run: "npm run dev -- --hostname 127.0.0.1 --port {port}",
+			run: "npm run dev -- --hostname localhost --port {port}",
 			build: "npm run build",
 			test: null,
 			deploy: null,
@@ -57,7 +60,7 @@ export const stacks = [
 		name: "Ruby on Rails",
 		icon: "Rails",
 		category: "backend",
-		support: "custom",
+		support: "detected",
 		docs: "https://guides.rubyonrails.org/getting_started.html",
 		commands: {
 			install: "bundle install",
@@ -72,7 +75,7 @@ export const stacks = [
 		name: "Rust",
 		icon: "Rust",
 		category: "runtime",
-		support: "custom",
+		support: "detected",
 		docs: "https://doc.rust-lang.org/cargo/commands/index.html",
 		commands: {
 			install: "cargo fetch",
@@ -128,6 +131,36 @@ export const stacks = [
 		},
 	},
 	{
+		id: "sveltekit",
+		name: "SvelteKit",
+		icon: "Svelte",
+		category: "frontend",
+		support: "script",
+		docs: "https://svelte.dev/docs/kit/cli",
+		commands: {
+			install: "npm install",
+			run: "npm run dev -- --port {port} --strictPort --host 127.0.0.1",
+			build: "npm run build",
+			test: null,
+			deploy: null,
+		},
+	},
+	{
+		id: "solid-start",
+		name: "SolidStart",
+		icon: "Solidjs",
+		category: "frontend",
+		support: "script",
+		docs: "https://docs.solidjs.com/solid-start",
+		commands: {
+			install: "npm install",
+			run: "npm run dev -- --port {port} --host 127.0.0.1",
+			build: "npm run build",
+			test: null,
+			deploy: null,
+		},
+	},
+	{
 		id: "astro",
 		name: "Astro",
 		icon: "Astro",
@@ -147,7 +180,7 @@ export const stacks = [
 		name: "Angular",
 		icon: "Angular",
 		category: "frontend",
-		support: "script",
+		support: "detected",
 		docs: "https://angular.dev/tools/cli",
 		commands: {
 			install: "npm install",
@@ -196,7 +229,7 @@ export const stacks = [
 		docs: "https://qwik.dev/docs/getting-started/",
 		commands: {
 			install: "npm install",
-			run: "npm run dev -- --host 127.0.0.1 --port {port}",
+			run: "npm run dev -- --port {port} --strictPort --host 127.0.0.1",
 			build: "npm run build",
 			test: null,
 			deploy: null,
@@ -211,7 +244,7 @@ export const stacks = [
 		docs: "https://v2.remix.run/docs/start/quickstart/",
 		commands: {
 			install: "npm install",
-			run: "npm run dev",
+			run: "npm run dev -- --port {port} --strictPort --host 127.0.0.1",
 			build: "npm run build",
 			test: null,
 			deploy: null,
@@ -222,11 +255,11 @@ export const stacks = [
 		name: "Gatsby",
 		icon: "Gatsby",
 		category: "frontend",
-		support: "script",
+		support: "detected",
 		docs: "https://www.gatsbyjs.com/docs/reference/gatsby-cli/",
 		commands: {
 			install: "npm install",
-			run: "npx gatsby develop --host 127.0.0.1 --port {port}",
+			run: "npx gatsby develop -H 127.0.0.1 -p {port}",
 			build: "npx gatsby build",
 			test: null,
 			deploy: null,
@@ -237,7 +270,7 @@ export const stacks = [
 		name: "Ember",
 		icon: "Ember",
 		category: "frontend",
-		support: "script",
+		support: "detected",
 		docs: "https://cli.emberjs.com/release/basic-use/cli-commands/",
 		commands: {
 			install: "npm install",
@@ -252,7 +285,7 @@ export const stacks = [
 		name: "RedwoodJS",
 		icon: "Redwoodjs",
 		category: "frontend",
-		support: "script",
+		support: "detected",
 		docs: "https://docs.redwoodjs.com/docs/cli-commands/",
 		commands: {
 			install: "yarn install",
@@ -297,7 +330,7 @@ export const stacks = [
 		name: "Node.js",
 		icon: "Nodejs",
 		category: "runtime",
-		support: "detected",
+		support: "script",
 		docs: "https://nodejs.org/en/learn/command-line/run-nodejs-scripts-from-the-command-line",
 		commands: {
 			install: "npm install",
@@ -387,7 +420,7 @@ export const stacks = [
 		name: "Bun",
 		icon: "Bun",
 		category: "runtime",
-		support: "custom",
+		support: "script",
 		docs: "https://bun.sh/docs/runtime",
 		commands: {
 			install: "bun install",
@@ -402,7 +435,7 @@ export const stacks = [
 		name: "Deno",
 		icon: "Deno",
 		category: "runtime",
-		support: "custom",
+		support: "detected",
 		docs: "https://docs.deno.com/runtime/reference/cli/",
 		commands: {
 			install: "deno install",
@@ -432,11 +465,11 @@ export const stacks = [
 		name: "Django",
 		icon: "Django",
 		category: "backend",
-		support: "custom",
+		support: "detected",
 		docs: "https://docs.djangoproject.com/en/stable/intro/tutorial01/",
 		commands: {
 			install: "python -m pip install -r requirements.txt",
-			run: "python manage.py runserver 127.0.0.1:{port}",
+			run: "python3 manage.py runserver 127.0.0.1:{port}",
 			build: null,
 			test: "python manage.py test",
 			deploy: null,
@@ -447,7 +480,7 @@ export const stacks = [
 		name: "Flask",
 		icon: "Flask",
 		category: "backend",
-		support: "custom",
+		support: "detected",
 		docs: "https://flask.palletsprojects.com/en/stable/cli/",
 		commands: {
 			install: "python -m pip install -r requirements.txt",
@@ -462,7 +495,7 @@ export const stacks = [
 		name: "FastAPI",
 		icon: "FastAPI",
 		category: "backend",
-		support: "custom",
+		support: "detected",
 		docs: "https://fastapi.tiangolo.com/fastapi-cli/",
 		commands: {
 			install: "python -m pip install -r requirements.txt",
@@ -492,7 +525,7 @@ export const stacks = [
 		name: "Go",
 		icon: "Go",
 		category: "runtime",
-		support: "custom",
+		support: "detected",
 		docs: "https://go.dev/doc/tutorial/",
 		commands: {
 			install: "go mod download",
@@ -507,7 +540,7 @@ export const stacks = [
 		name: "Hugo",
 		icon: "Hugo",
 		category: "tooling",
-		support: "custom",
+		support: "detected",
 		docs: "https://gohugo.io/commands/hugo_server/",
 		commands: {
 			install: null,
@@ -537,7 +570,7 @@ export const stacks = [
 		name: "Spring Boot",
 		icon: "Spring",
 		category: "backend",
-		support: "custom",
+		support: "detected",
 		docs: "https://spring.io/guides/gs/spring-boot",
 		commands: {
 			install: "./mvnw dependency:resolve",
@@ -552,11 +585,11 @@ export const stacks = [
 		name: ".NET",
 		icon: "DotNet",
 		category: "runtime",
-		support: "custom",
+		support: "detected",
 		docs: "https://learn.microsoft.com/en-us/dotnet/core/tools/",
 		commands: {
 			install: "dotnet restore",
-			run: "dotnet run",
+			run: "dotnet run --no-launch-profile",
 			build: "dotnet build",
 			test: "dotnet test",
 			deploy: null,
@@ -571,7 +604,7 @@ export const stacks = [
 		docs: "https://vite.dev/guide/",
 		commands: {
 			install: "npm install",
-			run: "npm run dev -- --host 127.0.0.1 --port {port}",
+			run: "npm run dev -- --port {port} --strictPort --host 127.0.0.1",
 			build: "npm run build",
 			test: null,
 			deploy: null,
@@ -582,11 +615,11 @@ export const stacks = [
 		name: "HTML5",
 		icon: "HTML5",
 		category: "tooling",
-		support: "custom",
+		support: "detected",
 		docs: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/set_up_a_local_testing_server",
 		commands: {
 			install: null,
-			run: "python -m http.server {port} --bind 127.0.0.1",
+			run: "locdevd static --port {port}",
 			build: null,
 			test: null,
 			deploy: null,

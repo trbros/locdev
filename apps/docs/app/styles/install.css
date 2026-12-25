@@ -1,0 +1,447 @@
+/* Download, get started and configure */
+.release-now {
+	padding-left: 22px;
+	border-left: 2px solid var(--ember);
+	color: var(--muted-foreground);
+
+	& strong {
+		display: block;
+		font-size: clamp(38px, 4vw, 54px);
+		font-weight: 620;
+		line-height: 1.1;
+		letter-spacing: -0.05em;
+		font-variant-numeric: tabular-nums;
+		color: var(--foreground);
+	}
+	& .text-link {
+		margin-top: 8px;
+	}
+}
+.download-systems {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	border: 1px solid var(--border);
+	border-radius: 16px 16px 0 0;
+	background: var(--elevated);
+	overflow: hidden;
+
+	& button {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		min-height: 92px;
+		padding: 0 clamp(14px, 2.4vw, 32px);
+		font-size: clamp(16px, 1.7vw, 21px);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		text-align: left;
+		color: var(--muted-foreground);
+		transition:
+			color var(--fast) ease,
+			background-color var(--fast) ease;
+
+		& + button {
+			border-left: 1px solid var(--border);
+		}
+		& svg {
+			width: 30px;
+			height: 30px;
+			flex-shrink: 0;
+		}
+		& small {
+			display: block;
+			font-size: 13.5px;
+			font-weight: 450;
+			letter-spacing: 0;
+			color: var(--success);
+		}
+		&:hover {
+			color: var(--foreground);
+		}
+		&:focus-visible {
+			outline-offset: -4px;
+			border-radius: 14px;
+		}
+		&[aria-selected="true"] {
+			color: var(--foreground);
+			background: var(--card);
+			box-shadow: inset 0 2px var(--ember);
+		}
+	}
+}
+.download-panel {
+	display: grid;
+	grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+	border: 1px solid var(--border);
+	border-top: 0;
+	border-radius: 0 0 16px 16px;
+	background: var(--card);
+
+	&[hidden] {
+		display: none;
+	}
+	& > * {
+		padding: clamp(22px, 3vw, 40px);
+	}
+	& p {
+		color: var(--muted-foreground);
+	}
+	& section > p {
+		margin: 8px 0 18px;
+	}
+	& section + section {
+		margin-top: 44px;
+	}
+	& .command-line + p {
+		margin-top: 24px;
+	}
+	& aside {
+		border-left: 1px solid var(--border);
+		font-size: 15px;
+		line-height: 1.6;
+
+		& h2 {
+			margin: 28px 0 6px;
+			font-size: 16px;
+			font-weight: 600;
+
+			&:first-child {
+				margin-top: 0;
+			}
+		}
+		& p + p {
+			margin-top: 8px;
+		}
+		& .command-line,
+		& .text-link {
+			margin-block: 12px;
+		}
+	}
+}
+.download-files li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 180px;
+	align-items: center;
+	gap: 0 20px;
+	border-top: 1px solid var(--border);
+
+	&:last-child {
+		border-bottom: 1px solid var(--border);
+	}
+	& > a {
+		display: grid;
+		grid-template-columns: 20px minmax(0, 1.5fr) minmax(0, 0.8fr) 76px;
+		align-items: center;
+		gap: 14px;
+		min-height: 58px;
+		transition: color var(--fast) ease;
+
+		&:hover {
+			color: var(--ember);
+		}
+		& svg {
+			color: var(--ember);
+		}
+		& strong {
+			font-weight: 570;
+		}
+		& :is(span, small) {
+			font-size: 14.5px;
+			color: var(--muted-foreground);
+			font-variant-numeric: tabular-nums;
+		}
+		& small {
+			text-align: right;
+		}
+	}
+	& > div {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-width: 0;
+	}
+	& code {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 12px;
+		color: var(--muted-foreground);
+	}
+}
+@media (max-width: 959px) {
+	.download-panel {
+		grid-template-columns: minmax(0, 1fr);
+
+		& aside {
+			border-left: 0;
+			border-top: 1px solid var(--border);
+		}
+	}
+}
+@media (max-width: 639px) {
+	.download-systems button {
+		flex-direction: column;
+		justify-content: center;
+		gap: 8px;
+		min-height: 104px;
+		padding: 12px 6px;
+		text-align: center;
+	}
+	.download-files li {
+		grid-template-columns: minmax(0, 1fr) 44px;
+		gap: 6px;
+
+		& code {
+			display: none;
+		}
+		& > a {
+			grid-template-columns: 20px minmax(0, 1fr) auto;
+			gap: 0 12px;
+			min-height: 66px;
+			line-height: 1.35;
+
+			& svg {
+				grid-row: span 2;
+			}
+			& span {
+				grid-area: 2 / 2;
+			}
+			& small {
+				grid-area: 1 / 3 / 3;
+			}
+		}
+	}
+}
+.from-source {
+	display: grid;
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+	gap: 32px clamp(36px, 6vw, 88px);
+	align-items: center;
+	margin-top: clamp(80px, 9vw, 128px);
+
+	& p {
+		margin: 16px 0 18px;
+		color: var(--muted-foreground);
+	}
+}
+@media (max-width: 859px) {
+	.from-source {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Get started: here the order matters, so the steps are numbered */
+.guide-layout {
+	display: grid;
+	grid-template-columns: 190px minmax(0, 820px);
+	gap: 32px clamp(40px, 7vw, 110px);
+}
+.guide-system {
+	position: sticky;
+	top: calc(var(--header-height) + 12px);
+	z-index: 5;
+	box-shadow: 0 0 0 8px var(--background);
+}
+.guide-steps {
+	counter-reset: step;
+	margin-top: 44px;
+
+	& > li {
+		position: relative;
+		display: grid;
+		gap: 16px;
+		padding: 0 0 60px 60px;
+		scroll-margin-top: 66px;
+		counter-increment: step;
+
+		&::before {
+			content: counter(step);
+			position: absolute;
+			left: 0;
+			top: -5px;
+			display: grid;
+			place-items: center;
+			width: 36px;
+			height: 36px;
+			border: 1px solid var(--border-strong);
+			border-radius: 50%;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+		}
+		&:not(:last-child)::after {
+			content: "";
+			position: absolute;
+			left: 18px;
+			top: 42px;
+			bottom: 14px;
+			width: 1px;
+			background: var(--border);
+		}
+		&:last-child {
+			padding-bottom: 0;
+		}
+	}
+	& p {
+		max-width: 680px;
+		color: var(--muted-foreground);
+	}
+	& .choice-trigger {
+		width: min(320px, 100%);
+	}
+	& .text-link {
+		justify-self: start;
+	}
+}
+.guide-methods > [role="tabpanel"] {
+	display: grid;
+	gap: 16px;
+	padding-top: 20px;
+
+	&[hidden] {
+		display: none;
+	}
+}
+.guide-files {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+
+	& small {
+		font-size: 13px;
+		font-weight: 450;
+		color: var(--muted-foreground);
+	}
+}
+@media (max-width: 959px) {
+	.guide-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 559px) {
+	.guide-steps > li {
+		padding-left: 0;
+
+		& > h2 {
+			padding-left: 50px;
+		}
+		&::after {
+			display: none;
+		}
+	}
+}
+
+/* Configure */
+.generator {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	gap: 40px clamp(32px, 5vw, 72px);
+	align-items: start;
+	margin-bottom: clamp(72px, 8vw, 112px);
+
+	& form {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 20px 16px;
+
+		& > :is(h2, .field, .field-check) {
+			grid-column: 1 / -1;
+		}
+		& > [data-field="port"],
+		& > [data-field="port"] + .field {
+			grid-column: auto;
+		}
+	}
+}
+.field {
+	min-width: 0;
+
+	& label {
+		display: block;
+		margin-bottom: 7px;
+		font-size: 15px;
+		font-weight: 540;
+	}
+	& .choice-trigger {
+		width: 100%;
+	}
+	& p {
+		margin-top: 7px;
+		font-size: 14px;
+		line-height: 1.5;
+		color: var(--muted-foreground);
+	}
+	& .field-error {
+		color: var(--danger);
+	}
+}
+.field-check {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	min-height: 44px;
+	cursor: pointer;
+}
+.site-checkbox {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 21px;
+	height: 21px;
+	border: 1px solid var(--border-strong);
+	border-radius: 6px;
+	background: var(--background);
+
+	&[data-checked] {
+		border-color: var(--ember);
+		background: var(--ember);
+		color: var(--ember-foreground);
+	}
+}
+.generator-output {
+	position: sticky;
+	top: calc(var(--header-height) + 24px);
+	display: grid;
+	gap: 16px;
+	padding: clamp(20px, 2.6vw, 32px);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	background: var(--card);
+
+	& > div:first-child {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	& > p {
+		font-size: 14.5px;
+		line-height: 1.6;
+		color: var(--muted-foreground);
+	}
+	& > [data-ready="true"] {
+		color: var(--success);
+	}
+	& > [data-ready="false"] {
+		color: var(--danger);
+	}
+	& .btn-outline {
+		justify-self: start;
+	}
+}
+.toml i {
+	font-style: normal;
+	color: var(--success);
+}
+@media (max-width: 859px) {
+	.generator {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.generator-output {
+		position: static;
+	}
+}
+
+.guide-methods,
+.guide-methods > * {
+	min-width: 0;
+}

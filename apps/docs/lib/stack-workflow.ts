@@ -10,6 +10,8 @@ export const frameworkCommands: Record<Stack["id"], string> = {
 	react: "npm ls react",
 	nuxt: "npm ls nuxt",
 	svelte: "npm ls svelte",
+	sveltekit: "npm ls @sveltejs/kit",
+	"solid-start": "npm ls @solidjs/start",
 	astro: "npx astro --version",
 	angular: "npx ng version",
 	preact: "npm ls preact",
@@ -40,7 +42,7 @@ export const frameworkCommands: Record<Stack["id"], string> = {
 	spring: "./mvnw dependency:tree",
 	dotnet: "dotnet --info",
 	vite: "npx vite --version",
-	html: "python --version",
+	html: "locdevd static --port 8100",
 	javascript: "npm ls vite",
 	typescript: "npx tsc --noEmit",
 };

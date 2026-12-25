@@ -1,53 +1,71 @@
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ClientMessages } from "@/components/client-messages";
+import { PageHead, PageNext } from "@/components/layout/page-parts";
 import { ServiceCatalog } from "@/components/services/service-catalog";
-import { serviceRequestUrl, services } from "@/lib/stack-services";
-export async function generateMetadata(): Promise<Metadata> {
+import { ServiceIcon } from "@/components/services/service-icon";
+import { AppShot } from "@/components/showcase/app-shot";
+import { Link } from "@/i18n/navigation";
+import { route } from "@/lib/routes.generated";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import {
+	locdevSupport,
+	serviceRequestUrl,
+	services,
+} from "@/lib/stack-services";
+import "../../../styles/catalog.css";
+
+export const generateMetadata = pageMetadata("services");
+
+export default async function ServicesPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("Services");
-	return { title: t("pageTitle"), description: t("body") };
-}
-export default async function ServicesPage() {
-	const t = await getTranslations("Services");
+	const engines = services.filter(
+		(service) => locdevSupport(service.id) === "instances",
+	);
 	return (
-		<div className="page-container services-page">
-			<section className="route-hero stack-catalog-hero">
-				<p className="section-eyebrow">{t("eyebrow")}</p>
-				<h1 className="section-heading">{t("title")}</h1>
-				<p className="route-description">{t("body")}</p>
-				<p className="service-planned">{t("planned")}</p>
-				<div className="route-actions">
-					<a href="#service-directory-title" className="btn-ember">
-						{t("viewAll")}
-						<ArrowDown size={16} />
-					</a>
-					<a
-						className="btn-outline"
-						href={serviceRequestUrl("LocDev")}
-						target="_blank"
-						rel="noopener noreferrer"
+		<ClientMessages namespaces={["Services"]}>
+			<PageHead title={t("title")} body={t("body")} />
+			<section className="page-container engines">
+				<AppShot
+					name="services"
+					alt={t("enginesAlt")}
+					sizes="(max-width: 960px) 92vw, 720px"
+				/>
+				<div>
+					<h2 className="section-heading">{t("enginesTitle")}</h2>
+					<p>{t("enginesBody")}</p>
+					<ul>
+						{engines.map((service) => (
+							<li key={service.id}>
+								<ServiceIcon service={service} />
+								{service.name}
+							</li>
+						))}
+					</ul>
+					<Link
+						href={route("docs.$slug", { slug: "services" })}
+						className="text-link"
 					>
-						{t("request")}
-						<ArrowUpRight size={16} />
-					</a>
+						{t("guide")}
+						<ArrowRight size={15} aria-hidden="true" />
+					</Link>
 				</div>
-				<dl className="catalog-summary">
-					{(["database", "background", "realtime", "tooling"] as const).map(
-						(category) => (
-							<div key={category}>
-								<dt>{t(`categories.${category}`)}</dt>
-								<dd>
-									{
-										services.filter((service) => service.category === category)
-											.length
-									}
-								</dd>
-							</div>
-						),
-					)}
-				</dl>
 			</section>
-			<ServiceCatalog />
-		</div>
+			<div className="page-container service-section">
+				<ServiceCatalog />
+			</div>
+			<PageNext title={t("nextTitle")} body={t("nextBody")}>
+				<a
+					className="btn-ember"
+					href={serviceRequestUrl("LocDev")}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{t("request")}
+					<ArrowUpRight size={17} aria-hidden="true" />
+				</a>
+			</PageNext>
+		</ClientMessages>
 	);
 }

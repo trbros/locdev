@@ -54,6 +54,7 @@ api.tienda.test
 ```
 
 Cada línea es un paso separado:
+
 - **dns:** ¿el nombre llega a esta máquina? ¿Y respondió el DNS de LocDev?
 - **route:** a dónde envía el proxy el nombre, y si algo responde en ese puerto ahora.
 - **https:** qué nombres cubre el certificado, y si la CA es confiable.

@@ -1,25 +1,10 @@
 "use client";
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import {
-	Check,
-	Cookie,
-	LockKeyhole,
-	Settings2,
-	Terminal,
-	X,
-} from "lucide-react";
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-	Dialog,
-	DialogClose,
-	DialogDescription,
-	DialogPortal,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Link } from "@/i18n/navigation";
 import {
 	type CookiePreferences,
@@ -28,7 +13,8 @@ import {
 	dismissalKey,
 	parseCookiePreferences,
 } from "./preferences";
-import "./cookie-consent.css";
+
+const openPreferencesEvent = "locdev:cookie-preferences";
 
 function readStorage(persistent: boolean, key: string) {
 	try {
@@ -46,8 +32,7 @@ export function CookieConsent() {
 	const [remember, setRemember] = useState(true);
 	const [analytics, setAnalytics] = useState(false);
 	const [storageFailed, setStorageFailed] = useState(false);
-	const opener = useRef<HTMLButtonElement | null>(null);
-	const launcher = useRef<HTMLButtonElement | null>(null);
+	const opener = useRef<HTMLElement | null>(null);
 	useEffect(() => {
 		const sync = () => {
 			const saved =
@@ -112,171 +97,155 @@ export function CookieConsent() {
 		setBanner(false);
 		setOpen(false);
 	}
-	function customize(button: HTMLButtonElement) {
+	const customize = useCallback((button: HTMLElement) => {
 		opener.current = button;
 		setOpen(true);
-	}
+	}, []);
+	useEffect(() => {
+		const onOpen = (event: Event) =>
+			customize((event as CustomEvent<HTMLElement>).detail);
+		window.addEventListener(openPreferencesEvent, onOpen);
+		return () => window.removeEventListener(openPreferencesEvent, onOpen);
+	}, [customize]);
 	if (!ready) return null;
 	return (
 		<>
-			{banner ? (
-				<aside
-					className="cookie-terminal"
-					aria-labelledby="cookie-notice-title"
-				>
-					<div className="cookie-titlebar">
+			{banner && (
+				<aside className="cookie-bar" aria-labelledby="cookie-notice-title">
+					<p>
+						<strong id="cookie-notice-title">{t("title")}</strong>
 						<span>
-							<Terminal size={14} /> privacy.config
+							{t("body")} <Link href="/privacy">{t("privacy")}</Link>
 						</span>
-						<Button
-							variant="ghost"
-							size="icon-sm"
+					</p>
+					<div className="cookie-actions">
+						<button
+							type="button"
+							className="btn-outline small"
+							onClick={() => save(true, false)}
+						>
+							{t("necessaryOnly")}
+						</button>
+						<button
+							type="button"
+							className="btn-outline small"
+							onClick={() => save(true, true)}
+						>
+							{t("consent")}
+						</button>
+						<button
+							type="button"
+							className="cookie-customize"
+							onClick={(event) => customize(event.currentTarget)}
+						>
+							{t("customize")}
+						</button>
+						<button
+							type="button"
+							className="icon-button"
 							aria-label={t("close")}
 							onClick={dismiss}
 						>
-							<X size={15} />
-						</Button>
-					</div>
-					<div className="cookie-notice-body">
-						<span className="cookie-command">
-							<span>❯</span> privacy --preferences
-						</span>
-						<h2 id="cookie-notice-title">{t("title")}</h2>
-						<p>{t("body")}</p>
-						<div className="cookie-signal">
-							<span /> {t("noTracking")}
-						</div>
-						<Link href="/privacy">{t("privacy")}</Link>
-					</div>
-					<div className="cookie-notice-actions">
-						<Button
-							variant="outline"
-							onClick={(event) => customize(event.currentTarget)}
-						>
-							<Settings2 size={14} />
-							{t("customize")}
-						</Button>
-						<Button variant="outline" onClick={() => save(true, false)}>
-							{t("necessaryOnly")}
-						</Button>
-						<Button className="cookie-accept" onClick={() => save(true, true)}>
-							<Check size={14} />
-							{t("consent")}
-						</Button>
+							<X size={16} />
+						</button>
 					</div>
 				</aside>
-			) : (
-				<Button
-					ref={launcher}
-					variant="outline"
-					size="icon"
-					className="cookie-launcher"
-					aria-label={t("reopen")}
-					title={t("reopen")}
-					onClick={(event) => customize(event.currentTarget)}
-				>
-					<Cookie size={18} />
-				</Button>
 			)}
 			{storageFailed && (
 				<p className="cookie-storage-notice" role="status">
 					{t("storageUnavailable")}
 				</p>
 			)}
-			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogPortal>
-					<DialogPrimitive.Backdrop className="cookie-backdrop" />
-					<DialogPrimitive.Popup
-						className="cookie-preferences"
+			<Dialog.Root open={open} onOpenChange={setOpen}>
+				<Dialog.Portal>
+					<Dialog.Backdrop
+						data-slot="dialog-overlay"
+						className="fixed inset-0"
+					/>
+					<Dialog.Popup
+						data-slot="dialog-content"
+						className="cookie-dialog"
 						finalFocus={() =>
-							opener.current?.isConnected ? opener.current : launcher.current
+							opener.current?.isConnected ? opener.current : true
 						}
 					>
-						<div className="cookie-titlebar">
-							<span>
-								<Terminal size={14} /> privacy.config <i>/ {t("customize")}</i>
-							</span>
-							<DialogClose
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t("close")}
-									/>
-								}
+						<div className="cookie-dialog-top">
+							<Dialog.Title>{t("preferencesTitle")}</Dialog.Title>
+							<Dialog.Close
+								className="icon-button"
+								aria-label={t("closePanel")}
 							>
-								<X size={15} />
-							</DialogClose>
+								<X size={18} />
+							</Dialog.Close>
 						</div>
-						<div className="cookie-preferences-body">
-							<span className="cookie-command">
-								<span>❯</span> privacy --configure
-							</span>
-							<DialogTitle>{t("preferencesTitle")}</DialogTitle>
-							<DialogDescription>{t("preferencesBody")}</DialogDescription>
-							<section className="cookie-category">
-								<div>
-									<LockKeyhole size={15} />
-									<h3>{t("functional")}</h3>
-									<span>{t("alwaysOn")}</span>
-								</div>
-								<p>{t("functionalBody")}</p>
-								<code>NEXT_LOCALE · theme</code>
-							</section>
-							<section className="cookie-category">
-								<div>
-									<Cookie size={15} />
-									<h3>{t("optional")}</h3>
-								</div>
-								<p>{t("optionalBody")}</p>
-								<label
-									className="cookie-remember"
-									htmlFor="cookie-analytics-choice"
-								>
-									<Checkbox
-										id="cookie-analytics-choice"
-										checked={analytics}
-										onCheckedChange={setAnalytics}
-									/>
-									<span>
-										<strong>{t("analytics")}</strong>
-										<small>{t("analyticsBody")}</small>
-									</span>
-								</label>
-							</section>
-							<label
-								className="cookie-remember"
-								htmlFor="cookie-remember-choice"
-							>
+						<Dialog.Description>{t("preferencesBody")}</Dialog.Description>
+						<div className="cookie-options">
+							<div>
+								<span>
+									<strong>{t("functional")}</strong>
+									<small>{t("functionalBody")}</small>
+									<code>NEXT_LOCALE · theme</code>
+								</span>
+								<em>{t("alwaysOn")}</em>
+							</div>
+							<label htmlFor="cookie-analytics-choice">
+								<span>
+									<strong>{t("analytics")}</strong>
+									<small>{t("optionalBody")}</small>
+								</span>
+								<Checkbox
+									id="cookie-analytics-choice"
+									checked={analytics}
+									onCheckedChange={setAnalytics}
+								/>
+							</label>
+							<label htmlFor="cookie-remember-choice">
+								<span>
+									<strong>{t("remember")}</strong>
+									<small>{t("rememberBody")}</small>
+								</span>
 								<Checkbox
 									id="cookie-remember-choice"
 									checked={remember}
 									onCheckedChange={setRemember}
 								/>
-								<span>
-									<strong>{t("remember")}</strong>
-									<small>{t("rememberBody")}</small>
-								</span>
 							</label>
+						</div>
+						<div className="cookie-dialog-actions">
 							<Link href="/privacy" onClick={() => setOpen(false)}>
 								{t("privacy")}
 							</Link>
-						</div>
-						<div className="cookie-notice-actions">
-							<Button variant="outline" onClick={() => save(false, analytics)}>
-								{t("sessionOnly")}
-							</Button>
-							<Button
-								className="cookie-accept"
+							<button
+								type="button"
+								className="btn-ember small"
 								onClick={() => save(remember, analytics)}
 							>
-								<Check size={14} />
 								{t("save")}
-							</Button>
+							</button>
 						</div>
-					</DialogPrimitive.Popup>
-				</DialogPortal>
-			</Dialog>
+					</Dialog.Popup>
+				</Dialog.Portal>
+			</Dialog.Root>
 		</>
+	);
+}
+
+/** Reopens the preferences panel (footer and privacy page). */
+export function CookiePreferencesButton({ className }: { className?: string }) {
+	const t = useTranslations("Cookies");
+	return (
+		<button
+			type="button"
+			className={className}
+			onClick={(event) =>
+				window.dispatchEvent(
+					new CustomEvent(openPreferencesEvent, {
+						detail: event.currentTarget,
+					}),
+				)
+			}
+		>
+			{t("reopen")}
+		</button>
 	);
 }

@@ -62,11 +62,11 @@ Dos detalles de comando que valen para todos:
 
 En **Herramientas → Instaladores** (o `locdev tools list`) están las herramientas que necesitan los proyectos, si están instaladas, en qué versión y dónde:
 
-| Herramienta                                                                      | Cómo la instala LocDev                                                                |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| PHP, Composer, Node.js, npm, pnpm                                                | en [Runtimes](/docs/runtimes), con descarga verificada                                |
-| Instalador de Laravel                                                            | `composer global require laravel/installer`, en una terminal, tras mostrar el comando |
-| Rails                                                                            | `gem install rails` (necesita Ruby; instalación por usuario cuando la carpeta de gems de Ruby requiere administrador) |
+| Herramienta                                                                                          | Cómo la instala LocDev                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PHP, Composer, Node.js, npm, pnpm                                                                    | en [Runtimes](/docs/runtimes), con descarga verificada                                                                                              |
+| Instalador de Laravel                                                                                | `composer global require laravel/installer`, en una terminal, tras mostrar el comando                                                               |
+| Rails                                                                                                | `gem install rails` (necesita Ruby; instalación por usuario cuando la carpeta de gems de Ruby requiere administrador)                               |
 | Symfony CLI, Bun, uv, Poetry, Cargo, rustup, WP-CLI, .NET SDK; Python, pipx y Git en Windows y macOS | el comando documentado por su autor (ver [Instaladores desde la app](#instaladores-desde-la-app)); en los demás casos, enlace al instalador oficial |
 
 Las herramientas también se encuentran donde las dejan sus instaladores oficiales, incluso fuera del `PATH`: la carpeta global de Composer (`~/.config/composer/vendor/bin`, `~/.composer/vendor/bin` o `%APPDATA%\Composer\vendor\bin`), `~/.bun/bin`, `~/.cargo/bin` (rustup), `~/.local/bin`, la de Symfony CLI (`~/.config/symfony-cli/bin`) y las gems por usuario (`~/.local/share/gem/ruby/*/bin`). Van después del `PATH`, así que los runtimes de LocDev, primeros en el `PATH`, son los que se encuentran y usan.
@@ -124,19 +124,19 @@ El instalador se ejecuta con las flags correspondientes (`--react --workos`, `--
 
 **Herramientas → Instaladores** lista las herramientas que usan los starters y las instala sin salir de la app. PHP, Composer, Node.js, pnpm y Bun se instalan como runtimes verificados; las demás, con el comando documentado por su publicador para tu sistema, que se muestra antes y se ejecuta en una terminal dentro de la app:
 
-| Herramienta           | Comando                                                                                                              |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Instalador de Laravel | `composer global require laravel/installer`                                                                          |
-| Symfony CLI           | el binario de la release, comprobado con sus checksums (Windows), el script oficial (macOS, Linux) |
-| Bun                   | instalado como runtime, desde el registro de npm y verificado ([Runtimes](/docs/runtimes)) |
-| uv                    | El script oficial |
-| Poetry                | El instalador oficial                                                                                                |
-| Python                | el gestor de instalación de python.org (Windows), el paquete de python.org (macOS); en Linux, el paquete de tu distribución |
-| pipx                  | `python -m pip install --user pipx` (Windows), `brew install pipx` (macOS); en Linux, el paquete de tu distribución |
-| Rust (rustup, Cargo)  | `rustup-init.exe`, comprobado con su SHA-256 publicado (Windows), el script oficial (macOS, Linux) |
-| WP-CLI                | `composer global require wp-cli/wp-cli-bundle`                                                                       |
+| Herramienta           | Comando                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Instalador de Laravel | `composer global require laravel/installer`                                                                                              |
+| Symfony CLI           | el binario de la release, comprobado con sus checksums (Windows), el script oficial (macOS, Linux)                                       |
+| Bun                   | instalado como runtime, desde el registro de npm y verificado ([Runtimes](/docs/runtimes))                                               |
+| uv                    | El script oficial                                                                                                                        |
+| Poetry                | El instalador oficial                                                                                                                    |
+| Python                | el gestor de instalación de python.org (Windows), el paquete de python.org (macOS); en Linux, el paquete de tu distribución              |
+| pipx                  | `python -m pip install --user pipx` (Windows), `brew install pipx` (macOS); en Linux, el paquete de tu distribución                      |
+| Rust (rustup, Cargo)  | `rustup-init.exe`, comprobado con su SHA-256 publicado (Windows), el script oficial (macOS, Linux)                                       |
+| WP-CLI                | `composer global require wp-cli/wp-cli-bundle`                                                                                           |
 | Git                   | el instalador de Git for Windows, comprobado con su release (Windows), las Command Line Tools de Apple, `xcode-select --install` (macOS) |
-| .NET SDK              | `winget install Microsoft.DotNet.SDK.10` (Windows), `dotnet-install.sh --channel LTS` (macOS, Linux)                 |
-| Rails                 | `gem install rails`, o `gem install --user-install rails` cuando la carpeta de gems de Ruby no admite escritura (Ruby del sistema) |
+| .NET SDK              | `winget install Microsoft.DotNet.SDK.10` (Windows), `dotnet-install.sh --channel LTS` (macOS, Linux)                                     |
+| Rails                 | `gem install rails`, o `gem install --user-install rails` cuando la carpeta de gems de Ruby no admite escritura (Ruby del sistema)       |
 
 Una herramienta sin comando para tu sistema mantiene el enlace a su página de instalación. `locdev tools install <id>` hace lo mismo desde la terminal.

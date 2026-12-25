@@ -1,230 +1,113 @@
-import {
-	ArrowDownToLine,
-	ArrowUpRight,
-	BookOpen,
-	History,
-	Scale,
-} from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { LogoMark } from "@/components/brand";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ClientMessages } from "@/components/client-messages";
+import { FAQAnswer } from "@/components/faq/faq-answer";
+import { PageHead, PageNext } from "@/components/layout/page-parts";
+import { PackageList } from "@/components/project/package-list";
 import { TrioooLogo } from "@/components/triooo-logo";
-import {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger,
-} from "@/components/ui/accordion";
 import { Link } from "@/i18n/navigation";
 import { appVersion } from "@/lib/app-version";
-import thirdParty from "@/lib/generated/app-third-party.json";
-import { githubReleases, githubRepo } from "@/lib/repository";
-import { route } from "@/lib/routes.generated";
+import packages from "@/lib/generated/app-third-party.json";
+import { repository } from "@/lib/repository";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import "../../../styles/project.css";
 
-export async function generateMetadata(): Promise<Metadata> {
+export const generateMetadata = pageMetadata("about");
+
+export default async function AboutPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("About");
-	const a = await getTranslations("AboutApp");
-	return { title: t("title"), description: a("description") };
-}
-export default async function AboutPage() {
-	const t = await getTranslations("About");
-	const a = await getTranslations("AboutApp");
+	const facts = [
+		["version", appVersion.replace(/^v/, "")],
+		["systems", "Linux, macOS, Windows"],
+		["license", "Apache-2.0"],
+		["languages", "Português, English, Español, 日本語"],
+	] as const;
 	return (
-		<div className="page-container about-app">
-			<header className="about-app-heading">
-				<h1 className="section-heading">{t("title")}</h1>
-				<p className="route-description">{a("subtitle")}</p>
-			</header>
-			<section className="about-app-intro" aria-label="LocDev">
-				<div className="about-app-product">
-					<LogoMark className="about-app-logo" />
-					<div>
-						<h2>LocDev</h2>
-						<p className="route-description">{a("description")}</p>
-						<p className="about-app-version">
-							app <span>{appVersion}</span> <span aria-hidden="true">·</span>{" "}
-							daemon <span aria-hidden="true">·</span> CLI
-						</p>
-					</div>
-				</div>
-				<div className="route-actions">
-					<Link href="/download" className="btn-outline">
-						<ArrowDownToLine size={14} />
-						{a("updates")}
-					</Link>
-					<Link href="/changelog" className="btn-outline">
-						<History size={14} />
-						{a("history")}
-					</Link>
-					<Link href={route("docs")} className="btn-outline">
-						<BookOpen size={14} />
-						{a("documentation")}
-					</Link>
-					<a
-						href={githubRepo}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="btn-outline"
-					>
-						<ArrowUpRight size={14} />
-						GitHub
-					</a>
-				</div>
-			</section>
-			<section className="about-app-section">
-				<div>
-					<h2>{a("build")}</h2>
-					<p>{a("releaseNote")}</p>
-					<dl className="about-app-facts">
-						<div>
-							<dt>{a("app")}</dt>
-							<dd>{appVersion}</dd>
-						</div>
-						<div>
-							<dt>{a("channel")}</dt>
-							<dd>
-								<a
-									href={githubReleases}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{a("stable")}
-								</a>
-							</dd>
-						</div>
-						<div>
-							<dt>{a("license")}</dt>
-							<dd>
-								<Link href="/license">Apache-2.0</Link>
-							</dd>
-						</div>
+		<>
+			<PageHead title={t("title")} body={t("body")} />
+			<div className="page-container about-story">
+				<section aria-labelledby="about-how">
+					<h2 className="section-heading" id="about-how">
+						{t("howTitle")}
+					</h2>
+					<FAQAnswer value={{ p1: t("how1"), p2: t("how2"), p3: t("how3") }} />
+				</section>
+				<aside aria-labelledby="about-facts">
+					<h2 className="sub-heading" id="about-facts">
+						{t("factsTitle")}
+					</h2>
+					<dl className="fact-list">
+						{facts.map(([key, value]) => (
+							<div key={key}>
+								<dt>{t(key)}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
 					</dl>
-				</div>
-				<p className="about-app-installation-note">{a("installationBody")}</p>
-			</section>
-			<section className="about-app-section">
-				<div>
-					<h2>{a("credits")}</h2>
-					<p>{a("creditsBody")}</p>
-					<div className="route-actions">
-						<Link href="/license" className="btn-outline">
-							Apache License 2.0
-							<Scale size={16} />
-						</Link>
+					<Link href="/changelog" className="text-link">
+						{t("history")}
+						<ArrowRight size={15} aria-hidden="true" />
+					</Link>
+				</aside>
+			</div>
+			<section className="made-by">
+				<div className="page-container">
+					<h2>
+						<span>{t("madeBy")}</span>
+						<TrioooLogo role="img" aria-label="triooo" />
+					</h2>
+					<div>
+						<p className="lead">{t("madeByBody")}</p>
 						<a
-							href="https://locdev.app"
+							href="https://triooo.com.br"
+							className="text-link"
 							target="_blank"
 							rel="noopener noreferrer"
-							className="btn-outline"
 						>
-							locdev.app
-							<ArrowUpRight size={16} />
-						</a>
-						<a
-							href={`${githubRepo}/blob/main/CHANGELOG.md`}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="btn-outline"
-						>
-							CHANGELOG.md
-							<ArrowUpRight size={16} />
+							{t("site")}
+							<ArrowUpRight size={15} aria-hidden="true" />
 						</a>
 					</div>
 				</div>
 			</section>
-			<Accordion className="about-app-credits-disclosure">
-				<AccordionItem value="third-party">
-					<AccordionTrigger>{a("thirdParty")}</AccordionTrigger>
-					<AccordionContent>
-						<p className="about-app-packages-description">
-							{a("packagesBody")}
-						</p>
-						<Accordion
-							aria-label={a("thirdParty")}
-							className="about-app-packages"
-							multiple
-						>
-							{(["rust", "npm"] as const).map((kind) => (
-								<AccordionItem key={kind} value={kind}>
-									<AccordionTrigger>
-										{a(kind)} <span>{thirdParty[kind].length}</span>
-									</AccordionTrigger>
-									<AccordionContent>
-										<div
-											className="about-app-table-scroll"
-											role="region"
-											aria-label={a(kind)}
-											tabIndex={0}
-										>
-											<table>
-												<caption className="sr-only">{a(kind)}</caption>
-												<thead>
-													<tr>
-														<th scope="col">{a("package")}</th>
-														<th scope="col">{a("version")}</th>
-														<th scope="col">{a("license")}</th>
-													</tr>
-												</thead>
-												<tbody>
-													{thirdParty[kind].map((item) => (
-														<tr key={`${item.name}-${item.version}`}>
-															<th scope="row">
-																{item.url && /^https?:\/\//.test(item.url) ? (
-																	<a
-																		href={item.url}
-																		target="_blank"
-																		rel="noopener noreferrer"
-																	>
-																		{item.name}
-																	</a>
-																) : (
-																	item.name
-																)}
-															</th>
-															<td>{item.version}</td>
-															<td>{item.license}</td>
-														</tr>
-													))}
-												</tbody>
-											</table>
-										</div>
-									</AccordionContent>
-								</AccordionItem>
-							))}
-						</Accordion>
-					</AccordionContent>
-				</AccordionItem>
-			</Accordion>
-			<section className="about-app-section">
-				<h2>{a("cli")}</h2>
-				<p>{a("cliBody")}</p>
-				<p>{a("cliInstall")}</p>
-				<div className="route-actions">
-					<Link
-						href={route("docs.$slug", { slug: "cli" })}
-						className="btn-outline"
-					>
-						<BookOpen size={16} />
-						{a("commands")}
-					</Link>
-					<Link href="/download" className="about-app-text-action">
-						<ArrowDownToLine size={14} />
-						{a("cliDownload")}
-					</Link>
+			<section
+				className="page-container packages"
+				aria-labelledby="about-packages"
+			>
+				<div>
+					<h2 className="section-heading" id="about-packages">
+						{t("thirdParty")}
+					</h2>
+					<p className="lead">{t("packagesBody")}</p>
+				</div>
+				<div>
+					<ClientMessages namespaces={["About"]}>
+						<PackageList
+							kind="rust"
+							title={t("rust", { count: packages.rust.length })}
+						/>
+						<PackageList
+							kind="npm"
+							title={t("npm", { count: packages.npm.length })}
+						/>
+					</ClientMessages>
 				</div>
 			</section>
-			<footer className="about-app-maintainer">
-				<p>{a("maintained")}</p>
+			<PageNext title={t("nextTitle")} body={t("nextBody")}>
+				<Link href="/contribute" className="btn-ember">
+					{t("contribute")}
+				</Link>
 				<a
-					href="https://triooo.com.br"
+					href={repository.url}
+					className="btn-outline"
 					target="_blank"
 					rel="noopener noreferrer"
-					aria-label="Triooo"
 				>
-					<TrioooLogo className="w-24" />
+					{t("repository")}
+					<ArrowUpRight size={16} aria-hidden="true" />
 				</a>
-				<p>{a("contributors")}</p>
-			</footer>
-		</div>
+			</PageNext>
+		</>
 	);
 }

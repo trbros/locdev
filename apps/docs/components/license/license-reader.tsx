@@ -194,10 +194,7 @@ export function LicenseReader({ text }: { text: string }) {
 							: t("original")}
 				</div>
 			</div>
-			<DialogContent
-				className="license-reader-dialog translate-x-0 translate-y-0"
-				showCloseButton={false}
-			>
+			<DialogContent className="license-reader-dialog" showCloseButton={false}>
 				<DialogTitle className="sr-only">{t("document")}</DialogTitle>
 				<DialogDescription className="sr-only">
 					{t("language")}

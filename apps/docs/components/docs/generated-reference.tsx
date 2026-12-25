@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CommandBlock } from "@/components/ui/command-block";
 import { localeFileKey } from "@/i18n/locales";
 
 type Arg = {
@@ -136,26 +137,26 @@ export function CliReference({ locale }: { locale: string }) {
 							</p>
 							{c.details && <p>{c.details}</p>}
 							{c.args.length > 0 && (
-								<table>
-									<tbody>
-										{c.args.map((a) => (
-											<tr key={a.name}>
-												<td>
-													<code>{a.name}</code>
-												</td>
-												<td>
-													{a.help}
-													{a.default ? ` (default: ${a.default})` : ""}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
+								<div className="table-scroll">
+									<table>
+										<tbody>
+											{c.args.map((a) => (
+												<tr key={a.name}>
+													<td>
+														<code>{a.name}</code>
+													</td>
+													<td>
+														{a.help}
+														{a.default ? ` (default: ${a.default})` : ""}
+													</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
 							)}
 							{c.examples.length > 0 && (
-								<pre>
-									<code>{c.examples.join("\n")}</code>
-								</pre>
+								<CommandBlock command={c.examples.join("\n")} />
 							)}
 							{c.notes.map((n) => (
 								<p key={n} className="cli-note">
@@ -175,7 +176,8 @@ export function FrameworksTable({ locale }: { locale: string }) {
 	const t = ui[localeFileKey(locale) as keyof typeof ui] ?? ui.br;
 	const { definitions } = read<{ definitions: Framework[] }>("frameworks.json");
 	return (
-		<div className="generated-reference table-scroll">
+		// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+		<div className="generated-reference table-scroll" tabIndex={0}>
 			<table>
 				<thead>
 					<tr>
@@ -227,7 +229,8 @@ export function StartersTable({ locale }: { locale: string }) {
 	const t = ui[localeFileKey(locale) as keyof typeof ui] ?? ui.br;
 	const starters = read<Starter[]>("starters.json");
 	return (
-		<div className="generated-reference table-scroll">
+		// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+		<div className="generated-reference table-scroll" tabIndex={0}>
 			<table>
 				<thead>
 					<tr>

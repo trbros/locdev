@@ -1,18 +1,34 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { repository } from "../lib/repository.ts";
 import { frameworkRequestUrl, stacks, stages } from "../lib/stacks.ts";
 
 test("only audited native detectors are promoted as native integrations", () => {
-	assert.deepEqual(
-		stacks
-			.filter((stack) => stack.support === "detected")
-			.map((stack) => stack.id)
-			.sort(),
-		["laravel", "nextjs", "nodejs", "php", "wordpress"],
+	const { definitions } = JSON.parse(
+		readFileSync(
+			new URL("../generated/frameworks.json", import.meta.url),
+			"utf8",
+		),
 	);
+	const support = {
+		native: "detected",
+		script: "script",
+		none: "script",
+		custom: "custom",
+	};
+	assert.ok(stacks.some((stack) => stack.support === "detected"));
+	for (const stack of stacks) {
+		const definition = definitions.find(({ id }) => id === stack.id);
+		assert.ok(definition, stack.id);
+		// The definitions leave plain JS/TS to the project; the site shows the
+		// package.json script that starts it.
+		const expected = ["javascript", "typescript"].includes(stack.id)
+			? "script"
+			: support[definition.integration];
+		assert.equal(stack.support, expected, stack.id);
+	}
 	assert.equal(new Set(stacks.map((stack) => stack.id)).size, stacks.length);
-	assert.equal(stacks.length, 41);
 	for (const stack of stacks) {
 		assert.deepEqual(Object.keys(stack.commands), [...stages]);
 		assert.ok(stack.docs.startsWith("https://"));
@@ -22,9 +38,6 @@ test("only audited native detectors are promoted as native integrations", () => 
 			"deployment requires a project/provider-specific workflow",
 		);
 	}
-	assert.equal(stacks.find((stack) => stack.id === "rails").support, "custom");
-	assert.equal(stacks.find((stack) => stack.id === "rust").support, "custom");
-	assert.equal(stacks.find((stack) => stack.id === "vue").support, "script");
 });
 
 test("framework request opens a reviewable GitHub issue form with encoded input", () => {

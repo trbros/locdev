@@ -1,70 +1,67 @@
-import {
-	ArrowUpRight,
-	Database,
-	ExternalLink,
-	Fingerprint,
-	Server,
-	ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { PageHead } from "@/components/layout/page-parts";
+import { SectionIndex } from "@/components/navigation/section-index";
 import { Link } from "@/i18n/navigation";
 import { route } from "@/lib/routes.generated";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
 import { privacyConfirmed, siteInformation } from "@/lib/site-information";
-export async function generateMetadata(): Promise<Metadata> {
-	const t = await getTranslations("Privacy");
+import "../../../styles/project.css";
+
+const metadata = pageMetadata("privacy");
+export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
 	return {
-		title: t("title"),
-		description: t("body"),
-		robots: privacyConfirmed ? undefined : { index: false, follow: true },
+		...(await metadata(props)),
+		...(privacyConfirmed ? {} : { robots: { index: false, follow: true } }),
 	};
 }
-export default async function PrivacyPage() {
+
+const sections = [
+	"browser",
+	"generator",
+	"external",
+	"hosting",
+	"app",
+	"contact",
+] as const;
+
+export default async function PrivacyPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("Privacy");
 	return (
-		<div className="page-container editorial-page privacy-page">
-			<header className="route-hero">
-				<p className="section-eyebrow">{t("eyebrow")}</p>
-				<h1 className="section-heading">{t("title")}</h1>
-				<p className="route-description">{t("body")}</p>
-				{!privacyConfirmed && (
-					<p className="editorial-notice">{t("pending")}</p>
-				)}
-			</header>
-			<div className="privacy-layout">
-				<nav className="privacy-outline" aria-label={t("title")}>
-					{["browser", "generator", "external", "hosting", "app"].map((key) => (
-						<a key={key} href={`#privacy-${key}`}>
-							{t(`${key}Title`)}
-						</a>
-					))}
-					<a href="#privacy-contact">{t("contactTitle")}</a>
-				</nav>
-				<div className="privacy-sections">
-					{[
-						{ key: "browser", icon: Fingerprint },
-						{ key: "generator", icon: Database },
-						{ key: "external", icon: ExternalLink },
-						{ key: "hosting", icon: Server },
-						{ key: "app", icon: ShieldCheck },
-					].map(({ key, icon: Icon }) => (
+		<>
+			<PageHead title={t("title")} body={t("body")} />
+			<div className="page-container indexed-page">
+				<SectionIndex
+					label={t("sections")}
+					items={sections.map((key) => ({
+						id: `privacy-${key}`,
+						label: t(`${key}Title`),
+					}))}
+				/>
+				<article className="prose">
+					{!privacyConfirmed && <p className="notice-line">{t("pending")}</p>}
+					{sections.map((key) => (
 						<section key={key} id={`privacy-${key}`}>
-							<Icon size={22} aria-hidden="true" />
-							<div>
-								<h2>{t(`${key}Title`)}</h2>
-								<p>{t(`${key}Body`)}</p>
-								{key === "hosting" && (
-									<dl>
-										<dt>{t("provider")}</dt>
-										<dd>{siteInformation.hosting ?? t("unconfirmed")}</dd>
-										<dt>{t("retention")}</dt>
-										<dd>
-											{siteInformation.retention ?? t("retentionDefault")}
-										</dd>
+							<h2>{t(`${key}Title`)}</h2>
+							<p>{t(`${key}Body`)}</p>
+							{key === "hosting" && (
+								<>
+									<dl className="fact-list">
+										<div>
+											<dt>{t("provider")}</dt>
+											<dd>{siteInformation.hosting ?? t("unconfirmed")}</dd>
+										</div>
+										{siteInformation.retention && (
+											<div>
+												<dt>{t("retention")}</dt>
+												<dd>{siteInformation.retention}</dd>
+											</div>
+										)}
 									</dl>
-								)}
-								{key === "hosting" && (
-									<div className="editorial-inline-links">
+									{!siteInformation.retention && <p>{t("retentionDefault")}</p>}
+									<p className="link-row">
 										<a
 											href="https://vercel.com/docs/logs/runtime"
 											target="_blank"
@@ -79,36 +76,40 @@ export default async function PrivacyPage() {
 										>
 											{t("hostingPrivacy")}
 										</a>
-									</div>
-								)}
-								{key === "app" && (
-									<Link href={route("docs.$slug", { slug: "security" })}>
-										{t("appDocs")}
-									</Link>
-								)}
-							</div>
+									</p>
+								</>
+							)}
+							{key === "app" && (
+								<Link
+									href={route("docs.$slug", { slug: "security" })}
+									className="text-link"
+								>
+									{t("appDocs")}
+									<ArrowRight size={15} aria-hidden="true" />
+								</Link>
+							)}
+							{key === "contact" &&
+								(siteInformation.privacyContact ? (
+									<a
+										className="btn-outline"
+										href={siteInformation.privacyContact}
+									>
+										{t("contactAction", {
+											contact: siteInformation.privacyContact.replace(
+												/^mailto:/,
+												"",
+											),
+										})}
+										<ArrowUpRight size={16} aria-hidden="true" />
+									</a>
+								) : (
+									<p className="notice-line">{t("contactPending")}</p>
+								))}
 						</section>
 					))}
-				</div>
+					<p className="fine-print">{t("changes")}</p>
+				</article>
 			</div>
-			<section
-				id="privacy-contact"
-				className="editorial-checklist privacy-contact"
-			>
-				<h2>{t("contactTitle")}</h2>
-				<p>{t("contactBody")}</p>
-				{siteInformation.privacyContact ? (
-					<a className="btn-outline" href={siteInformation.privacyContact}>
-						{t("contactAction", {
-							contact: siteInformation.privacyContact.replace(/^mailto:/, ""),
-						})}
-						<ArrowUpRight size={15} />
-					</a>
-				) : (
-					<p className="editorial-notice">{t("contactPending")}</p>
-				)}
-				<p className="editorial-note">{t("changes")}</p>
-			</section>
-		</div>
+		</>
 	);
 }

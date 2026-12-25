@@ -1,93 +1,8 @@
-import {
-	Angular,
-	Astro,
-	Bun,
-	Deno,
-	Django,
-	DotNet,
-	Elysiajs,
-	Ember,
-	Expressjs,
-	FastAPI,
-	Fastify,
-	Flask,
-	Gatsby,
-	Go,
-	Hono,
-	HTML5,
-	Hugo,
-	Java,
-	JavaScript,
-	Laravel,
-	Nestjs,
-	Nextjs,
-	Nodejs,
-	Nuxt,
-	PHP,
-	Preact,
-	Python,
-	Qwik,
-	Rails,
-	React,
-	Redwoodjs,
-	Remix,
-	Ruby,
-	Rust,
-	Solidjs,
-	Spring,
-	Svelte,
-	TypeScript,
-	Vite,
-	Vue,
-	WordPress,
-} from "@/components/icons";
-
-const stackIcons = {
-	Angular,
-	Astro,
-	Bun,
-	Deno,
-	Django,
-	DotNet,
-	Elysiajs,
-	Ember,
-	Expressjs,
-	FastAPI,
-	Fastify,
-	Flask,
-	Gatsby,
-	Go,
-	HTML5,
-	Hono,
-	Hugo,
-	Java,
-	JavaScript,
-	Laravel,
-	Nestjs,
-	Nextjs,
-	Nodejs,
-	Nuxt,
-	PHP,
-	Preact,
-	Python,
-	Qwik,
-	Rails,
-	React,
-	Redwoodjs,
-	Remix,
-	Ruby,
-	Rust,
-	Solidjs,
-	Spring,
-	Svelte,
-	TypeScript,
-	Vite,
-	Vue,
-	WordPress,
-};
-
+import Image from "next/image";
 import type { Stack } from "@/lib/stacks";
+import { cn } from "@/lib/utils";
 
+/** A stack's logo, drawn for the page's theme (app/stack-icons). */
 export function StackIcon({
 	stack,
 	className = "size-6",
@@ -95,10 +10,19 @@ export function StackIcon({
 	stack: Stack;
 	className?: string;
 }) {
-	const Icon = stackIcons[stack.icon];
 	return (
-		<span className={`stack-icon ${className}`} aria-hidden="true">
-			<Icon className="size-full" focusable="false" />
+		<span className={cn("stack-icon", className)} aria-hidden="true">
+			{(["light", "dark"] as const).map((theme) => (
+				<Image
+					key={theme}
+					src={`/stack-icons/${stack.icon.toLowerCase()}-${theme}.svg`}
+					alt=""
+					width={40}
+					height={40}
+					unoptimized
+					className={`size-full object-contain shot-${theme}`}
+				/>
+			))}
 		</span>
 	);
 }

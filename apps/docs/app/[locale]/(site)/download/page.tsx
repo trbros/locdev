@@ -1,109 +1,97 @@
-import { ArrowDownToLine, ArrowRight, ArrowUpRight, Check } from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { LogoMark } from "@/components/brand";
+import { ArrowRight } from "lucide-react";
+import {
+	getFormatter,
+	getTranslations,
+	setRequestLocale,
+} from "next-intl/server";
+import { ClientMessages } from "@/components/client-messages";
 import { CodeBlock } from "@/components/docs/code-block";
 import { HighlightedCode } from "@/components/docs/highlighted-code";
-import { Apple, Linux, Windows } from "@/components/icons";
-import { PageReveal } from "@/components/page-reveal";
+import { PageHead, PageNext } from "@/components/layout/page-parts";
 import { DownloadPicker } from "@/components/releases/download-picker";
 import { Link } from "@/i18n/navigation";
 import { getReleaseFeed } from "@/lib/github-releases";
-import { repository } from "@/lib/repository";
+import {
+	cliInstallCommands,
+	sourceInstallCommands,
+} from "@/lib/install-commands";
+import { selectRelease } from "@/lib/releases";
 import { route } from "@/lib/routes.generated";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import "../../../styles/install.css";
 
-export async function generateMetadata(): Promise<Metadata> {
+export const revalidate = 900;
+export const generateMetadata = pageMetadata("download");
+
+export default async function DownloadPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("Download");
-	return { title: t("title"), description: t("body") };
-}
-export default async function DownloadPage() {
-	const t = await getTranslations("Download");
-	const c = await getTranslations("Common");
-	const l = await getTranslations("Labels");
+	const format = await getFormatter();
 	const feed = await getReleaseFeed();
-	const source = `git clone ${repository.clone} locdev\ncd locdev\ncargo build --release\ncd apps/desktop\npnpm install\npnpm tauri build`;
+	const release =
+		selectRelease(feed.releases, "stable") ??
+		selectRelease(feed.releases, "preview");
+	const source = sourceInstallCommands("linux", "desktop");
 	return (
-		<div className="download-page">
-			<section className="route-hero page-container">
-				<PageReveal className="route-hero-grid">
-					<div className="route-hero-copy">
-						<p className="section-eyebrow">{t("eyebrow")}</p>
-						<h1>{t("title")}</h1>
-						<p className="route-description">{t("body")}</p>
-						<div className="route-actions">
-							<Link href="#platforms" className="btn-ember">
-								{t("osTitle")}
-								<ArrowDownToLine size={16} />
-							</Link>
-							<Link
-								href={route("docs.$slug", { slug: "installation" })}
-								className="btn-outline"
-							>
-								{c("viewDocs")}
-								<ArrowUpRight size={16} />
+		<>
+			<PageHead
+				title={t("title")}
+				body={t("body")}
+				aside={
+					release && (
+						<div className="release-now">
+							<span>{t("latest")}</span>
+							<strong>{release.tag.replace(/^v/, "")}</strong>
+							<p>
+								{t("published", {
+									date: format.dateTime(new Date(release.publishedAt), {
+										dateStyle: "long",
+										timeZone: "UTC",
+									}),
+								})}
+							</p>
+							<Link href="/changelog" className="text-link">
+								{t("notes")}
+								<ArrowRight size={15} aria-hidden="true" />
 							</Link>
 						</div>
-					</div>
-					<div className="install-visual" aria-hidden="true">
-						<div className="install-orbit" />
-						<div className="install-orbit install-orbit-outer" />
-						<div className="install-logo">
-							<LogoMark className="size-16" />
-						</div>
-						<span className="install-chip install-chip-linux">
-							<Linux className="install-platform-icon" /> Linux
-						</span>
-						<span className="install-chip install-chip-mac">
-							<Apple className="install-platform-icon" /> macOS
-						</span>
-						<span className="install-chip install-chip-windows">
-							<Windows className="install-platform-icon" /> Windows
-						</span>
-						<span className="install-caption">{l("bundleCaption")}</span>
-					</div>
-				</PageReveal>
-			</section>
-			<section id="platforms" className="route-section border-t border-border">
-				<div className="page-container">
-					<DownloadPicker feed={feed} />
-					<PageReveal className="install-steps">
-						{[t("step1"), t("step2"), t("step3")].map((step, index) => (
-							<div key={step}>
-								<span>0{index + 1}</span>
-								<p>{step}</p>
-								<Check size={15} aria-hidden="true" />
-							</div>
-						))}
-					</PageReveal>
-				</div>
-			</section>
-			<section className="route-section route-source-section border-t border-border">
-				<PageReveal className="page-container source-layout">
+					)
+				}
+			/>
+			<div className="page-container">
+				<ClientMessages namespaces={["Download"]}>
+					<DownloadPicker
+						assets={release?.assets ?? []}
+						commands={{
+							windows: cliInstallCommands("windows").code,
+							macos: cliInstallCommands("macos").code,
+							linux: cliInstallCommands("linux").code,
+						}}
+					/>
+				</ClientMessages>
+				<section className="from-source">
 					<div>
-						<p className="section-eyebrow">{t("sourceEyebrow")}</p>
-						<h2 className="route-heading">{t("sourceTitle")}</h2>
-						<p className="route-description">{t("sourceBody")}</p>
+						<h2 className="section-heading">{t("sourceTitle")}</h2>
+						<p>{t("sourceBody")}</p>
 						<Link
 							href={route("docs.$slug", { slug: "installation" })}
-							className="route-text-link mt-7"
+							className="text-link"
 						>
 							{t("sourceLink")}
-							<ArrowRight size={16} />
+							<ArrowRight size={15} aria-hidden="true" />
 						</Link>
-						<div className="source-requirements">
-							<span>Rust</span>
-							<span>Node.js 20+</span>
-							<span>pnpm</span>
-							<span>Tauri</span>
-						</div>
 					</div>
-					<div className="source-code">
-						<CodeBlock code={source} language="bash">
-							<HighlightedCode code={source} language="bash" />
-						</CodeBlock>
-					</div>
-				</PageReveal>
-			</section>
-		</div>
+					<CodeBlock code={source.code} language={source.language}>
+						<HighlightedCode code={source.code} language={source.language} />
+					</CodeBlock>
+				</section>
+			</div>
+			<PageNext title={t("nextTitle")} body={t("nextBody")}>
+				<Link href="/get-started" className="btn-ember">
+					{t("nextAction")}
+					<ArrowRight size={17} aria-hidden="true" />
+				</Link>
+			</PageNext>
+		</>
 	);
 }

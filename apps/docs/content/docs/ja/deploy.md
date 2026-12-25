@@ -59,6 +59,7 @@ Vercel、Netlify、Cloudflare Workers、Railway、Render、Fly.io、Laravel Forg
 `.env` の値はファイルに入りません。シークレットはプラットフォームが入力を求めるように宣言されます。ファイルは先に表示され、確認したときのままの場合だけ作成されます。**既存のファイルが置き換えられることはありません。**
 
 ほかのプラットフォームはそれぞれのツールで設定し、その方法は分析に表示されます。
+
 - **Fly.io:** `fly launch`。
 - **Cloudflare:** `npx @opennextjs/cloudflare migrate` または `npm create cloudflare`。
 - **Railway:** ダッシュボード、または `railway config plan/apply` で適用する `.railway/railway.ts`。古い `railway.json` は非推奨になり、2026-12-01 に使えなくなるため、LocDev は生成しません。

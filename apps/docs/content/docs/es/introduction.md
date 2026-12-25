@@ -16,7 +16,7 @@ Ninguna regla vive solo en la interfaz. Si la aplicación puede hacer algo, la C
 
 ## Qué hace
 
-- **Sitios:** detección de 46 stacks (Laravel, Next.js, Django, Rails, Vite, Spring, .NET, Go…), servidores de desarrollo supervisados con logs, procesos auxiliares (colas, programador, WebSockets) e inicio junto con LocDev. Consulta [Sitios](/docs/sites) y [Frameworks](/docs/frameworks).
+- **Sitios:** detección de 47 stacks (Laravel, Next.js, Django, Rails, Vite, Spring, .NET, Go…), servidores de desarrollo supervisados con logs, procesos auxiliares (colas, programador, WebSockets) e inicio junto con LocDev. Consulta [Sitios](/docs/sites) y [Frameworks](/docs/frameworks).
 - **Red:** proxy HTTP/HTTPS por nombre de host con WebSockets, DNS propio para `*.test`, [subdominios y comodines](/docs/subdomains) y una CA local con restricción de nombres.
 - **Runtimes:** versiones de Node.js, PHP y gestores de paquetes por sitio, descargadas con verificación SHA-256 ([Runtimes](/docs/runtimes)).
 - **Entorno y servicios:** [variables compartidas y secretos](/docs/environment) inyectados en los procesos, e instancias de PostgreSQL, MySQL, MariaDB, MongoDB, Redis y Valkey ([Servicios](/docs/services)).

@@ -47,7 +47,7 @@ export function DocArticle({
 		/^(?:!\[([^\]]*)\]\(screenshot:([a-z0-9-]+)\)|<!-- generated:(cli|frameworks|starters) -->)\s*$/gm,
 	);
 	return (
-		<article className="doc-article prose-docs" id="doc-content">
+		<article className="prose doc-article" id="doc-content">
 			{segments.map((segment, index) => {
 				const slot = index % 4;
 				if (
@@ -126,6 +126,12 @@ export function DocArticle({
 									</blockquote>
 								);
 							},
+							table: ({ children }) => (
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+								<div className="table-scroll" tabIndex={0}>
+									<table>{children}</table>
+								</div>
+							),
 							img: ({ src, alt }) => (
 								<img src={src ?? ""} alt={alt ?? ""} loading="lazy" />
 							),

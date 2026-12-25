@@ -1,50 +1,37 @@
 import type { MetadataRoute } from "next";
-import { languageTags, localizedPathname } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import { docSlugs } from "@/lib/docs";
+import { getReleaseFeed } from "@/lib/github-releases";
+import { selectRelease } from "@/lib/releases";
 import { route } from "@/lib/routes.generated";
+import { absoluteUrl, languageAlternates, seoPages } from "@/lib/seo";
 import { privacyConfirmed, siteInformation } from "@/lib/site-information";
 
-const origin =
-	process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
-	"http://localhost:3000";
+export const revalidate = 3600;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+	const { releases } = await getReleaseFeed();
+	const release = selectRelease(releases, "stable");
+	// These change with every release; no date is given for the others, since
+	// a made-up one teaches search engines to ignore the field.
+	const released = ["/changelog", "/download"];
 	const pages = [
-		"",
-		"/features",
-		"/compare",
-		"/stacks",
-		"/services",
-		"/download",
-		"/get-started",
-		"/configure",
-		"/changelog",
-		"/contribute",
-		"/about",
-		"/contact",
-		"/support",
-		"/faq",
-		...(privacyConfirmed ? ["/privacy"] : []),
-		...(siteInformation.securityContact ? ["/security"] : []),
-		"/license",
-		"/donate",
-		route("docs"),
+		...seoPages
+			.filter(
+				(page) =>
+					(page !== "privacy" || privacyConfirmed) &&
+					(page !== "security" || siteInformation.securityContact),
+			)
+			.map((page) => (page === "home" ? "/" : `/${page}`)),
 		...docSlugs.map((slug) => route("docs.$slug", { slug })),
 	];
 	return pages.flatMap((path) =>
 		routing.locales.map((locale) => ({
-			url: `${origin}${localizedPathname(path || "/", locale)}`,
-			changeFrequency: "weekly" as const,
-			priority: path === "" ? 1 : path === "/docs" ? 0.8 : 0.7,
-			alternates: {
-				languages: Object.fromEntries(
-					routing.locales.map((l) => [
-						languageTags[l],
-						`${origin}${localizedPathname(path || "/", l)}`,
-					]),
-				),
-			},
+			url: absoluteUrl(path, locale),
+			...(release && released.includes(path)
+				? { lastModified: release.publishedAt }
+				: {}),
+			alternates: { languages: languageAlternates(path) },
 		})),
 	);
 }

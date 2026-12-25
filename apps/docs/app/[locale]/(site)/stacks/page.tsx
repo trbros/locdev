@@ -1,52 +1,64 @@
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { ArrowUpRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import { PageLoading } from "@/components/page-loading";
-import { StackCatalog } from "@/components/stacks/stack-catalog";
+import { ClientMessages } from "@/components/client-messages";
+import { PageHead, PageNext } from "@/components/layout/page-parts";
+import {
+	StackCatalog,
+	StackCatalogView,
+} from "@/components/stacks/stack-catalog";
+import { Link } from "@/i18n/navigation";
+import { appFacts } from "@/lib/app-facts";
+import { route } from "@/lib/routes.generated";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
 import { frameworkRequestUrl, stacks } from "@/lib/stacks";
+import "../../../styles/catalog.css";
 
-export async function generateMetadata(): Promise<Metadata> {
-	const t = await getTranslations("Stacks");
-	return { title: t("pageTitle"), description: t("pageBody") };
-}
-export default async function StacksPage() {
+export const generateMetadata = pageMetadata("stacks");
+
+export default async function StacksPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("Stacks");
 	return (
-		<div className="page-container stacks-page">
-			<section className="route-hero stack-catalog-hero">
-				<p className="section-eyebrow">{t("eyebrow")}</p>
-				<h1 className="section-heading">{t("pageTitle")}</h1>
-				<p className="route-description">{t("pageBody")}</p>
-				<div className="route-actions">
-					<a href="#stack-directory-title" className="btn-ember">
-						{t("viewAll")}
-						<ArrowDown size={16} />
-					</a>
-					<a
-						href={frameworkRequestUrl()}
-						className="btn-outline"
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						{t("request")}
-						<ArrowUpRight size={16} />
-					</a>
-				</div>
-				<dl className="catalog-summary">
-					{(["detected", "script", "custom"] as const).map((support) => (
-						<div key={support}>
-							<dt>{t(`support.${support}`)}</dt>
-							<dd>
-								{stacks.filter((stack) => stack.support === support).length}
-							</dd>
-						</div>
-					))}
-				</dl>
-			</section>
-			<Suspense fallback={<PageLoading cards />}>
-				<StackCatalog />
-			</Suspense>
-		</div>
+		<>
+			<PageHead
+				title={t("pageTitle")}
+				body={t("pageBody")}
+				aside={
+					<p className="head-note">
+						{t("factBody", {
+							count: appFacts.frameworks,
+							starters: appFacts.starters,
+							shown: stacks.length,
+						})}
+					</p>
+				}
+			/>
+			<div className="page-container">
+				{/* The fallback is the whole list, so it's in the page's HTML. */}
+				<ClientMessages namespaces={["Stacks"]}>
+					<Suspense fallback={<StackCatalogView search="" />}>
+						<StackCatalog />
+					</Suspense>
+				</ClientMessages>
+			</div>
+			<PageNext title={t("requestTitle")} body={t("requestBody")}>
+				<a
+					className="btn-ember"
+					href={frameworkRequestUrl()}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{t("request")}
+					<ArrowUpRight size={17} aria-hidden="true" />
+				</a>
+				<Link
+					className="btn-outline"
+					href={route("docs.$slug", { slug: "sites" })}
+				>
+					{t("setup")}
+				</Link>
+			</PageNext>
+		</>
 	);
 }

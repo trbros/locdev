@@ -1,88 +1,91 @@
-import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
-import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
+import {
+	getFormatter,
+	getTranslations,
+	setRequestLocale,
+} from "next-intl/server";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { PageHead } from "@/components/layout/page-parts";
+import { SectionIndex } from "@/components/navigation/section-index";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { Link } from "@/i18n/navigation";
 import { getChangelog } from "@/lib/changelog";
 import { getReleaseFeed } from "@/lib/github-releases";
 import { githubReleases } from "@/lib/repository";
-export async function generateMetadata(): Promise<Metadata> {
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import "../../../styles/changelog.css";
+
+export const revalidate = 900;
+export const generateMetadata = pageMetadata("changelog");
+
+export default async function ChangelogPage({ params }: LocaleParams) {
+	const { locale } = await params;
+	setRequestLocale(locale);
 	const t = await getTranslations("Changelog");
-	return { title: t("title"), description: t("body") };
-}
-export default async function ChangelogPage() {
-	const t = await getTranslations("Changelog");
-	const r = await getTranslations("Releases");
+	const format = await getFormatter();
 	const feed = await getReleaseFeed();
-	const entries = await getChangelog(await getLocale());
+	const entries = await getChangelog(locale);
+	const name = (version: string) =>
+		version === "Unreleased" ? t("unreleased") : version;
 	return (
-		<div className="page-container tool-page">
-			<header className="route-hero tool-hero">
-				<p className="section-eyebrow">{t("eyebrow")}</p>
-				<h1 className="section-heading">{t("title")}</h1>
-				<p className="route-description">{t("body")}</p>
-				<div className="route-actions">
-					<Link href="/download" className="btn-outline">
-						{r("download")}
-						<ArrowDownToLine size={15} />
-					</Link>
+		<>
+			<PageHead
+				title={t("title")}
+				body={t("body")}
+				actions={
 					<a
-						className="tool-text-link"
+						className="btn-outline"
 						href={githubReleases}
 						target="_blank"
 						rel="noopener noreferrer"
 					>
 						{t("github")}
-						<ArrowUpRight size={14} />
+						<ArrowUpRight size={16} aria-hidden="true" />
 					</a>
-				</div>
-			</header>
-			<div className="changelog-list">
-				{entries.map((entry, index) => {
-					const previous = entries
-						.slice(index + 1)
-						.find((older) => older.version !== "Unreleased");
-					const release = feed.releases.find(
-						(r) => r.tag.replace(/^v/, "") === entry.version,
-					);
-					return (
-						<article
-							key={entry.version}
-							className="changelog-entry"
-							id={`v${entry.version}`}
-						>
-							<div className="changelog-meta">
-								<span
-									className="release-channel"
-									data-preview={!entry.released}
-								>
-									{entry.version === "Unreleased"
-										? t("unreleased")
-										: entry.released || release
-											? r("stable")
-											: t("notPublished")}
-								</span>
-								{entry.date && <time>{entry.date}</time>}
-							</div>
-							<div>
-								<h2>
-									{entry.version === "Unreleased"
-										? t("unreleased")
-										: entry.version}
-								</h2>
-								{previous && (
-									<p className="changelog-since">
-										{t("since", { version: `v${previous.version}` })}
-									</p>
-								)}
-								<div className="release-notes">
+				}
+			/>
+			<div className="page-container changelog">
+				<SectionIndex
+					label={t("versions")}
+					items={entries.map(({ version }) => ({
+						id: `v${version}`,
+						label: name(version),
+					}))}
+				/>
+				<div>
+					{entries.map((entry) => {
+						const release = feed.releases.find(
+							(item) => item.tag.replace(/^v/, "") === entry.version,
+						);
+						const day = /^\d{4}-\d{2}-\d{2}$/.test(entry.date ?? "")
+							? new Date(`${entry.date}T12:00:00Z`)
+							: null;
+						return (
+							<article key={entry.version} id={`v${entry.version}`}>
+								<header>
+									<h2 className="section-heading">{name(entry.version)}</h2>
+									{entry.date && (
+										<time
+											dateTime={day ? (entry.date ?? undefined) : undefined}
+										>
+											{day
+												? format.dateTime(day, {
+														dateStyle: "long",
+														timeZone: "UTC",
+													})
+												: entry.date}
+										</time>
+									)}
+									{!entry.released && entry.version !== "Unreleased" && (
+										<span>{t("notPublished")}</span>
+									)}
+								</header>
+								<div className="prose">
 									<ReactMarkdown
 										remarkPlugins={[remarkGfm]}
 										skipHtml
 										components={{
-											h3: ({ children }) => <h3>{children}</h3>,
 											a: ({ children, href }) => (
 												<a
 													href={href}
@@ -98,29 +101,31 @@ export default async function ChangelogPage() {
 									</ReactMarkdown>
 								</div>
 								{release && (
-									<div className="route-actions">
+									<p className="actions">
+										{release === feed.releases[0] && (
+											<Link href="/download" className="btn-ember small">
+												<Download size={16} aria-hidden="true" />
+												{t("files")}
+											</Link>
+										)}
 										<a
 											href={release.url}
-											className="btn-outline"
+											className="text-link"
 											target="_blank"
 											rel="noopener noreferrer"
 										>
 											{t("fullRelease")}
-											<ArrowUpRight size={14} />
+											<ArrowRight size={15} aria-hidden="true" />
 										</a>
-										<Link href="/download" className="tool-text-link">
-											{r("download")}
-											<ArrowDownToLine size={14} />
-										</Link>
-									</div>
+									</p>
 								)}
-							</div>
-						</article>
-					);
-				})}
+							</article>
+						);
+					})}
+					<p className="changelog-source">{t("source")}</p>
+				</div>
 			</div>
-			<p className="tool-caption">{t("source")}</p>
 			<ScrollToHash />
-		</div>
+		</>
 	);
 }

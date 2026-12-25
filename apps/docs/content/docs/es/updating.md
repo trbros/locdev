@@ -11,11 +11,11 @@ En **Configuración → Actualizaciones** la app busca versiones nuevas, las ins
 
 La app usa el actualizador de Tauri. Cada release trae un `latest.json` y los archivos de actualización **firmados con la clave de release de LocDev**; la app solo instala lo que la firma confirma (la clave pública viene dentro de la app) y rechaza lo demás. La interfaz solo elige la versión: la propia app arma la dirección, siempre en las releases de LocDev en GitHub.
 
-| Sistema                | Actualización desde la app                                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows                | Sí (instalador NSIS, sin pedir administrador). El daemon se detiene antes de instalar, porque Windows no reemplaza un programa en ejecución. |
-| macOS                  | Sí.                                                                                                                                          |
-| Linux, AppImage        | Sí.                                                                                                                                          |
+| Sistema                | Actualización desde la app                                                                                                                                                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows                | Sí (instalador NSIS, sin pedir administrador). El daemon se detiene antes de instalar, porque Windows no reemplaza un programa en ejecución.                                                                                                                                                                    |
+| macOS                  | Sí.                                                                                                                                                                                                                                                                                                             |
+| Linux, AppImage        | Sí.                                                                                                                                                                                                                                                                                                             |
 | Linux, `.deb` o `.rpm` | Sí: la app descarga el paquete del mismo tipo de la release y lo instala con la herramienta de paquetes del sistema (`pkexec dpkg -i` o `rpm -U`), que pide tu contraseña. Una copia instalada antes de este soporte (0.19.1 o anterior, o las primeras builds de la 0.19.2) necesita una actualización manual. |
 
 Una copia de desarrollo (`make app`) tampoco se actualiza.
@@ -85,6 +85,6 @@ El inicio puede reabrir los proyectos con `auto_start`. Comprueba las versiones 
 
 ## Limitaciones
 
-- No validado con una release real: aún no existe ninguna. Se probaron la lectura de las releases (contra una API falsa) y la pantalla (con el backend simulado); la descarga y el reemplazo de la app con el actualizador de Tauri dependen de la primera release firmada.
+- Las pruebas automáticas cubren la lectura de las releases (contra una API falsa) y la pantalla (con el backend simulado). La descarga y el reemplazo de la app con el actualizador de Tauri quedan fuera de ellas.
 - La actualización de `.deb` y `.rpm` desde la app aún no se ejecutó con una release real: la primera es la actualización siguiente a la versión que la trajo.
 - Volver atrás solo alcanza releases que ya traían el `latest.json` firmado.

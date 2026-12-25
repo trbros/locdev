@@ -1,128 +1,69 @@
-import {
-	ArrowUpRight,
-	BookOpen,
-	Bug,
-	MessagesSquare,
-	Send,
-} from "lucide-react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { LogoMark } from "@/components/brand";
-import { PageReveal } from "@/components/page-reveal";
-import { TrioooLogo } from "@/components/triooo-logo";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { WaveField } from "@/components/animations/wave-field";
 import { Link } from "@/i18n/navigation";
 import { repository } from "@/lib/repository";
+import { type LocaleParams, pageMetadata } from "@/lib/seo";
+import { siteInformation } from "@/lib/site-information";
+import "../../../styles/project.css";
 
-export async function generateMetadata(): Promise<Metadata> {
-	const t = await getTranslations("Contact");
-	return { title: t("title"), description: t("body") };
-}
+export const generateMetadata = pageMetadata("contact");
 
-export default async function ContactPage() {
+export default async function ContactPage({ params }: LocaleParams) {
+	setRequestLocale((await params).locale);
 	const t = await getTranslations("Contact");
-	const l = await getTranslations("Labels");
+	const channels = [
+		{ key: "github", href: repository.issues, external: true },
+		{ key: "support", href: "/support", external: false },
+		{ key: "triooo", href: "https://triooo.com.br", external: true },
+	] as const;
 	return (
-		<PageReveal className="page-container contact-page">
-			<header className="contact-hero">
-				<div>
-					<p className="section-eyebrow">{t("eyebrow")}</p>
-					<h1>
-						{t("title")}
-						<span>{t("accent")}</span>
-					</h1>
-					<p className="contact-intro">{t("body")}</p>
-					<a
-						href={repository.issues}
-						className="btn-ember"
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						{t("primary")}
-						<ArrowUpRight size={16} />
-					</a>
-				</div>
-				<div className="contact-signal" aria-hidden="true">
-					<div className="contact-signal-top">
-						<span />
-						locdev / contact
-					</div>
-					<div className="contact-signal-route">
-						<div className="contact-signal-node">
-							<LogoMark className="size-12" />
-						</div>
-						<div className="contact-signal-wire">
-							<i />
-							<i />
-							<i />
-							<Send size={24} />
-						</div>
-						<div className="contact-signal-node">
-							<MessagesSquare size={30} />
-						</div>
-					</div>
-					<div className="contact-signal-copy">
-						<span>{l("contactHello")}</span>
-						<span>↳ {t("signal")}</span>
-					</div>
-					<div className="contact-signal-bottom">{t("signature")}</div>
-				</div>
-			</header>
-			<section
-				className="contact-channels"
-				aria-labelledby="contact-channels-title"
-			>
-				<div className="contact-section-heading">
-					<h2 id="contact-channels-title">{t("channels")}</h2>
-					<p>{t("channelsBody")}</p>
-				</div>
-				<a
-					className="contact-channel"
-					href={repository.issues}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<Bug size={24} aria-hidden="true" />
-					<div>
-						<h3>{t("githubTitle")}</h3>
-						<p>{t("githubBody")}</p>
-						<span>
-							{t("githubAction")}
-							<ArrowUpRight size={14} />
-						</span>
-					</div>
-				</a>
-				<Link className="contact-channel" href="/support">
-					<BookOpen size={24} aria-hidden="true" />
-					<div>
-						<h3>{t("supportTitle")}</h3>
-						<p>{t("supportBody")}</p>
-						<span>
-							{t("supportAction")}
-							<ArrowUpRight size={14} />
-						</span>
-					</div>
-				</Link>
-				<a
-					className="contact-channel"
-					href="https://triooo.com.br"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<MessagesSquare size={24} aria-hidden="true" />
-					<div>
-						<h3>{t("trioooTitle")}</h3>
-						<p>{t("trioooBody")}</p>
-						<span>
-							{t("trioooAction")}
-							<ArrowUpRight size={14} />
-						</span>
-					</div>
-				</a>
-			</section>
-			<aside className="contact-note">
-				<Send size={20} aria-hidden="true" />
-				<p>{t("note")}</p>
-			</aside>
-		</PageReveal>
+		<div className="contact">
+			<WaveField />
+			<div className="page-container">
+				<header>
+					<h1 className="display">{t("title")}</h1>
+					<p className="lead">{t("body")}</p>
+				</header>
+				<ul>
+					{channels.map(({ key, href, external }) => {
+						const content = (
+							<>
+								<h2 className="section-heading">{t(`${key}Title`)}</h2>
+								<p>{t(`${key}Body`)}</p>
+								<span className="text-link">
+									{t(`${key}Action`)}
+									{external ? (
+										<ArrowUpRight size={16} aria-hidden="true" />
+									) : (
+										<ArrowRight size={16} aria-hidden="true" />
+									)}
+								</span>
+							</>
+						);
+						return (
+							<li key={key}>
+								{external ? (
+									<a href={href} target="_blank" rel="noopener noreferrer">
+										{content}
+									</a>
+								) : (
+									<Link href={href}>{content}</Link>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+				{siteInformation.securityContact && (
+					<p className="contact-security">
+						<strong>{t("securityTitle")}</strong> {t("securityBody")}{" "}
+						<Link href="/security" className="text-link">
+							{t("securityAction")}
+							<ArrowRight size={15} aria-hidden="true" />
+						</Link>
+					</p>
+				)}
+			</div>
+		</div>
 	);
 }

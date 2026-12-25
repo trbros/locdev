@@ -2,10 +2,7 @@ import { repository } from "./repository.ts";
 import type { Stack } from "./stacks";
 
 export type ServiceCategory =
-	| "database"
-	| "background"
-	| "realtime"
-	| "tooling";
+	"database" | "background" | "realtime" | "tooling";
 export type StackService = {
 	id: string;
 	name: string;
@@ -26,12 +23,7 @@ export type StackService = {
  * Anything missing here is still a proposal. tests/stack-services.test.mjs
  * checks this map against those files. */
 export type LocdevSupport =
-	| "instances"
-	| "process"
-	| "devServer"
-	| "mailbox"
-	| "browser"
-	| "proposed";
+	"instances" | "process" | "devServer" | "mailbox" | "browser" | "proposed";
 const support: Record<string, LocdevSupport> = {
 	postgres: "instances",
 	mysql: "instances",
@@ -400,6 +392,8 @@ const profiles: Record<Stack["id"], readonly string[]> = {
 	nextjs: node,
 	nuxt: node,
 	svelte: node,
+	sveltekit: node,
+	"solid-start": node,
 	astro: node,
 	qwik: node,
 	remix: node,

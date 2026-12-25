@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	ArrowDown,
 	ArrowUpRight,
 	Check,
 	ChevronDown,
@@ -15,7 +14,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Input } from "@/components/ui/input";
 import {
 	groups,
@@ -28,7 +27,6 @@ import {
 	brandImages,
 	comparisonViews,
 	competitors,
-	isLocdevAdvantage,
 	matchesComparisonView,
 	readComparisonLocation,
 } from "@/lib/comparison-view";
@@ -41,18 +39,30 @@ const statusIcons = {
 	unknown: HelpCircle,
 };
 
-function Brand({ id, large = false }: { id: ToolId; large?: boolean }) {
+function Brand({ id, size = 24 }: { id: ToolId; size?: number }) {
 	return (
-		<span className={`compare-brand ${large ? "compare-brand-large" : ""}`}>
+		<span className="compare-brand" data-brand={id}>
 			<Image
 				src={brandImages[id]}
 				alt=""
-				width={large ? 72 : 28}
-				height={large ? 72 : 28}
+				width={size}
+				height={size}
 				unoptimized
 			/>
 		</span>
 	);
+}
+
+/** How many of the matrix's features a tool has, by status. */
+function score(id: ToolId) {
+	const cells = groups.flatMap((group) =>
+		group.features.map((feature) => feature.cells[id].status),
+	);
+	return {
+		yes: cells.filter((status) => status === "yes").length,
+		partial: cells.filter((status) => status === "partial").length,
+		total: cells.length,
+	};
 }
 
 function StatusValue({ status, name }: { status: Status; name: string }) {
@@ -60,11 +70,9 @@ function StatusValue({ status, name }: { status: Status; name: string }) {
 	const Icon = statusIcons[status];
 	return (
 		<span className="compare-status" data-status={status}>
-			<span className="compare-status-icon">
-				<Icon size={17} aria-hidden="true" />
-			</span>
+			<Icon size={17} aria-hidden="true" />
 			<span>
-				<span className="compare-mobile-name">{name}</span>
+				<small>{name}</small>
 				{t(`status.${status}`)}
 			</span>
 		</span>
@@ -72,11 +80,16 @@ function StatusValue({ status, name }: { status: Status; name: string }) {
 }
 
 export function ComparisonTable() {
+	return <ComparisonView search={useSearchParams().toString()} />;
+}
+
+/** The tool, view, category and search live in the address, so a comparison
+ *  can be linked. */
+export function ComparisonView({ search }: { search: string }) {
 	const t = useTranslations("ComparisonMatrix");
 	const format = useFormatter();
-	const params = useSearchParams();
 	const { competitor, view, category, query } = readComparisonLocation(
-		new URLSearchParams(params),
+		new URLSearchParams(search),
 	);
 	const [draft, setDraft] = useState<string | null>(null);
 	const input = useRef<HTMLInputElement>(null);
@@ -113,110 +126,56 @@ export function ComparisonTable() {
 	const locdev = tools[0];
 
 	return (
-		<div className="compare-explorer">
-			<section
-				className="compare-picker"
-				aria-labelledby="compare-picker-title"
-			>
-				<div className="compare-section-line">
-					<h2 id="compare-picker-title">{t("experience.choose")}</h2>
-					<span className="compare-caption">
-						{t("experience.alternatives", { count: competitors.length })}
-					</span>
-				</div>
-				<div
-					className="compare-apps"
-					role="group"
-					aria-label={t("experience.choose")}
-				>
-					{competitors.map((tool) => (
-						<button
-							key={tool.id}
-							type="button"
-							className="compare-app"
-							aria-pressed={competitor.id === tool.id}
-							onClick={() =>
-								change({ app: tool.id === "herd" ? null : tool.id }, true)
-							}
-						>
-							<Brand id={tool.id} />
-							<span>{tool.name}</span>
-							{competitor.id === tool.id && (
-								<Check
-									className="compare-app-check"
-									size={13}
-									aria-hidden="true"
-								/>
-							)}
-						</button>
-					))}
-				</div>
-			</section>
-
-			<section
-				className="compare-matchup"
-				aria-label={t("experience.pair", { name: competitor.name })}
-			>
-				<div className="compare-contender compare-contender-locdev">
-					<span className="compare-caption">
-						{t("experience.yourEnvironment")}
-					</span>
-					<Brand id="locdev" large />
-					<h2>LocDev</h2>
-					<p>{t("experience.tools.locdev")}</p>
-					<a href={locdev.url} target="_blank" rel="noopener noreferrer">
-						{t("experience.officialSite")}
-						<ArrowUpRight size={14} aria-hidden="true" />
-					</a>
-				</div>
-				<span className="compare-versus" aria-hidden="true">
-					vs
-				</span>
-				<div className="compare-contender">
-					<span className="compare-caption">{t("experience.selected")}</span>
-					<Brand id={competitor.id} large />
-					<h2>{competitor.name}</h2>
-					<p>{t(`experience.tools.${competitor.id}`)}</p>
-					<a href={competitor.url} target="_blank" rel="noopener noreferrer">
-						{t("experience.officialSite")}
-						<ArrowUpRight size={14} aria-hidden="true" />
-					</a>
-				</div>
-				<div className="compare-matchup-foot">
-					<span>
-						{t("experience.overview", { count: total, groups: groups.length })}
-					</span>
-					<a href="#compare-results">
-						{t("experience.explore")}
-						<ArrowDown size={14} aria-hidden="true" />
-					</a>
-				</div>
-			</section>
+		<>
+			<h2 className="compare-choose" id="compare-choose">
+				{t("experience.choose")}
+			</h2>
+			<fieldset className="compare-apps" aria-labelledby="compare-choose">
+				{competitors.map((tool) => (
+					<button
+						key={tool.id}
+						type="button"
+						aria-pressed={competitor.id === tool.id}
+						onClick={() =>
+							change({ app: tool.id === "herd" ? null : tool.id }, true)
+						}
+					>
+						<Brand id={tool.id} />
+						{tool.name}
+					</button>
+				))}
+			</fieldset>
 
 			<section
 				id="compare-results"
 				className="compare-results"
-				aria-labelledby="compare-results-title"
+				aria-label={t("experience.pair", { name: competitor.name })}
 			>
-				<div className="compare-results-heading">
-					<div>
-						<p className="section-eyebrow">{t("experience.resultsEyebrow")}</p>
-						<h2 id="compare-results-title">
-							{t("experience.pair", { name: competitor.name })}
-						</h2>
-					</div>
-					<p className="compare-caption">
-						{t("ui.reviewed", {
-							date: format.dateTime(new Date(`${reviewedOn}T12:00:00Z`), {
-								dateStyle: "medium",
-								timeZone: "UTC",
-							}),
-						})}
-					</p>
+				<div className="compare-versus">
+					{[locdev, competitor].map((tool) => {
+						const { yes, partial } = score(tool.id);
+						return (
+							<div key={tool.id}>
+								<Brand id={tool.id} size={44} />
+								<h3>
+									<a href={tool.url} target="_blank" rel="noopener noreferrer">
+										{tool.name}
+										<ArrowUpRight size={16} aria-hidden="true" />
+									</a>
+								</h3>
+								<p>{t(`experience.tools.${tool.id}`)}</p>
+								<div className="compare-meter" aria-hidden="true">
+									<i style={{ flexGrow: yes }} data-status="yes" />
+									<i style={{ flexGrow: partial }} data-status="partial" />
+									<i style={{ flexGrow: total - yes - partial }} />
+								</div>
+								<strong>{t("experience.score", { yes, partial })}</strong>
+							</div>
+						);
+					})}
 				</div>
-				<p className="compare-results-intro">{t("experience.resultsBody")}</p>
-				<div className="compare-toolbar">
-					<div className="compare-search">
+				<div className="compare-tools">
+					<div className="search-field">
 						<Search size={17} aria-hidden="true" />
 						<Input
 							ref={input}
@@ -237,9 +196,9 @@ export function ComparisonTable() {
 							}}
 						/>
 						{(draft ?? query) && (
-							<Button
-								variant="ghost"
-								size="icon"
+							<button
+								type="button"
+								className="icon-button"
 								aria-label={t("experience.clearSearch")}
 								onClick={() => {
 									setDraft(null);
@@ -248,55 +207,54 @@ export function ComparisonTable() {
 								}}
 							>
 								<X size={16} />
-							</Button>
+							</button>
 						)}
 					</div>
-					<div
-						className="compare-view-filters"
-						role="group"
+					<ChoiceSelect
+						id="compare-category"
+						label={t("experience.categoryLabel")}
+						value={category ?? "all"}
+						onChange={(value) =>
+							change({ category: value === "all" ? null : value }, true)
+						}
+						options={[
+							{ value: "all", label: t("experience.allCategories") },
+							...groups.map((group) => ({
+								value: group.id,
+								label: t(`groups.${group.id}.title`),
+							})),
+						]}
+					/>
+					<fieldset
+						className="segmented"
 						aria-label={t("experience.filterLabel")}
 					>
 						{comparisonViews.map((item) => (
-							<Button
+							<button
 								key={item}
-								variant={item === view ? "secondary" : "ghost"}
+								type="button"
 								aria-pressed={item === view}
 								onClick={() =>
 									change({ view: item === "all" ? null : item }, true)
 								}
 							>
 								{t(`experience.views.${item}`)}
-							</Button>
+							</button>
 						))}
-					</div>
+					</fieldset>
 				</div>
-				<div
-					className="compare-categories"
-					role="group"
-					aria-label={t("experience.categoryLabel")}
-				>
-					{["all", ...groups.map((group) => group.id)].map((id) => (
-						<button
-							key={id}
-							type="button"
-							aria-pressed={category === id}
-							onClick={() =>
-								change({ category: id === "all" ? null : id }, true)
-							}
-						>
-							{id === "all"
-								? t("experience.allCategories")
-								: t(`groups.${id}.title`)}
-						</button>
-					))}
-				</div>
-				<div className="compare-result-meta">
-					<p role="status" aria-live="polite">
-						{t("experience.resultCount", { count, total })}
+				<div className="compare-meta">
+					<p role="status">{t("experience.resultCount", { count, total })}</p>
+					<p>
+						{t("ui.reviewed", {
+							date: format.dateTime(new Date(`${reviewedOn}T12:00:00Z`), {
+								dateStyle: "medium",
+								timeZone: "UTC",
+							}),
+						})}
 					</p>
-					<span>{t("experience.detailsHint")}</span>
 				</div>
-				<div className="compare-grid-head" aria-hidden="true">
+				<div className="compare-head" aria-hidden="true">
 					<span>{t("ui.feature")}</span>
 					<span>
 						<Brand id="locdev" />
@@ -307,36 +265,25 @@ export function ComparisonTable() {
 						{competitor.name}
 					</span>
 				</div>
-				<div key={competitor.id} className="compare-feature-groups">
+				<div key={competitor.id} className="compare-groups">
 					{filtered.map((group) => (
 						<section
 							key={group.id}
-							className="compare-feature-group"
 							aria-labelledby={`compare-group-${group.id}`}
 						>
-							<div className="compare-group-title">
-								<h3 id={`compare-group-${group.id}`}>
-									{t(`groups.${group.id}.title`)}
-								</h3>
-								<span>{format.number(group.features.length)}</span>
-							</div>
+							<h3 id={`compare-group-${group.id}`}>
+								{t(`groups.${group.id}.title`)}
+							</h3>
 							<div>
 								{group.features.map((feature) => (
-									<details
-										key={feature.id}
-										className="compare-feature"
-										data-advantage={isLocdevAdvantage(feature, competitor.id)}
-									>
-										<summary className="compare-feature-summary">
-											<span className="compare-feature-name">
-												<span>{t(`features.${feature.id}.label`)}</span>
-												<span className="compare-feature-description">
-													{t(`features.${feature.id}.description`)}
-												</span>
-												<span className="compare-detail-cue">
-													<ChevronDown size={13} aria-hidden="true" />
-													{t("experience.details")}
-												</span>
+									<details key={feature.id}>
+										<summary>
+											<span className="compare-name">
+												<strong>
+													{t(`features.${feature.id}.label`)}
+													<ChevronDown size={15} aria-hidden="true" />
+												</strong>
+												<span>{t(`features.${feature.id}.description`)}</span>
 											</span>
 											<StatusValue
 												status={feature.cells.locdev.status}
@@ -347,7 +294,7 @@ export function ComparisonTable() {
 												name={competitor.name}
 											/>
 										</summary>
-										<div className="compare-feature-detail">
+										<div className="compare-detail">
 											{[locdev, competitor].map((tool) => (
 												<div key={tool.id}>
 													<h4>
@@ -362,6 +309,7 @@ export function ComparisonTable() {
 														</p>
 													)}
 													<a
+														className="text-link"
 														href={feature.cells[tool.id].source}
 														target="_blank"
 														rel="noopener noreferrer"
@@ -379,19 +327,20 @@ export function ComparisonTable() {
 					))}
 				</div>
 				{count === 0 && (
-					<div className="compare-empty">
+					<div className="empty-state">
 						<Search size={25} aria-hidden="true" />
-						<h3>{t("ui.empty")}</h3>
+						<h3 className="sub-heading">{t("ui.empty")}</h3>
 						<p>{t("experience.emptyHelp")}</p>
-						<Button
-							variant="outline"
+						<button
+							type="button"
+							className="btn-outline"
 							onClick={() => {
 								setDraft(null);
 								change({ q: null, view: null, category: null });
 							}}
 						>
 							{t("experience.reset")}
-						</Button>
+						</button>
 					</div>
 				)}
 				<div className="compare-legend">
@@ -405,8 +354,8 @@ export function ComparisonTable() {
 						);
 					})}
 				</div>
-				<p className="compare-method-note">{t("experience.filterNote")}</p>
+				<p className="compare-note">{t("experience.filterNote")}</p>
 			</section>
-		</div>
+		</>
 	);
 }

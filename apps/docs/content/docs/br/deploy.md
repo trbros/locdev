@@ -59,6 +59,7 @@ Só onde o formato é documentado e estável:
 Nenhum valor do `.env` entra no arquivo: os segredos são declarados para a plataforma pedir. O arquivo é mostrado antes e só é criado se ainda for o mesmo que você revisou. **Um arquivo existente nunca é substituído.**
 
 As outras plataformas se configuram pelas próprias ferramentas, e a análise diz como:
+
 - **Fly.io:** `fly launch`.
 - **Cloudflare:** `npx @opennextjs/cloudflare migrate` ou `npm create cloudflare`.
 - **Railway:** pelo painel, ou por `.railway/railway.ts` aplicado com `railway config plan/apply`. O antigo `railway.json` foi depreciado e deixa de funcionar em 2026-12-01, por isso o LocDev não o gera.

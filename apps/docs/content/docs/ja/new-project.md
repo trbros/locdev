@@ -62,11 +62,11 @@ Laravel のインストーラーでは、ドライバー (`--database=pgsql`、`
 
 **ツール → インストーラー** (または `locdev tools list`) には、プロジェクトに必要なツール、インストール済みかどうか、バージョン、場所が表示されます。
 
-| ツール                                                                           | LocDev からのインストール方法                                                    |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| PHP、Composer、Node.js、npm、pnpm                                                | [ランタイム](/docs/runtimes)で、検証済みのダウンロード                           |
-| Laravel インストーラー                                                           | コマンドを表示したあと、ターミナルで `composer global require laravel/installer` |
-| Rails                                                                            | `gem install rails` (Ruby が必要。Ruby の gem フォルダーに管理者権限が必要な場合はユーザー単位でインストール) |
+| ツール                                                                                                    | LocDev からのインストール方法                                                                                                  |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| PHP、Composer、Node.js、npm、pnpm                                                                         | [ランタイム](/docs/runtimes)で、検証済みのダウンロード                                                                         |
+| Laravel インストーラー                                                                                    | コマンドを表示したあと、ターミナルで `composer global require laravel/installer`                                               |
+| Rails                                                                                                     | `gem install rails` (Ruby が必要。Ruby の gem フォルダーに管理者権限が必要な場合はユーザー単位でインストール)                  |
 | Symfony CLI、Bun、uv、Poetry、Cargo、rustup、WP-CLI、.NET SDK。Windows と macOS では Python、pipx、Git も | 開発元が案内するコマンド ([アプリからのインストール](#アフリからのインストール)を参照)。それ以外は公式インストーラーへのリンク |
 
 ツールは、`PATH` の外でも公式インストーラーが置く場所から見つけます: Composer のグローバルフォルダー (`~/.config/composer/vendor/bin`、`~/.composer/vendor/bin`、`%APPDATA%\Composer\vendor\bin`)、`~/.bun/bin`、`~/.cargo/bin` (rustup)、`~/.local/bin`、Symfony CLI のフォルダー (`~/.config/symfony-cli/bin`)、ユーザー単位の gem (`~/.local/share/gem/ruby/*/bin`)。これらは `PATH` の後ろに置かれるため、`PATH` の先頭にある LocDev のランタイムが見つかり、使われます。
@@ -124,19 +124,19 @@ LocDev は `laravel new` と同じ質問を同じ順序で尋ねます。
 
 **ツール → インストーラー** はスターターに必要なツールを一覧表示し、アプリを離れずにインストールします。PHP、Composer、Node.js、pnpm、Bun は検証済みランタイムとしてインストールし、その他は公開元がお使いのシステム向けに文書化したコマンドを、先に表示してからアプリ内のターミナルで実行します。
 
-| ツール                 | コマンド                                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Laravel インストーラー | `composer global require laravel/installer`                                                                       |
-| Symfony CLI            | リリースのバイナリ、チェックサムで検証 (Windows)、公式スクリプト (macOS、Linux) |
-| Bun                    | npm レジストリから、検証済みのランタイムとしてインストール ([ランタイム](/docs/runtimes)) |
-| uv                     | 公式スクリプト |
-| Poetry                 | 公式インストーラー                                                                                                |
+| ツール                 | コマンド                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Laravel インストーラー | `composer global require laravel/installer`                                                                                    |
+| Symfony CLI            | リリースのバイナリ、チェックサムで検証 (Windows)、公式スクリプト (macOS、Linux)                                                |
+| Bun                    | npm レジストリから、検証済みのランタイムとしてインストール ([ランタイム](/docs/runtimes))                                      |
+| uv                     | 公式スクリプト                                                                                                                 |
+| Poetry                 | 公式インストーラー                                                                                                             |
 | Python                 | python.org のインストールマネージャー (Windows)、python.org のパッケージ (macOS)。Linux ではディストリビューションのパッケージ |
-| pipx                   | `python -m pip install --user pipx` (Windows)、`brew install pipx` (macOS)。Linux ではディストリビューションのパッケージ |
-| Rust (rustup、Cargo)   | `rustup-init.exe`、公開された SHA-256 で検証 (Windows)、公式スクリプト (macOS、Linux) |
-| WP-CLI                 | `composer global require wp-cli/wp-cli-bundle`                                                                    |
-| Git                    | Git for Windows のインストーラー、リリースと照合 (Windows)、Apple の Command Line Tools、`xcode-select --install` (macOS) |
-| .NET SDK               | `winget install Microsoft.DotNet.SDK.10` (Windows)、`dotnet-install.sh --channel LTS` (macOS、Linux)              |
-| Rails                  | `gem install rails`。Ruby の gem フォルダーに書き込めない場合 (システムの Ruby) は `gem install --user-install rails` |
+| pipx                   | `python -m pip install --user pipx` (Windows)、`brew install pipx` (macOS)。Linux ではディストリビューションのパッケージ       |
+| Rust (rustup、Cargo)   | `rustup-init.exe`、公開された SHA-256 で検証 (Windows)、公式スクリプト (macOS、Linux)                                          |
+| WP-CLI                 | `composer global require wp-cli/wp-cli-bundle`                                                                                 |
+| Git                    | Git for Windows のインストーラー、リリースと照合 (Windows)、Apple の Command Line Tools、`xcode-select --install` (macOS)      |
+| .NET SDK               | `winget install Microsoft.DotNet.SDK.10` (Windows)、`dotnet-install.sh --channel LTS` (macOS、Linux)                           |
+| Rails                  | `gem install rails`。Ruby の gem フォルダーに書き込めない場合 (システムの Ruby) は `gem install --user-install rails`          |
 
 お使いのシステム向けのコマンドがないツールは、インストールページへのリンクのままです。ターミナルでは `locdev tools install <id>` が同じことをします。

@@ -1,8 +1,8 @@
 "use client";
-import { ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
+
+import { ArrowUpRight, ChevronRight, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import {
 	Dialog,
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import {
 	getStackServices,
 	locdevSupport,
+	type ServiceCategory,
 	serviceRequestUrl,
 	services,
 } from "@/lib/stack-services";
@@ -22,164 +23,129 @@ import { stacks } from "@/lib/stacks";
 import { ServiceDetails } from "./service-details";
 import { ServiceIcon } from "./service-icon";
 
-const categories = [
-	"all",
+const categories: ServiceCategory[] = [
 	"database",
 	"background",
 	"realtime",
 	"tooling",
-] as const;
+];
+
 export function ServiceCatalog() {
 	const t = useTranslations("Services");
 	const [query, setQuery] = useState("");
-	const [category, setCategory] = useState<string>("all");
+	const [category, setCategory] = useState<ServiceCategory | "all">("all");
 	const [stackId, setStackId] = useState("all");
 	const [selected, setSelected] = useState(services[0]);
-	const stack = stacks.find((s) => s.id === stackId);
-	const allowed = stack ? getStackServices(stack.id) : services;
-	const results = allowed.filter(
-		(s) =>
-			(category === "all" || s.category === category) &&
-			`${s.name} ${s.requires}`
+	const stack = stacks.find((item) => item.id === stackId);
+	const results = (stack ? getStackServices(stack.id) : services).filter(
+		(service) =>
+			(category === "all" || service.category === category) &&
+			`${service.name} ${service.requires}`
 				.toLocaleLowerCase()
 				.includes(query.trim().toLocaleLowerCase()),
 	);
-	const related = stacks.filter((s) =>
-		getStackServices(s.id).some((item) => item.id === selected.id),
+	const related = stacks.filter((item) =>
+		getStackServices(item.id).some((service) => service.id === selected.id),
 	);
 	return (
-		<section
-			className="service-directory"
-			aria-labelledby="service-directory-title"
-		>
-			<div className="section-topline">
-				<h2 id="service-directory-title">{t("directoryTitle")}</h2>
-				<span className="stack-catalog-count" role="status">
-					{t("count", { count: results.length })}
-				</span>
-			</div>
-			<div className="stack-catalog-tools">
-				<div className="stack-search">
-					<Search size={17} />
+		<Dialog>
+			<h2 className="section-heading">{t("directoryTitle")}</h2>
+			<p className="catalog-note">{t("scope")}</p>
+			<div className="catalog-tools">
+				<div className="search-field">
+					<Search size={17} aria-hidden="true" />
 					<Input
+						type="search"
 						value={query}
-						onChange={(e) => setQuery(e.target.value)}
+						onChange={(event) => setQuery(event.target.value)}
 						aria-label={t("search")}
 						placeholder={t("search")}
 					/>
 					{query && (
-						<Button
-							variant="ghost"
-							size="icon"
+						<button
+							type="button"
+							className="icon-button"
 							aria-label={t("clear")}
 							onClick={() => setQuery("")}
 						>
-							<X size={15} />
-						</Button>
+							<X size={16} />
+						</button>
 					)}
 				</div>
-				<div className="service-stack-picker">
-					<ChoiceSelect
-						id="service-stack"
-						label={t("select")}
-						value={stackId}
-						onChange={setStackId}
-						options={[
-							{ value: "all", label: t("allStacks") },
-							...stacks.map((s) => ({ value: s.id, label: s.name })),
-						]}
-					/>
-				</div>
-			</div>
-			<fieldset className="stack-filters" aria-label={t("filterLabel")}>
-				{categories.map((value) => (
-					<Button
-						key={value}
-						variant={category === value ? "secondary" : "ghost"}
-						aria-pressed={category === value}
-						onClick={() => setCategory(value)}
-					>
-						{t(value === "all" ? "all" : `categories.${value}`)}
-					</Button>
-				))}
-			</fieldset>
-			<p className="stack-directory-note">{t("scope")}</p>
-			<Dialog>
-				<div className="stack-catalog-grid service-catalog-grid">
-					{results.map((service) => (
-						<article
-							className="stack-catalog-card service-catalog-card"
-							key={service.id}
+				<ChoiceSelect
+					id="service-stack"
+					label={t("select")}
+					value={stackId}
+					onChange={setStackId}
+					options={[
+						{ value: "all", label: t("allStacks") },
+						...stacks.map((item) => ({ value: item.id, label: item.name })),
+					]}
+				/>
+				<fieldset className="segmented" aria-label={t("filterLabel")}>
+					{(["all", ...categories] as const).map((value) => (
+						<button
+							key={value}
+							type="button"
+							aria-pressed={category === value}
+							onClick={() => setCategory(value)}
 						>
-							<div className="stack-card-heading">
-								<ServiceIcon service={service} />
-								<SupportBadge id={service.id} />
-							</div>
-							<h3>{service.name}</h3>
-							<p>{t(`categories.${service.category}`)}</p>
-							<span className="service-mode">{t(`modes.${service.mode}`)}</span>
-							<div className="stack-card-actions">
-								<DialogTrigger
-									render={
-										<Button
-											variant="ghost"
-											onClick={() => setSelected(service)}
-											aria-label={`${t("viewDetails")}: ${service.name}`}
-										/>
-									}
-								>
-									{t("viewDetails")}
-									<ArrowRight size={14} />
-								</DialogTrigger>
-								<a
-									href={service.docs}
-									aria-label={`${t("docs")}: ${service.name}`}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									<ArrowUpRight size={16} />
-								</a>
-							</div>
-						</article>
+							{t(value === "all" ? "all" : `categories.${value}`)}
+						</button>
 					))}
-				</div>
-				<DialogContent className="service-dialog" closeLabel={t("close")}>
-					<div className="service-dialog-heading">
-						<ServiceIcon service={selected} />
-						<div>
-							<p className={supportClass(selected.id)}>
-								{t(`support.${locdevSupport(selected.id)}`)}
-							</p>
-							<DialogTitle>{selected.name}</DialogTitle>
-						</div>
-					</div>
-					<DialogDescription>
-						{t(`categories.${selected.category}`)} ·{" "}
-						{t(`modes.${selected.mode}`)}
-					</DialogDescription>
-					<ServiceDetails service={selected} />
-					<h3>{t("relatedStacks")}</h3>
-					<div className="service-related-stacks">
-						{related.map((s) => (
-							<span key={s.id}>{s.name}</span>
-						))}
-					</div>
-					<a
-						className="btn-outline"
-						href={serviceRequestUrl(selected.name)}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						{t("request")}
-						<ArrowUpRight size={14} />
-					</a>
-				</DialogContent>
-			</Dialog>
+				</fieldset>
+			</div>
+			<p className="sr-only" role="status">
+				{t("count", { count: results.length })}
+			</p>
+			{categories.map((group) => {
+				const items = results.filter((service) => service.category === group);
+				return (
+					items.length > 0 && (
+						<section
+							key={group}
+							className="catalog-group"
+							aria-labelledby={`services-${group}`}
+						>
+							<h3 className="sub-heading" id={`services-${group}`}>
+								{t(`categories.${group}`)}
+							</h3>
+							<ul>
+								{items.map((service) => {
+									const support = locdevSupport(service.id);
+									return (
+										<li key={service.id}>
+											<DialogTrigger
+												className="catalog-row"
+												onClick={() => setSelected(service)}
+											>
+												<ServiceIcon service={service} />
+												<strong>{service.name}</strong>
+												<em>{t(`support.${support}`)}</em>
+												<span
+													data-support={
+														support === "proposed" ? "planned" : "detected"
+													}
+												>
+													{t(`supportShort.${support}`)}
+												</span>
+												<ChevronRight size={17} aria-hidden="true" />
+											</DialogTrigger>
+										</li>
+									);
+								})}
+							</ul>
+						</section>
+					)
+				);
+			})}
 			{!results.length && (
-				<div className="service-empty">
-					<h3>{t("empty")}</h3>
-					<Button
-						variant="outline"
+				<div className="empty-state">
+					<Search size={24} aria-hidden="true" />
+					<h3 className="sub-heading">{t("empty")}</h3>
+					<button
+						type="button"
+						className="btn-outline"
 						onClick={() => {
 							setQuery("");
 							setCategory("all");
@@ -187,26 +153,51 @@ export function ServiceCatalog() {
 						}}
 					>
 						{t("reset")}
-					</Button>
+					</button>
 				</div>
 			)}
-			<p className="service-footnote">{t("note")}</p>
-			<p className="service-footnote">{t("logoNote")}</p>
-		</section>
-	);
-}
-
-function supportClass(id: string) {
-	return locdevSupport(id) === "proposed"
-		? "service-planned"
-		: "service-available";
-}
-
-function SupportBadge({ id }: { id: string }) {
-	const t = useTranslations("Services");
-	return (
-		<span className={supportClass(id)}>
-			{t(`supportShort.${locdevSupport(id)}`)}
-		</span>
+			<p className="catalog-note catalog-foot">{t("logoNote")}</p>
+			<DialogContent className="detail-dialog" closeLabel={t("close")}>
+				<header>
+					<ServiceIcon service={selected} />
+					<div>
+						<DialogTitle className="sub-heading">{selected.name}</DialogTitle>
+						<p>{t(`support.${locdevSupport(selected.id)}`)}</p>
+					</div>
+				</header>
+				<DialogDescription>
+					{t(`categories.${selected.category}`)} · {t(`modes.${selected.mode}`)}
+				</DialogDescription>
+				<ServiceDetails service={selected} />
+				{related.length > 0 && (
+					<section>
+						<h3>{t("relatedStacks")}</h3>
+						<p>{related.map((item) => item.name).join(", ")}</p>
+					</section>
+				)}
+				<footer>
+					<a
+						href={selected.docs}
+						className="btn-outline small"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{t("docs")}
+						<ArrowUpRight size={16} aria-hidden="true" />
+					</a>
+					{locdevSupport(selected.id) === "proposed" && (
+						<a
+							className="btn-outline small"
+							href={serviceRequestUrl(selected.name)}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{t("request")}
+							<ArrowUpRight size={16} aria-hidden="true" />
+						</a>
+					)}
+				</footer>
+			</DialogContent>
+		</Dialog>
 	);
 }

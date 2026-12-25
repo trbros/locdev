@@ -4,17 +4,17 @@ export type DocSlug = (typeof docSlugs)[number];
 const labels = {
 	br: {
 		all: "Todas as páginas",
-		previous: "ANTERIOR",
-		next: "PRÓXIMA",
+		previous: "Anterior",
+		next: "Próxima",
 		intro:
 			"Documentação do LocDev, escrita a partir do que o aplicativo faz de verdade: instalação, sites, domínios e HTTPS, runtimes e frameworks, serviços, ferramentas de desenvolvimento e referência técnica.",
 		groups: {
-			start: "COMECE AQUI",
-			tutorials: "TUTORIAIS",
-			core: "SITES E REDE",
-			tools: "FERRAMENTAS",
-			maintenance: "MANUTENÇÃO",
-			reference: "REFERÊNCIA TÉCNICA",
+			start: "Comece aqui",
+			tutorials: "Tutoriais",
+			core: "Sites e rede",
+			tools: "Ferramentas",
+			maintenance: "Manutenção",
+			reference: "Referência técnica",
 		},
 		titles: {
 			introduction: "Introdução",
@@ -122,17 +122,17 @@ const labels = {
 	},
 	en: {
 		all: "All documentation",
-		previous: "PREVIOUS",
-		next: "NEXT",
+		previous: "Previous",
+		next: "Next",
 		intro:
 			"LocDev documentation, written from what the app actually does: installation, sites, domains and HTTPS, runtimes and frameworks, services, developer tools and technical reference.",
 		groups: {
-			start: "GETTING STARTED",
-			tutorials: "TUTORIALS",
-			core: "SITES AND NETWORK",
-			tools: "TOOLS",
-			maintenance: "MAINTENANCE",
-			reference: "TECHNICAL REFERENCE",
+			start: "Getting started",
+			tutorials: "Tutorials",
+			core: "Sites and network",
+			tools: "Tools",
+			maintenance: "Maintenance",
+			reference: "Technical reference",
 		},
 		titles: {
 			introduction: "Introduction",
@@ -235,17 +235,17 @@ const labels = {
 	},
 	es: {
 		all: "Toda la documentación",
-		previous: "ANTERIOR",
-		next: "SIGUIENTE",
+		previous: "Anterior",
+		next: "Siguiente",
 		intro:
 			"Documentación de LocDev, escrita a partir de lo que la aplicación hace de verdad: instalación, sitios, dominios y HTTPS, runtimes y frameworks, servicios, herramientas de desarrollo y referencia técnica.",
 		groups: {
-			start: "PRIMEROS PASOS",
-			tutorials: "TUTORIALES",
-			core: "SITIOS Y RED",
-			tools: "HERRAMIENTAS",
-			maintenance: "MANTENIMIENTO",
-			reference: "REFERENCIA TÉCNICA",
+			start: "Primeros pasos",
+			tutorials: "Tutoriales",
+			core: "Sitios y red",
+			tools: "Herramientas",
+			maintenance: "Mantenimiento",
+			reference: "Referencia técnica",
 		},
 		titles: {
 			introduction: "Introducción",
