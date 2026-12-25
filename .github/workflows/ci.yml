@@ -16,14 +16,42 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # GitHub runs few macOS jobs at a time, for the whole organization: a round of
+  # Dependabot PRs leaves the others queued. macOS only runs for changes that
+  # reach the Rust code, and always on main; Linux still checks everything.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.rust.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit and its parents: the diff is the whole PR.
+          fetch-depth: 2
+      - id: rust
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          rust=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            # What is left after the parts with no Rust in them.
+            if [ -n "$files" ] && ! grep -vE '^apps/docs/|^apps/desktop/([^/]+$|src/|scripts/|public/)|^[^/]+\.md$' <<< "$files"; then
+              rust=false
+            fi
+          fi
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+
   rust:
     name: Rust (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &rust
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -32,6 +60,15 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  # Apart from the matrix, so that a skipped run keeps the name main requires.
+  rust-macos:
+    name: Rust (macos-latest)
+    needs: changes
+    # Skipped only on a clear "no Rust here", never because `changes` failed.
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    runs-on: macos-latest
+    steps: *rust
 
   desktop:
     name: Desktop app
