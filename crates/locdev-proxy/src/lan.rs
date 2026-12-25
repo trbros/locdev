@@ -399,7 +399,9 @@ impl ServerCertVerifier for OwnServer {
 }
 
 /// Vite's client connects back to the host its config names, a bare
-/// `"shop.test"` in the script: on the network, this computer's address.
+/// `"shop.test"` in the script: on the network, this computer's address. The
+/// protocol, host and port of `server.hmr` are taken out, so the client uses
+/// the ones it was loaded from.
 async fn reload_from(response: Response<Body>, site: &str, address: &str) -> Response<Body> {
     if response.status() != StatusCode::OK {
         return response;
@@ -410,9 +412,30 @@ async fn reload_from(response: Response<Body>, site: &str, address: &str) -> Res
     };
     let text = String::from_utf8_lossy(&body.to_bytes())
         .replace(&format!("\"{site}.{TLD}\""), &format!("\"{address}\""));
+    let text = [
+        ("const socketProtocol = ", " || (importMetaUrl.protocol"),
+        ("const socketHost = `${", " || importMetaUrl.hostname"),
+        ("const hmrPort = ", ";"),
+    ]
+    .into_iter()
+    .fold(text, |text, (before, after)| {
+        without_value(text, before, after)
+    });
     parts.headers.remove(header::CONTENT_LENGTH);
     let body = Full::new(Bytes::from(text)).map_err(|never| match never {});
     Response::from_parts(parts, body.boxed())
+}
+
+/// The script with `null` for what is between `before` and `after`.
+fn without_value(mut script: String, before: &str, after: &str) -> String {
+    let start = script.find(before).map(|at| at + before.len());
+    if let Some(start) = start
+        && let Some(len) = script[start..].find(after)
+        && !script[start..start + len].contains('\n')
+    {
+        script.replace_range(start..start + len, "null");
+    }
+    script
 }
 
 /// Takes the share off the table when its listener ends.
@@ -717,6 +740,28 @@ mod tests {
             rule("localhost", Some(5173), "192.168.0.7:8801"),
             rule("[::1]", Some(5173), "192.168.0.7:8801"),
         ]
+    }
+
+    #[tokio::test]
+    async fn vites_reload_follows_the_page() {
+        let client = |protocol: &str, host: &str, port: &str| {
+            format!(
+                "const socketProtocol = {protocol} || (importMetaUrl.protocol === \"https:\" ? \"wss\" : \"ws\");\n\
+                 const hmrPort = {port};\n\
+                 const socketHost = `${{{host} || importMetaUrl.hostname}}:${{hmrPort || importMetaUrl.port}}${{\"/\"}}`;\n"
+            )
+        };
+        let inferred = client("null", "null", "null");
+        for script in [
+            client("\"wss\"", "\"localhost\"", "5173"),
+            client("\"wss\"", "\"shop.test\"", "443"),
+            inferred.clone(),
+        ] {
+            let body = Full::new(Bytes::from(script)).map_err(|never| match never {});
+            let response = reload_from(Response::new(body.boxed()), "shop", "192.168.0.7").await;
+            let body = response.into_body().collect().await.unwrap().to_bytes();
+            assert_eq!(String::from_utf8_lossy(&body), inferred);
+        }
     }
 
     #[test]

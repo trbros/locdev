@@ -115,7 +115,7 @@ pub fn requirements(path: &Path) -> Vec<Requirement> {
     out
 }
 
-/// The package manager a project's lockfile was written by, with the versions
+/// The JavaScript package manager a project's lockfile was written by, with the versions
 /// that read that format. Weaker than [`requirements`]: it says which tool the
 /// project needs, for when none is installed.
 pub fn lockfile_manager(path: &Path) -> Option<Requirement> {
@@ -152,8 +152,6 @@ pub fn lockfile_manager(path: &Path) -> Option<Requirement> {
         (RuntimeKind::Bun, ">=1.2", "bun.lock")
     } else if path.join("bun.lockb").is_file() {
         (RuntimeKind::Bun, ">=1", "bun.lockb")
-    } else if path.join("composer.json").is_file() {
-        (RuntimeKind::Composer, ">=2", "composer.json")
     } else {
         return None;
     };
