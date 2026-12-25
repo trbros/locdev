@@ -866,7 +866,7 @@
   "Path copied": "Caminho copiado",
   "Pause": "Pausar",
   "Pending": "Pendentes",
-  "Per user, no administrator rights: a small script that runs the CLI inside the app.": "Por usuário, sem direitos de administrador: um pequeno script que roda a CLI de dentro do app.",
+  "Per user, no administrator rights: new terminals run the CLI inside the app.": "Por usuário, sem direitos de administrador: novos terminais rodam a CLI de dentro do app.",
   "Permissions": "Permissões",
   "Personal access token": "Token de acesso pessoal",
   "Pick a running site": "Escolha um site em execução",

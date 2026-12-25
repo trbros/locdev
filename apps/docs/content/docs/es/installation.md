@@ -38,7 +38,7 @@ irm https://github.com/trbros/locdev/releases/latest/download/install.ps1 | iex
 
 ### La CLI incluida en la app
 
-La app trae la misma CLI. El `.deb` y el `.rpm` ya la ponen en `/usr/bin`; en los demás formatos, **Configuración → Acerca de → línea de comandos** muestra la versión de la CLI incluida y el botón **Añadir locdev a la terminal**, que crea un pequeño script por usuario (`~/.local/bin/locdev`, o `locdev.cmd` en `%LOCALAPPDATA%\LocDev\bin` en Windows, con la carpeta en el `Path`). El mismo botón lo quita; un `locdev` que no sea de LocDev nunca se reemplaza.
+La app trae la misma CLI. El `.deb` y el `.rpm` ya la ponen en `/usr/bin`; en los demás formatos, **Configuración → Acerca de → línea de comandos** muestra la versión de la CLI incluida y el botón **Añadir locdev a la terminal**, que crea un pequeño script por usuario (`~/.local/bin/locdev`). En Windows, la app añade su propia carpeta al `Path` del usuario la primera vez que se abre, y `locdev` funciona en cualquier terminal nueva. El mismo botón lo quita, y la app no lo vuelve a añadir; un `locdev` que no sea de LocDev nunca se reemplaza.
 
 ## Dependencias opcionales
 

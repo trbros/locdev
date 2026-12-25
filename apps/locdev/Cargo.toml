@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[build-dependencies]
+static_vcruntime = "3"
+
 [dependencies]
 locdev-core.workspace = true
 locdev-ipc.workspace = true

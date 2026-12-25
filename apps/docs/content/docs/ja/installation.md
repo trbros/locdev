@@ -38,7 +38,7 @@ irm https://github.com/trbros/locdev/releases/latest/download/install.ps1 | iex
 
 ### アプリに同梱の CLI
 
-アプリにも同じ CLI が入っています。`.deb` と `.rpm` はすでに `/usr/bin` に配置します。その他の形式では **設定 → このアプリについて → コマンドライン** に同梱 CLI のバージョンと **locdev をターミナルに追加** ボタンがあり、ユーザーごとの小さなスクリプト (`~/.local/bin/locdev`、Windows では `%LOCALAPPDATA%\LocDev\bin` の `locdev.cmd` とそのフォルダーの `Path` 追加) を作成します。同じボタンで削除でき、LocDev のものではない `locdev` は置き換えません。
+アプリにも同じ CLI が入っています。`.deb` と `.rpm` はすでに `/usr/bin` に配置します。その他の形式では **設定 → このアプリについて → コマンドライン** に同梱 CLI のバージョンと **locdev をターミナルに追加** ボタンがあり、ユーザーごとの小さなスクリプト (`~/.local/bin/locdev`) を作成します。Windows ではアプリを初めて開いたときに自身のフォルダーがユーザーの `Path` に追加され、新しいターミナルで `locdev` が使えます。同じボタンで削除でき (アプリが再び追加することはありません)、LocDev のものではない `locdev` は置き換えません。
 
 ## 任意の依存関係
 

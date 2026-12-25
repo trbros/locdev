@@ -352,13 +352,15 @@ fn tray_language(app: AppHandle, strings: std::collections::BTreeMap<String, Str
     tray::set_strings(&app, strings);
 }
 
-#[tauri::command]
+// `async`: these run `reg`/`systemctl`, and a plain command would do it on the
+// window's thread, freezing it meanwhile.
+#[tauri::command(async)]
 fn service_status() -> service::ServiceStatus {
     service::status()
 }
 
 /// Turns "start LocDev at login" on or off. Per user; no elevation needed.
-#[tauri::command]
+#[tauri::command(async)]
 fn service_set(enabled: bool) -> Result<service::ServiceStatus, CommandError> {
     let other = |e: std::io::Error| CommandError::Other {
         message: e.to_string(),
@@ -387,6 +389,23 @@ async fn cli_status() -> locdev_platform::cli::CliStatus {
     .unwrap_or_else(|_| locdev_platform::cli::status(None))
 }
 
+/// The file that says the user removed the `locdev` command.
+fn cli_declined() -> Option<std::path::PathBuf> {
+    Some(Paths::resolve().ok()?.data_dir.join("no-cli-link"))
+}
+
+/// Windows: `locdev` works in the terminal from the first time the app opens.
+fn link_cli() {
+    if cfg!(debug_assertions) || !cfg!(windows) {
+        return;
+    }
+    tauri::async_runtime::spawn_blocking(|| {
+        if let (Some(cli), Some(declined)) = (locdev_platform::cli::bundled(), cli_declined()) {
+            let _ = locdev_platform::cli::install_by_default(&cli, &declined);
+        }
+    });
+}
+
 /// Adds or removes the per-user link that puts the bundled `locdev` on PATH.
 #[tauri::command]
 async fn cli_link(enabled: bool) -> Result<locdev_platform::cli::CliStatus, CommandError> {
@@ -401,7 +420,15 @@ async fn cli_link(enabled: bool) -> Result<locdev_platform::cli::CliStatus, Comm
             })?;
             locdev_platform::cli::install(cli).map_err(other)?;
         } else {
-            locdev_platform::cli::uninstall().map_err(other)?;
+            locdev_platform::cli::uninstall(bundled.as_deref()).map_err(other)?;
+        }
+        // Remembered, so the app doesn't put it back when it opens.
+        if let Some(declined) = cli_declined() {
+            if enabled {
+                let _ = std::fs::remove_file(declined);
+            } else if cfg!(windows) {
+                std::fs::write(declined, "").map_err(other)?;
+            }
         }
         Ok(locdev_platform::cli::status(bundled.as_deref()))
     })
@@ -528,6 +555,7 @@ pub fn run() {
                 let _ = main.set_title("");
             }
             boot(app);
+            link_cli();
             tray::init(app)?;
             Ok(())
         })

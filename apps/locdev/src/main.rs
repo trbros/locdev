@@ -293,6 +293,9 @@ enum Command {
     /// Print the command catalog as JSON (used by the app and the docs).
     #[command(hide = true)]
     Catalog,
+    /// Take this CLI's folder off the user's Path (run by the Windows uninstaller).
+    #[command(hide = true)]
+    Unlink,
 
     /// Print the .test domain for a project name.
     Domain { name: String },
@@ -765,6 +768,12 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Process(command) => return process::run(command, &paths, out).await,
         Command::Catalog => {
             println!("{}", serde_json::to_string_pretty(&catalog::catalog())?);
+        }
+
+        Command::Unlink => {
+            let cli = locdev_platform::cli::bundled();
+            locdev_platform::cli::uninstall(cli.as_deref())
+                .context("could not change the user's Path")?;
         }
 
         Command::Dns(command) => return dns::run(command, &paths, out).await,

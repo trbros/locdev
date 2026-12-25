@@ -13,7 +13,8 @@ export function CliSection() {
   const status = useStatus();
   const cli = query.data;
   const daemon = status.data?.version;
-  // A package install (deb/rpm) already puts the bundled CLI on PATH.
+  // A package install (deb/rpm) already puts the bundled CLI on PATH; a link
+  // of LocDev's own (on Windows, the app's folder on Path) can be removed.
   const packaged = !!cli?.bundled && cli.on_path === cli.bundled;
   const found = cli?.on_path ?? null;
 
@@ -41,7 +42,7 @@ export function CliSection() {
         </Fact>
       </div>
 
-      {cli?.bundled && !packaged && (
+      {cli?.bundled && (cli.link || !packaged) && (
         <div className="mt-3 flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {cli.link ? (
@@ -67,7 +68,7 @@ export function CliSection() {
           <p className="text-xs text-muted-foreground">
             {cli.conflict
               ? t("Another locdev already exists there and isn't LocDev's; it is left as it is.")
-              : t("Per user, no administrator rights: a small script that runs the CLI inside the app.")}
+              : t("Per user, no administrator rights: new terminals run the CLI inside the app.")}
             {cli.link &&
               !cli.link_dir_on_path &&
               " " + t("Its folder isn't on your PATH yet: add it in your shell's profile.")}

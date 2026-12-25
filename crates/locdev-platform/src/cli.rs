@@ -4,8 +4,10 @@
 //! - Linux and macOS: a two-line script at `~/.local/bin/locdev` that runs
 //!   the CLI bundled with the app (a script, not a symlink, so moving the app
 //!   only needs the link made again, and the marker fits in it).
-//! - Windows: `locdev.cmd` in `%LOCALAPPDATA%\LocDev\bin`, and that folder on
-//!   the user's `Path`.
+//! - Windows: the app's own folder, where `locdev.exe` is, on the user's
+//!   `Path`. No script in between: a `.cmd` isn't found by Git Bash, breaks on
+//!   folders with accents (`cmd` reads it in the OEM code page) and asks
+//!   "Terminate batch job (Y/N)?" on Ctrl+C.
 //!
 //! A `.deb`/`.rpm` install already puts `locdev` in `/usr/bin`, and the
 //! standalone archive is unpacked wherever the user wants: then there is
@@ -53,12 +55,16 @@ pub fn bundled() -> Option<PathBuf> {
 }
 
 pub fn status(bundled: Option<&Path>) -> CliStatus {
-    let link_path = link_path();
-    let ours = link_path.as_deref().filter(|p| is_ours(p));
-    let link_dir_on_path = link_path
-        .as_deref()
-        .and_then(Path::parent)
-        .is_some_and(|dir| path_dirs().iter().any(|d| same(d, dir)));
+    let link_path = link_path(bundled);
+    let ours = link_path.as_deref().filter(|p| is_link(p));
+    let link_dir_on_path = if cfg!(windows) {
+        ours.is_some()
+    } else {
+        link_path
+            .as_deref()
+            .and_then(Path::parent)
+            .is_some_and(|dir| path_dirs().iter().any(|d| same(d, dir)))
+    };
     CliStatus {
         bundled: bundled.map(Path::to_path_buf),
         version: bundled.and_then(version_of),
@@ -66,13 +72,15 @@ pub fn status(bundled: Option<&Path>) -> CliStatus {
         link: ours.map(Path::to_path_buf),
         link_path: link_path.clone(),
         link_dir_on_path,
-        conflict: link_path.is_some_and(|p| p.exists() && !is_ours(&p)),
+        conflict: !cfg!(windows) && link_path.is_some_and(|p| p.exists() && !is_ours(&p)),
     }
 }
 
 /// Creates (or points again) LocDev's link to `cli`.
+#[cfg(not(windows))]
 pub fn install(cli: &Path) -> io::Result<()> {
-    let path = link_path().ok_or_else(|| io::Error::other("no home folder to put the link in"))?;
+    let path =
+        link_path(None).ok_or_else(|| io::Error::other("no home folder to put the link in"))?;
     if path.exists() && !is_ours(&path) {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
@@ -91,62 +99,103 @@ pub fn install(cli: &Path) -> io::Result<()> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
     }
-    #[cfg(windows)]
-    if let Some(dir) = path.parent() {
-        windows_path(dir, true, false)?;
-    }
     Ok(())
 }
 
-/// Removes LocDev's link (and, on Windows, its folder from `Path`).
-pub fn uninstall() -> io::Result<()> {
-    let Some(path) = link_path() else {
+/// Puts the folder of `cli` on the user's `Path`.
+#[cfg(windows)]
+pub fn install(cli: &Path) -> io::Result<()> {
+    let dir = cli
+        .parent()
+        .ok_or_else(|| io::Error::other("the CLI has no folder"))?;
+    crate::winpath::change(dir, true, false)?;
+    remove_cmd()
+}
+
+/// Removes LocDev's link.
+#[cfg(not(windows))]
+pub fn uninstall(_cli: Option<&Path>) -> io::Result<()> {
+    match link_path(None) {
+        Some(path) if is_ours(&path) => std::fs::remove_file(&path),
+        _ => Ok(()),
+    }
+}
+
+/// Takes the folder of `cli` off the user's `Path`.
+#[cfg(windows)]
+pub fn uninstall(cli: Option<&Path>) -> io::Result<()> {
+    if let Some(dir) = cli.and_then(Path::parent) {
+        crate::winpath::change(dir, false, false)?;
+    }
+    remove_cmd()
+}
+
+/// The link the Windows app makes by itself when it opens, as installers of
+/// command-line tools do there. Not when the user took it away before (the
+/// `declined` file), nor when a terminal already finds another `locdev`.
+pub fn install_by_default(cli: &Path, declined: &Path) -> io::Result<()> {
+    if !cfg!(windows) || declined.exists() || link_path(Some(cli)).is_some_and(|p| is_link(&p)) {
+        return Ok(());
+    }
+    // Up to 0.19.2 the link was a `locdev.cmd`: that one is replaced.
+    match which() {
+        Some(found) if !is_ours(&found) => Ok(()),
+        _ => install(cli),
+    }
+}
+
+/// `locdev.cmd` and its folder, from LocDev 0.19.2 and earlier.
+#[cfg(windows)]
+fn remove_cmd() -> io::Result<()> {
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
         return Ok(());
     };
-    if is_ours(&path) {
-        std::fs::remove_file(&path)?;
-    }
-    #[cfg(windows)]
-    if let Some(dir) = path.parent() {
-        windows_path(dir, false, false)?;
+    let dir = PathBuf::from(local).join("LocDev").join("bin");
+    let cmd = dir.join("locdev.cmd");
+    if is_ours(&cmd) {
+        std::fs::remove_file(&cmd)?;
+        // Only when nothing else is in it.
+        let _ = std::fs::remove_dir(&dir);
+        crate::winpath::change(&dir, false, false)?;
     }
     Ok(())
 }
 
-fn link_path() -> Option<PathBuf> {
+/// The script, or on Windows the folder that goes on the `Path`.
+fn link_path(cli: Option<&Path>) -> Option<PathBuf> {
     if cfg!(windows) {
-        std::env::var_os("LOCALAPPDATA").map(|d| {
-            PathBuf::from(d)
-                .join("LocDev")
-                .join("bin")
-                .join("locdev.cmd")
-        })
+        cli?.parent().map(Path::to_path_buf)
     } else {
         std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/bin/locdev"))
     }
+}
+
+/// Whether the link is in place.
+fn is_link(path: &Path) -> bool {
+    #[cfg(windows)]
+    return crate::winpath::contains(path);
+    #[cfg(not(windows))]
+    is_ours(path)
 }
 
 fn is_ours(path: &Path) -> bool {
     std::fs::read_to_string(path).is_ok_and(|s| s.contains(MARKER))
 }
 
+#[cfg(not(windows))]
 fn script(cli: &Path) -> String {
-    let cli = cli.display().to_string();
-    if cfg!(windows) {
-        format!(
-            "@echo off\r\nrem {MARKER}. Remove it from LocDev: Settings > About.\r\n\"{cli}\" %*\r\n"
-        )
-    } else {
-        // Single quotes keep the path literal; a quote inside is closed,
-        // escaped and reopened.
-        let quoted = cli.replace('\'', r"'\''");
-        format!(
-            "#!/bin/sh\n# {MARKER}. Remove it from LocDev: Settings > About.\nexec '{quoted}' \"$@\"\n"
-        )
-    }
+    // Single quotes keep the path literal; a quote inside is closed,
+    // escaped and reopened.
+    let quoted = cli.display().to_string().replace('\'', r"'\''");
+    format!(
+        "#!/bin/sh\n# {MARKER}. Remove it from LocDev: Settings > About.\nexec '{quoted}' \"$@\"\n"
+    )
 }
 
 fn path_dirs() -> Vec<PathBuf> {
+    #[cfg(windows)]
+    return crate::winpath::new_terminal_dirs();
+    #[cfg(not(windows))]
     std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default()
@@ -179,47 +228,6 @@ fn version_of(cli: &Path) -> Option<String> {
         .ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
     text.split_whitespace().nth(1).map(str::to_string)
-}
-
-/// Adds or removes `dir` in the user's `Path` (HKCU), at the end or, with
-/// `first`, at the front. PowerShell's `SetEnvironmentVariable` also tells
-/// running programs it changed.
-#[cfg(windows)]
-pub(crate) fn windows_path(dir: &Path, add: bool, first: bool) -> io::Result<()> {
-    let dir = dir.display().to_string().replace('\'', "''");
-    let script = if add && first {
-        format!(
-            "$p=[Environment]::GetEnvironmentVariable('Path','User'); \
-             $d='{dir}'; \
-             $rest=((\"$p\" -split ';') | Where-Object {{ $_ -and $_ -ne $d }}); \
-             $n=(@($d) + @($rest)) -join ';'; \
-             if ($n -ne $p) {{ [Environment]::SetEnvironmentVariable('Path', $n, 'User') }}"
-        )
-    } else if add {
-        format!(
-            "$p=[Environment]::GetEnvironmentVariable('Path','User'); \
-             $d='{dir}'; \
-             if (-not (($p -split ';') -contains $d)) {{ \
-               [Environment]::SetEnvironmentVariable('Path', ((\"$p\".TrimEnd(';')), $d -join ';').TrimStart(';'), 'User') }}"
-        )
-    } else {
-        format!(
-            "$p=[Environment]::GetEnvironmentVariable('Path','User'); \
-             $d='{dir}'; \
-             $n=((\"$p\" -split ';') | Where-Object {{ $_ -and $_ -ne $d }}) -join ';'; \
-             if ($n -ne $p) {{ [Environment]::SetEnvironmentVariable('Path', $n, 'User') }}"
-        )
-    };
-    let status = locdev_core::process::command("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .status()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other("could not change the user's Path"))
-    }
 }
 
 #[cfg(all(test, unix))]
