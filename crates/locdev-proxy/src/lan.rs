@@ -303,7 +303,7 @@ struct Bridge {
 
 impl Bridge {
     fn new(routes: Arc<Routes>, site: String) -> Arc<Self> {
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
         let config = rustls::ClientConfig::builder_with_provider(provider.clone())
             .with_safe_default_protocol_versions()
             .expect("the default provider has the default versions")

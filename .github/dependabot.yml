@@ -16,10 +16,10 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
     ignore:
-      # Tauri 2 builds on the GTK3 bindings (gtk 0.18), which need glib 0.18;
-      # a newer glib only adds a second copy. Lift this when Tauri moves on.
+      # Keep the glib of Tauri's GTK bindings (gtk 0.19); a newer one only adds
+      # a second copy.
       - dependency-name: glib
-        versions: [">=0.19"]
+        versions: [">=0.23"]
     groups:
       # oxc crates share types (SourceType, …): bumping one alone breaks the build.
       oxc:
