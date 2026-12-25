@@ -164,6 +164,15 @@ impl Terminals {
         Ok(())
     }
 
+    /// Ends what still runs, when the daemon stops.
+    pub fn kill_all(&self) {
+        for session in self.sessions.lock().unwrap().values() {
+            if session.info().running {
+                session.kill();
+            }
+        }
+    }
+
     pub fn close(&self, id: u64) -> Result<(), AppError> {
         let session = self.get(id)?;
         if session.info().running {

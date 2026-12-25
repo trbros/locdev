@@ -41,6 +41,8 @@ App 0.21.0 con daemon y CLI 0.20.0.
 
 ### Corregido
 
+- Detener LocDev con una creación de proyecto abierta en una terminal dejaba el
+  daemon y ese programa en ejecución en segundo plano.
 - La app se quedaba en la pantalla de inicio hasta su límite de 8 segundos en
   sistemas que no dibujan una ventana oculta: la ventana principal esperaba su
   propio primer fotograma.

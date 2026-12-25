@@ -2584,6 +2584,63 @@ async fn email_studio_keeps_code_and_saves_safely() {
     assert_eq!(messages[0].subject, format!("[Email Studio] {rel}"));
 }
 
+/// A creation stopped at a question doesn't keep the daemon alive.
+#[cfg(unix)]
+#[tokio::test]
+async fn stops_with_a_terminal_waiting() {
+    use locdev_core::scaffold::NewProject;
+    use std::os::unix::fs::PermissionsExt;
+
+    let bin = tempfile::tempdir().unwrap();
+    let npm = bin.path().join("npm");
+    let pid = bin.path().join("pid");
+    // It ignores the terminal closing, as some tools do.
+    std::fs::write(
+        &npm,
+        format!(
+            "#!/bin/sh\n[ \"$1\" = create ] || exit 0\ntrap '' HUP\necho $$ > '{}'\nwhile :; do sleep 1; done\n",
+            pid.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&npm, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.path().display());
+    let mut daemon = Daemon::start_full(tempfile::tempdir().unwrap(), "port = 0", Some(path)).await;
+    let code = tempfile::tempdir().unwrap();
+    daemon
+        .call(Request::CreateProject {
+            project: NewProject {
+                starter: "vite".into(),
+                method: "npm".into(),
+                name: "shop".into(),
+                parent: code.path().to_path_buf(),
+                ..Default::default()
+            },
+        })
+        .await
+        .unwrap();
+    for _ in 0..100 {
+        if std::fs::read_to_string(&pid).is_ok_and(|p| p.ends_with('\n')) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let child = std::fs::read_to_string(&pid).unwrap().trim().to_string();
+    daemon.call(Request::Shutdown).await.unwrap();
+    let mut exited = false;
+    for _ in 0..200 {
+        if daemon.child.try_wait().unwrap().is_some() {
+            exited = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let _ = std::process::Command::new("kill")
+        .args(["-9", &child])
+        .status();
+    assert!(exited, "the daemon didn't exit");
+}
+
 /// A project created end to end: plan, missing tools, the steps in a real
 /// terminal (with a question answered through it), and the site registered.
 /// `npm` is a fake on PATH, so nothing is downloaded.
