@@ -49,6 +49,9 @@ App 0.21.0 with daemon and CLI 0.20.0.
 
 ### Fixed
 
+- On Windows, LocDev could stop answering for several seconds, right after it
+  started and every two minutes: it held up everything else while it asked
+  PowerShell about the `.test` addresses.
 - Stopping LocDev with a project creation open in a terminal left the daemon
   and that program running in the background.
 - The app stayed on the splash until its 8-second limit on systems that don't

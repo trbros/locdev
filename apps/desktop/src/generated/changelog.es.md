@@ -41,6 +41,9 @@ App 0.21.0 con daemon y CLI 0.20.0.
 
 ### Corregido
 
+- En Windows, LocDev podía dejar de responder durante varios segundos, justo
+  después de iniciarse y cada dos minutos: retenía todo lo demás mientras
+  consultaba a PowerShell por las direcciones `.test`.
 - Detener LocDev con una creación de proyecto abierta en una terminal dejaba el
   daemon y ese programa en ejecución en segundo plano.
 - La app se quedaba en la pantalla de inicio hasta su límite de 8 segundos en
