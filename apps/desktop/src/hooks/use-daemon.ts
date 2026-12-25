@@ -26,6 +26,7 @@ import {
   type SystemAction,
   type SystemTarget,
   type WorkflowModel,
+  type Notification,
 } from "@/lib/protocol";
 import { t } from "@/lib/i18n";
 
@@ -616,6 +617,23 @@ export function useMarkNotifications() {
   return useMutation({
     mutationFn: async (req: { ids?: number[]; read?: boolean; dismissed?: boolean }) =>
       request({ type: "mark_notifications", ...req }, "ok"),
+    // At once, not when the daemon answers.
+    onMutate: ({ ids, read, dismissed }) => {
+      const set = ids?.length ? new Set(ids) : null;
+      for (const all of [false, true]) {
+        client.setQueryData<{ notifications: Notification[]; unread: number }>(["notifications", all], (data) => {
+          if (!data) return data;
+          const notifications = data.notifications
+            .map((n) =>
+              set && !set.has(n.id)
+                ? n
+                : { ...n, read: dismissed || (read ?? n.read), dismissed: dismissed ?? n.dismissed },
+            )
+            .filter((n) => all || !n.dismissed);
+          return { notifications, unread: notifications.filter((n) => !n.read && !n.dismissed).length };
+        });
+      }
+    },
     onSettled: () => client.invalidateQueries({ queryKey: ["notifications"] }),
   });
 }

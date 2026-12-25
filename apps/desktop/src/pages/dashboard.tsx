@@ -33,7 +33,7 @@ import { uptime } from "@/lib/format";
 import { viewById } from "@/lib/nav";
 import { ShortcutText } from "@/lib/shortcuts";
 import { JOB_LABEL, JOB_STATUS_LABEL, jobFinished, type ProjectView, RUNTIME_LABEL } from "@/lib/protocol";
-import { useOpenNotification } from "@/pages/notifications";
+import { useOpenNotification } from "@/hooks/use-open-notification";
 import { openInBrowser } from "@/lib/system";
 import { useUi } from "@/lib/ui-state";
 import { cn } from "@/lib/utils";

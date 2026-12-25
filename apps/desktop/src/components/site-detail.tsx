@@ -1,23 +1,13 @@
 import { AlertTriangle, FolderOpen, ShieldCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
-import { useState } from "react";
-
-import { DepsTab } from "@/components/deps";
 import { AddressBar } from "@/components/site-browser";
 import { DevServerControls, DevServerPrompt } from "@/components/dev-server";
-import { SiteConfigTab } from "@/components/config-files";
-import { SiteDeployTab } from "@/components/deploy";
-import { SiteEmailTab } from "@/components/email-studio";
-import { SiteEnvTab } from "@/components/env";
-import { MailSection } from "@/components/mail-setup";
 import { SubdomainsSection } from "@/components/subdomains";
-import { GitTab } from "@/components/git";
-import { PhpExtensionsSection, SiteMetricsTab, SiteTinkerTab } from "@/components/insights";
-import { GithubTab } from "@/components/github";
 import { Section, SubTabs } from "@/components/page";
 import { ProcessesPanel } from "@/components/processes-panel";
 import { SiteSettingsForm } from "@/components/site-dialog";
+import { SiteRuntimes } from "@/components/site-runtimes";
 import { StackSection } from "@/components/stack";
 import { Led, levelTone } from "@/components/status";
 import { Terminal } from "@/components/terminal";
@@ -29,11 +19,21 @@ import { useAppInfo, useGitStatus, useSetSecure, useSiteHttps, useStatus } from 
 import { useAuxProcesses } from "@/hooks/use-procs";
 import { tildify } from "@/lib/format";
 import { SITE_TABS, type SiteTab } from "@/lib/nav";
-import { DEV_TOOL_LABEL, type ProcessRole, type ProjectView, RUNTIME_LABEL } from "@/lib/protocol";
+import { DEV_TOOL_LABEL, type ProcessRole, type ProjectView } from "@/lib/protocol";
 import { revealFolder } from "@/lib/system";
 import { useUi } from "@/lib/ui-state";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { SiteConfigTab } from "@/components/config-files";
+import { SiteDeployTab } from "@/components/deploy";
+import { DepsTab } from "@/components/deps";
+import { SiteEmailTab } from "@/components/email-studio";
+import { SiteEnvTab } from "@/components/env";
+import { GitTab } from "@/components/git";
+import { GithubTab } from "@/components/github";
+import { PhpExtensionsSection, SiteMetricsTab, SiteTinkerTab } from "@/components/insights";
+import { MailSection } from "@/components/mail-setup";
+import { SiteReadme } from "@/components/readme";
 import { tx } from "@/lib/i18n-jsx";
 
 export function SiteDetail({ site, sites }: { site: ProjectView; sites: ProjectView[] }) {
@@ -265,54 +265,9 @@ function Overview({ site }: { site: ProjectView }) {
 
       <StackSection site={site} />
 
-      <Section title={t("runtimes")}>
-        {site.runtimes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("No pins, version files or defaults: the site uses what's first on your PATH.")}
-          </p>
-        ) : (
-          <ul>
-            {site.runtimes.map((r) => (
-              <li
-                key={r.kind}
-                className="flex items-baseline gap-3 border-b border-dashed py-2 text-sm last:border-b-0"
-              >
-                <span className="w-24 shrink-0 text-muted-foreground">{RUNTIME_LABEL[r.kind]}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
-                  {r.version ? (
-                    <>
-                      {r.version.version}
-                      {r.version.source === "system" && (
-                        <span className="text-muted-foreground"> · {r.version.origin}</span>
-                      )}
-                      {r.version.support?.state === "eol" && (
-                        <span className="text-destructive"> {t("· end-of-life")}</span>
-                      )}
-                      {r.unmet && (
-                        <span className="text-amber">
-                          {" "}
-                          · {r.unmet.file} {t("wants")} {r.unmet.constraint}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-destructive">
-                      {t("{requested} not installed", { requested: r.requested })}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                  {r.from === "default"
-                    ? t("default {value}", { value: r.requested })
-                    : r.from === "projects.toml"
-                      ? t("pin {value}", { value: r.requested })
-                      : r.from}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <SiteRuntimes site={site} />
+
+      <SiteReadme site={site} />
     </>
   );
 }

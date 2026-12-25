@@ -14,6 +14,7 @@ import {
   Plus,
   RotateCw,
   Share2,
+  Smartphone,
   Square,
   X,
 } from "lucide-react";
@@ -223,7 +224,7 @@ function matchSites(sites: ProjectView[], typed: string): ProjectView[] {
 /** The site's address, its security and state, and its controls. */
 export function AddressBar({ site, sites }: { site: ProjectView; sites: ProjectView[] }) {
   const action = useProjectAction();
-  const { setSharing } = useUi();
+  const { setSharing, setPhone } = useUi();
   const state = site.process.state;
   const running = state === "running";
   const busy = action.isPending || state === "stopping";
@@ -277,6 +278,16 @@ export function AddressBar({ site, sites }: { site: ProjectView; sites: ProjectV
           title={running ? t("Open in browser") : t("Start the site to open it")}
         >
           <ExternalLink />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          disabled={!site.port}
+          onClick={() => setPhone(site.name)}
+          aria-label={t("Open on your phone…")}
+          title={t("Open on your phone…")}
+        >
+          <Smartphone />
         </Button>
         <Button
           variant="ghost"

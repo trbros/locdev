@@ -95,10 +95,10 @@ async fn daemon_start() -> Result<bool, CommandError> {
 
 /// The splash stays at least this long, so it never just flickers, and at
 /// most `SPLASH_MAX`, in case the UI never reports in.
-const SPLASH_MIN: Duration = Duration::from_millis(900);
+const SPLASH_MIN: Duration = Duration::from_millis(250);
 const SPLASH_MAX: Duration = Duration::from_secs(8);
 /// Length of the splash's exit animation (see splash.css).
-const SPLASH_EXIT: Duration = Duration::from_millis(480);
+const SPLASH_EXIT: Duration = Duration::from_millis(140);
 
 /// The daemon start begun at launch. It runs while the splash is up and the
 /// main window loads hidden, so neither waits for the other.

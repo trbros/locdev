@@ -35,8 +35,8 @@ import {
 import { tildify } from "@/lib/format";
 import { RUNTIME_TABS, subById, viewById } from "@/lib/nav";
 import {
+  bundled,
   type InstallJob,
-  pinnable,
   type Release,
   releaseLine,
   RUNTIME_LABEL,
@@ -132,7 +132,7 @@ function RuntimeOverview() {
   const { navigate, openSite } = useUi();
   const all = runtimes.data ?? [];
   const sites = projects.data ?? [];
-  const columns: RuntimeKind[] = ["node", "php", "pnpm", "yarn", "composer"].filter((kind) =>
+  const columns: RuntimeKind[] = ["node", "php", "npm", "pnpm", "yarn", "bun", "composer"].filter((kind) =>
     sites.some((p) => p.runtimes.some((r) => r.kind === kind)),
   ) as RuntimeKind[];
 
@@ -140,38 +140,38 @@ function RuntimeOverview() {
     <>
       <Section title={t("defaults")}>
         <div className="grid grid-cols-2 gap-x-8">
-          {all
-            .filter((r) => pinnable(r.kind))
-            .map((r) => {
-              const resolved = r.default ? r.versions.find((v) => versionMatches(r.default!, v.version)) : undefined;
-              return (
-                <button
-                  type="button"
-                  key={r.kind}
-                  onClick={() => navigate("runtimes", r.category === "runtime" ? r.kind : "package-managers")}
-                  className="flex items-baseline gap-3 border-b border-dashed py-2 text-left text-sm hover:text-foreground"
-                >
-                  <span className="w-20 shrink-0 text-muted-foreground">{RUNTIME_LABEL[r.kind]}</span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
-                    {r.default ? (
-                      <>
-                        {r.default}
-                        {resolved ? (
-                          <span className="text-muted-foreground"> → {resolved.version}</span>
-                        ) : (
-                          <span className="text-amber"> {t("not installed")}</span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">{t("system PATH")}</span>
-                    )}
-                  </span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {t("{length} found", { length: r.versions.length })}
-                  </span>
-                </button>
-              );
-            })}
+          {all.map((r) => {
+            const resolved = r.default ? r.versions.find((v) => versionMatches(r.default!, v.version)) : undefined;
+            return (
+              <button
+                type="button"
+                key={r.kind}
+                onClick={() => navigate("runtimes", r.category === "runtime" ? r.kind : "package-managers")}
+                className="flex items-baseline gap-3 border-b border-dashed py-2 text-left text-sm hover:text-foreground"
+              >
+                <span className="w-20 shrink-0 text-muted-foreground">{RUNTIME_LABEL[r.kind]}</span>
+                <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
+                  {r.default ? (
+                    <>
+                      {r.default}
+                      {resolved ? (
+                        <span className="text-muted-foreground"> → {resolved.version}</span>
+                      ) : (
+                        <span className="text-amber"> {t("not installed")}</span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {bundled(r.kind) ? t("follows Node.js") : t("system PATH")}
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {t("{length} found", { length: r.versions.length })}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </Section>
 
@@ -335,7 +335,7 @@ function RuntimeSection({ info, onInstall }: { info: RuntimeInfo; onInstall: () 
             </>
           ) : (
             <span className="text-muted-foreground">
-              {pinnable(info.kind) ? t("no default · system PATH") : t("follows Node.js")}
+              {bundled(info.kind) ? t("follows Node.js") : t("no default · system PATH")}
             </span>
           )}
         </span>
@@ -387,15 +387,13 @@ function RuntimeSection({ info, onInstall }: { info: RuntimeInfo; onInstall: () 
           </Button>
         ) : (
           <p className="text-[13px] text-muted-foreground">
-            {info.kind === "npm"
-              ? t("npm comes with each Node.js version and follows the site's Node.js.")
-              : info.kind === "php"
-                ? t(
-                    "PHP versions installed on this machine (packages, Homebrew, other tools) are detected. There's no official PHP build with a published SHA-256 for this platform, so LocDev doesn't download one.",
-                  )
-                : t("{kind} versions installed on this machine are detected; LocDev doesn't download it.", {
-                    kind: RUNTIME_LABEL[info.kind],
-                  })}
+            {info.kind === "php"
+              ? t(
+                  "PHP versions installed on this machine (packages, Homebrew, other tools) are detected. There's no official PHP build with a published SHA-256 for this platform, so LocDev doesn't download one.",
+                )
+              : t("{kind} versions installed on this machine are detected; LocDev doesn't download it.", {
+                  kind: RUNTIME_LABEL[info.kind],
+                })}
           </p>
         )}
       </div>
@@ -464,22 +462,20 @@ function useVersionActions(info: RuntimeInfo, v: RuntimeVersion, onRemove: () =>
   const kind = info.kind;
   const line = releaseLine(kind, v.version);
 
-  const defaults: VersionAction[] = !pinnable(kind)
-    ? []
-    : [
-        {
-          id: "default-line",
-          label: t("Use {line} as default (newest {line}.x)", { line }),
-          icon: Star,
-          run: () => setDefault.mutate({ kind, version: line }),
-        },
-        {
-          id: "default-exact",
-          label: t("Use exactly {version} as default", { version: v.version }),
-          icon: Star,
-          run: () => setDefault.mutate({ kind, version: v.version }),
-        },
-      ];
+  const defaults: VersionAction[] = [
+    {
+      id: "default-line",
+      label: t("Use {line} as default (newest {line}.x)", { line }),
+      icon: Star,
+      run: () => setDefault.mutate({ kind, version: line }),
+    },
+    {
+      id: "default-exact",
+      label: t("Use exactly {version} as default", { version: v.version }),
+      icon: Star,
+      run: () => setDefault.mutate({ kind, version: v.version }),
+    },
+  ];
   if (info.default) {
     defaults.push({
       id: "default-clear",

@@ -1,5 +1,8 @@
 /* The launch splash (splash.html). Plain CSS, no Tailwind: it loads before
-   anything else and should cost next to nothing. Colors mirror index.css. */
+   anything else and should cost next to nothing. While it shows, the main
+   window is loading and the daemon starting, so everything that moves is a
+   transform or an opacity: the compositor runs those even when the rest of
+   the computer is busy. No filters, masks in motion or animated shadows. Colors mirror index.css. */
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource-variable/jetbrains-mono";
 
@@ -13,7 +16,6 @@
   --phosphor: oklch(0.58 0.15 150);
   --amber: oklch(0.66 0.15 70);
   --destructive: oklch(0.56 0.2 28);
-  --grain: 0.05;
 }
 
 .dark {
@@ -26,7 +28,6 @@
   --phosphor: oklch(0.8 0.17 148);
   --amber: oklch(0.82 0.14 78);
   --destructive: oklch(0.67 0.19 28);
-  --grain: 0.07;
 }
 
 * {
@@ -55,24 +56,20 @@ body {
   cursor: default;
 }
 
-/* Breadboard dots fading out from the center, then film grain on top. */
-body::before,
-body::after {
+/* Breadboard dots fading out from the center: the edges are painted over,
+   not masked. */
+body::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-}
-body::before {
-  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 14%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-  mask-image: radial-gradient(closest-side, black, transparent);
-  opacity: 0.6;
-}
-body::after {
-  opacity: var(--grain);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image:
+    radial-gradient(closest-side, transparent, var(--background)),
+    radial-gradient(color-mix(in oklch, var(--foreground) 9%, transparent) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    18px 18px;
 }
 
 main {
@@ -81,40 +78,29 @@ main {
   align-items: center;
   margin-top: -18px;
   transition:
-    opacity 260ms ease-in,
-    transform 260ms ease-in;
+    opacity 130ms ease-in,
+    transform 130ms ease-in;
 }
 
-/* ── The logo settles in; a sheen cut to its shape runs while the steps do. ── */
+/* ── The logo settles in over a still glow. ── */
 .mark {
   position: relative;
   width: 72px;
   height: 72px;
-  filter: drop-shadow(0 10px 26px color-mix(in oklch, #e0103e 40%, transparent));
-  animation: settle 520ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  animation: settle 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  background: radial-gradient(closest-side, color-mix(in oklch, #e0103e 22%, transparent), transparent);
 }
 .mark img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-.mark .sheen {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%) no-repeat;
-  background-size: 250% 100%;
-  background-position: 150% 0;
-  mask: url("/logo.png") center / contain no-repeat;
-  animation: sheen 2.4s 700ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-/* …and the logo presses down once everything is in: the site is served. */
-[data-state="ready"] .mark {
-  animation: press 380ms cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-[data-state="ready"] .mark .sheen {
-  animation: none;
-  opacity: 0;
 }
 
 h1 {
@@ -123,7 +109,6 @@ h1 {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.1;
-  animation: fade 500ms 300ms ease-out both;
 }
 
 /* ── Boot trace: nodes joined by a line that lights up behind each step. ── */
@@ -133,7 +118,6 @@ h1 {
   margin-top: 18px;
   padding: 0;
   list-style: none;
-  animation: fade 500ms 450ms ease-out both;
 }
 .trace li {
   position: relative;
@@ -146,42 +130,48 @@ h1 {
   font-size: 10px;
   color: var(--muted-foreground);
 }
-/* The connector to the previous node. */
-.trace li + li::before {
+/* The connector to the previous node, and the light that runs over it. */
+.trace li + li::before,
+.trace li + li::after {
   content: "";
   position: absolute;
   top: 4px;
   right: calc(50% + 7px);
   width: calc(100% - 14px);
   height: 1px;
-  background: linear-gradient(to right, var(--ember) 50%, color-mix(in oklch, var(--foreground) 14%, transparent) 50%);
-  background-size: 200% 100%;
-  background-position: 100% 0;
-  transition: background-position 380ms ease-out;
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
 }
-.trace li[data-state]::before {
-  background-position: 0 0;
+.trace li + li::after {
+  background: var(--ember);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease-out;
+}
+.trace li[data-state]::after {
+  transform: none;
 }
 .trace i {
+  position: relative;
   width: 9px;
   height: 9px;
   border-radius: 9999px;
   box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--muted-foreground) 70%, transparent);
-  transition:
-    background 200ms,
-    box-shadow 200ms;
 }
 /* The step being waited on breathes. */
-.trace li:not([data-state]) i {
-  animation: wait 1.4s ease-in-out infinite;
+.trace li:not([data-state]) i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--ember);
+  opacity: 0;
+  animation: wait 1.2s ease-in-out infinite;
 }
 .trace li[data-state] i {
   color: var(--phosphor);
   background: currentColor;
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, currentColor 30%, transparent),
-    0 0 9px 1px color-mix(in oklch, currentColor 55%, transparent);
-  animation: lit 360ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  box-shadow: 0 0 0 1px color-mix(in oklch, currentColor 30%, transparent);
+  animation: lit 200ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .trace li[data-state="warn"] i {
   color: var(--amber);
@@ -201,7 +191,6 @@ h1 {
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
   font-size: 11.5px;
   color: var(--muted-foreground);
-  animation: fade 500ms 600ms ease-out both;
 }
 [data-state="failed"] #status {
   color: var(--destructive);
@@ -211,7 +200,6 @@ h1 {
 [data-state="ready"] main {
   opacity: 0;
   transform: scale(0.98);
-  transition-delay: 220ms;
 }
 
 footer {
@@ -221,7 +209,6 @@ footer {
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  animation: fade 700ms ease-out both;
 }
 footer span {
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
@@ -242,31 +229,12 @@ footer span {
 @keyframes settle {
   from {
     opacity: 0;
-    transform: translateY(-12px) scale(0.92);
-  }
-}
-@keyframes sheen {
-  0% {
-    background-position: 150% 0;
-  }
-  55%,
-  100% {
-    background-position: -50% 0;
-  }
-}
-@keyframes press {
-  40% {
-    transform: translateY(2.5px);
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
   }
 }
 @keyframes wait {
   50% {
-    box-shadow: inset 0 0 0 1.5px var(--ember);
+    opacity: 1;
   }
 }
 @keyframes lit {
@@ -283,16 +251,10 @@ footer span {
     animation: none !important;
     transition: none !important;
   }
-  :root:not([data-motion="full"]) .mark .sheen {
-    opacity: 0;
-  }
 }
 :root[data-motion="reduce"] *,
 :root[data-motion="reduce"] *::before,
 :root[data-motion="reduce"] *::after {
   animation: none !important;
   transition: none !important;
-}
-:root[data-motion="reduce"] .mark .sheen {
-  opacity: 0;
 }

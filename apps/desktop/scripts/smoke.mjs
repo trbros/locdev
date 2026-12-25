@@ -54,6 +54,32 @@ for (const tab of ["Server", "Settings", "Overview"]) {
     await page.getByRole("tab", { name: tab, selected: true }).waitFor({ timeout: 2000 });
   });
 }
+await step("overview: the README, styled", async () => {
+  await page.locator("aside li button", { hasText: "acme-shop" }).click();
+  await page.getByRole("heading", { name: "Getting started" }).waitFor({ timeout: 3000 });
+  await page.getByRole("cell", { name: "app/Catalog" }).waitFor({ timeout: 2000 });
+  await page.getByRole("button", { name: "Show all" }).click();
+  await page.getByRole("heading", { name: "Contributing" }).waitFor({ timeout: 2000 });
+});
+await step("overview: installs the version a site asks for", async () => {
+  await page.locator("aside li button", { hasText: "landing" }).click();
+  await page.getByText("9.12.0 not installed").waitFor({ timeout: 3000 });
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "9.12.0 not installed" })
+    .getByRole("button", { name: "Install" })
+    .click();
+  await page.getByText("9.12.0 not installed").waitFor({ state: "detached", timeout: 15000 });
+});
+await step("open on your phone: address, QR code, device, stop", async () => {
+  await page.getByRole("button", { name: "Open on your phone…" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("img", { name: /^QR code for http:/ }).waitFor({ timeout: 3000 });
+  await dialog.getByText("Opened on 192.168.0.23").waitFor({ timeout: 8000 });
+  await dialog.getByRole("button", { name: "Stop sharing" }).click();
+  await dialog.waitFor({ state: "detached", timeout: 3000 });
+  await page.locator("aside li button", { hasText: "acme-shop" }).click();
+});
 await step("site tabs: Ctrl+click opens a tab, the address bar switches, new tab, close", async () => {
   await press("Control+2");
   const strip = page.getByRole("tablist", { name: "Open sites" });
@@ -169,6 +195,19 @@ await step("site git: stage, commit, discard needs the phrase", async () => {
 await step("Ctrl+6 opens Notifications; mark all read", async () => {
   await press("Control+6");
   await heading("Notifications");
+  await page.getByRole("button", { name: /^lyrius/ }).click();
+  const site = page.getByRole("region", { name: "lyrius" });
+  await site.getByRole("heading", { name: /^Workflow failures/ }).waitFor({ timeout: 2000 });
+  await site.getByRole("heading", { name: /^Dependency updates/ }).waitFor({ timeout: 2000 });
+  await page
+    .getByRole("group", { name: "Type" })
+    .getByRole("button", { name: /^Workflow failures/ })
+    .click();
+  await site.getByRole("heading", { name: /^Dependency updates/ }).waitFor({ state: "detached", timeout: 2000 });
+  await page.getByRole("button", { name: "Mark all of lyrius read" }).click();
+  // Only what the filter showed was marked, and with none of it left the filter goes.
+  await site.getByRole("heading", { name: /^Dependency updates/ }).waitFor({ timeout: 2000 });
+  await site.getByRole("heading", { name: /^Workflow failures/ }).waitFor({ state: "detached", timeout: 2000 });
   await page.getByRole("button", { name: "Mark all read" }).click();
   await page.getByText("You're all caught up.").waitFor({ timeout: 3000 });
   await page.getByRole("tab", { name: "History" }).click();

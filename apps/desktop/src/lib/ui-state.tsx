@@ -58,6 +58,9 @@ interface UiState {
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
   /** The site in the "Share on the internet" dialog ("" = pick one). */
+  /** The site shown for phones (`components/lan.tsx`). */
+  phone: string | null;
+  setPhone: (site: string | null) => void;
   sharing: string | null;
   setSharing: (site: string | null) => void;
 }
@@ -135,6 +138,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [phone, setPhone] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
 
   const route = history.stack[history.at];
@@ -272,6 +276,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setPaletteOpen,
       sharing,
       setSharing,
+      phone,
+      setPhone,
     }),
     [
       route,
@@ -295,6 +301,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       removing,
       paletteOpen,
       sharing,
+      phone,
     ],
   );
 
