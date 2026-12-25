@@ -39,6 +39,9 @@ App 0.21.0 com daemon e CLI 0.20.0.
 
 ### Corrigido
 
+- No Windows, o LocDev podia ficar vários segundos sem responder, logo depois
+  de iniciar e a cada dois minutos: ele segurava todo o resto enquanto
+  consultava o PowerShell sobre os endereços `.test`.
 - Parar o LocDev com uma criação de projeto aberta num terminal deixava o
   daemon e aquele programa rodando em segundo plano.
 - O app ficava na splash até o limite de 8 segundos em sistemas que não

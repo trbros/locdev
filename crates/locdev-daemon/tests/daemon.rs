@@ -85,6 +85,38 @@ impl Daemon {
     async fn call(&self, req: Request) -> Result<Response, IpcError> {
         request(&self.paths, req).await
     }
+
+    /// A site's log, once it has the line or after 10 s without it: a busy
+    /// machine takes a while to start the shell that prints it.
+    async fn logs_with(
+        &self,
+        name: &str,
+        process: locdev_core::model::ProcessRole,
+        text: &str,
+    ) -> Vec<locdev_core::model::LogLine> {
+        let mut found = Vec::new();
+        for _ in 0..200 {
+            let Response::Logs { lines } = self
+                .call(Request::ProjectLogs {
+                    name: name.into(),
+                    after: None,
+                    limit: None,
+                    process,
+                    aux: None,
+                })
+                .await
+                .unwrap()
+            else {
+                panic!();
+            };
+            found = lines;
+            if found.iter().any(|l| l.text == text) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        found
+    }
 }
 
 impl Daemon {
@@ -200,20 +232,9 @@ async fn runs_and_stops_a_project() {
     let url = project.url.expect("routable through the proxy");
     assert!(url.starts_with("http://worker."), "{url}");
 
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let Response::Logs { lines } = daemon
-        .call(Request::ProjectLogs {
-            name: "worker".into(),
-            after: None,
-            limit: None,
-            process: Default::default(),
-            aux: None,
-        })
-        .await
-        .unwrap()
-    else {
-        panic!();
-    };
+    let lines = daemon
+        .logs_with("worker", Default::default(), "ready on 9555")
+        .await;
     assert!(lines.iter().any(|l| l.text == "ready on 9555"), "{lines:?}");
 
     let stopped = daemon
@@ -326,20 +347,9 @@ async fn helper_dev_server_needs_consent() {
     assert_eq!(project.dev_process.unwrap().state, ProcessState::Running);
     assert_eq!(project.process.state, ProcessState::Stopped);
 
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let Response::Logs { lines } = daemon
-        .call(Request::ProjectLogs {
-            name: "shop".into(),
-            after: None,
-            limit: None,
-            process: ProcessRole::Dev,
-            aux: None,
-        })
-        .await
-        .unwrap()
-    else {
-        panic!();
-    };
+    let lines = daemon
+        .logs_with("shop", ProcessRole::Dev, &format!("helper on {port}"))
+        .await;
     assert!(
         lines.iter().any(|l| l.text == format!("helper on {port}")),
         "{lines:?}"

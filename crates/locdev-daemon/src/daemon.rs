@@ -291,13 +291,18 @@ impl Daemon {
     pub async fn refresh_dns(&self) -> DnsStatus {
         let routing = dns::probe(self.dns_server.get().map(Arc::as_ref)).await;
         let backend = resolver::detect();
+        // Read before taking the lock: `Status` needs it too, and on Windows
+        // this waits for PowerShell.
+        let state = tokio::task::spawn_blocking(|| resolver::state(locdev_core::TLD))
+            .await
+            .unwrap_or_default();
 
         let mut status = self.dns.lock().unwrap();
         status.routing = routing;
         status.backend = backend.label().to_string();
-        status.installed = resolver::installed(locdev_core::TLD);
-        status.points_to = resolver::configured(locdev_core::TLD).map(|a| a.to_string());
-        status.conflicts = resolver::conflicts(locdev_core::TLD);
+        status.installed = state.installed;
+        status.points_to = state.points_to.map(|a| a.to_string());
+        status.conflicts = state.conflicts;
         status.clone()
     }
 

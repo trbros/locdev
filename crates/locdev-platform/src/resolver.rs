@@ -216,6 +216,35 @@ fn unsupported_help(tld: &str, addr: SocketAddr) -> String {
     )
 }
 
+/// What the system's resolver configuration says about a TLD.
+#[derive(Debug, Default, PartialEq)]
+pub struct State {
+    /// `None` when the system is unsupported.
+    pub installed: Option<bool>,
+    /// Where LocDev's installed configuration sends the names.
+    pub points_to: Option<SocketAddr>,
+    /// Other tools' configuration that also claims the TLD.
+    pub conflicts: Vec<String>,
+}
+
+/// Everything at once: on Windows each read is a PowerShell process that takes
+/// a second or more, so this makes only one. Blocking.
+pub fn state(tld: &str) -> State {
+    let backend = detect();
+    let (points_to, conflicts) = match backend {
+        Backend::WindowsNrpt => {
+            let rules = windows_rules(tld);
+            (rules.ours, rules.others)
+        }
+        _ => (configured(tld), conflicts(tld)),
+    };
+    State {
+        installed: (backend != Backend::Unsupported).then_some(points_to.is_some()),
+        points_to,
+        conflicts,
+    }
+}
+
 /// Whether LocDev's resolver configuration is present; `None` when the
 /// system is unsupported.
 pub fn installed(tld: &str) -> Option<bool> {
