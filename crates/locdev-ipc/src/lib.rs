@@ -24,6 +24,8 @@ pub use transport::{Endpoint, Listener};
 
 /// Upper bound for a single message; log batches are the largest payloads.
 const MAX_FRAME: usize = 8 * 1024 * 1024;
+/// How long a client has to read the answer to its shutdown request.
+const GOODBYE: Duration = Duration::from_secs(1);
 
 #[derive(Debug, thiserror::Error)]
 pub enum IpcError {
@@ -71,7 +73,8 @@ where
     }
 }
 
-/// Serves requests on one connection until the client disconnects.
+/// Serves requests on one connection until the client disconnects, or until a
+/// shutdown it asked for is answered.
 pub async fn serve<S, H, F>(stream: S, handler: H) -> Result<(), IpcError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
@@ -92,6 +95,7 @@ where
             Err(error) => return Err(error),
         };
 
+        let mut shutdown = false;
         // Check the version before decoding the body: a newer client may send
         // request types this daemon does not know about.
         let response = if envelope.protocol != PROTOCOL_VERSION {
@@ -104,7 +108,10 @@ where
             ))
         } else {
             match serde_json::from_value::<Request>(envelope.body) {
-                Ok(request) => handler(request).await,
+                Ok(request) => {
+                    shutdown = matches!(request, Request::Shutdown);
+                    handler(request).await
+                }
                 Err(error) => {
                     Response::Error(AppError::invalid(format!("unknown request: {error}")))
                 }
@@ -112,6 +119,12 @@ where
         };
 
         send(&mut framed, response).await?;
+        if shutdown {
+            // The process exits after this: let the client read the answer,
+            // which it shows by disconnecting.
+            let _ = tokio::time::timeout(GOODBYE, framed.next()).await;
+            return Ok(());
+        }
     }
 }
 
