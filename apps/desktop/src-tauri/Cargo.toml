@@ -29,7 +29,7 @@ tokio.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Already in the tree through GTK; used to filter one library warning.
-glib = "0.18"
+glib = "0.22"
 
 [lints]
 workspace = true

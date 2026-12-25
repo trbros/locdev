@@ -204,12 +204,11 @@ pub fn init(app: &tauri::App) -> tauri::Result<()> {
 
     let snapshot = Snapshot::default();
     let tray = TrayIconBuilder::with_id("main")
-        .icon(
+        .icon_templated(
             icon_for(false, Dot::None)
                 .map(|(i, _)| i)
                 .ok_or_else(|| tauri::Error::InvalidIcon(std::io::Error::other("tray icon")))?,
         )
-        .icon_as_template(cfg!(target_os = "macos"))
         .tooltip("LocDev")
         .menu(&menu(app.handle(), &snapshot)?)
         // Windows and Linux: left click opens the app, right click the menu.
@@ -335,7 +334,11 @@ impl Icon {
             return;
         }
         if let Some((image, template)) = icon_for(want.0, want.1) {
-            let _ = tray.set_icon_with_as_template(Some(image), template);
+            let _ = if template {
+                tray.set_icon_templated(Some(image))
+            } else {
+                tray.set_icon(Some(image))
+            };
             self.shown = Some(want);
             self.changed_at = Some(std::time::Instant::now());
         }
