@@ -19,8 +19,10 @@ mod supervisor;
 use std::io::{ErrorKind, IsTerminal};
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use locdev_core::paths::Paths;
+use locdev_core::protocol::Request;
 use locdev_ipc::{Endpoint, Listener, serve};
 use tracing::{debug, error, info, warn};
 use tracing_subscriber::EnvFilter;
@@ -289,13 +291,21 @@ async fn run() -> anyhow::Result<()> {
                 Ok(stream) => {
                     let daemon = daemon.clone();
                     tokio::spawn(async move {
+                        let shutdown = AtomicBool::new(false);
                         let result = serve(stream, |request| {
                             let daemon = daemon.clone();
+                            if matches!(request, Request::Shutdown) {
+                                shutdown.store(true, Ordering::Relaxed);
+                            }
                             async move { daemon.handle(request).await }
                         })
                         .await;
                         if let Err(error) = result {
                             debug!(%error, "connection closed with error");
+                        }
+                        // Only now, so the exit can't cut the answer off.
+                        if shutdown.into_inner() {
+                            daemon.begin_shutdown();
                         }
                     });
                 }

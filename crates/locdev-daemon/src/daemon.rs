@@ -395,6 +395,12 @@ impl Daemon {
         self.terminals.kill_all();
     }
 
+    pub fn begin_shutdown(&self) {
+        // `notify_one` stores a permit, so the main loop sees it even if it is
+        // busy accepting right now.
+        self.shutdown.notify_one();
+    }
+
     pub async fn shutdown_requested(&self) {
         self.shutdown.notified().await;
     }
@@ -427,10 +433,8 @@ impl Daemon {
             }
 
             Request::Shutdown => {
+                // `begin_shutdown` follows once the answer is delivered.
                 info!("shutdown requested over IPC");
-                // `notify_one` stores a permit, so the main loop sees it even
-                // if it is busy accepting right now.
-                self.shutdown.notify_one();
                 Ok(Response::Ok)
             }
 
