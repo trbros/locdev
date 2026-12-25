@@ -122,13 +122,13 @@ O instalador roda com as flags correspondentes (`--react --workos`, `--vue --no-
 
 ## Instaladores pelo app
 
-**Ferramentas → Instaladores** lista as ferramentas que os starters usam e as instala sem sair do app. PHP, Composer, Node.js e pnpm são instalados como runtimes verificados; as outras, com o comando documentado pelo publicador para o seu sistema, mostrado antes e executado num terminal dentro do app:
+**Ferramentas → Instaladores** lista as ferramentas que os starters usam e as instala sem sair do app. PHP, Composer, Node.js, pnpm e Bun são instalados como runtimes verificados; as outras, com o comando documentado pelo publicador para o seu sistema, mostrado antes e executado num terminal dentro do app:
 
 | Ferramenta            | Comando                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Instalador do Laravel | `composer global require laravel/installer`                                                                         |
 | Symfony CLI           | o binário da release, conferido com os checksums (Windows), o script oficial (macOS, Linux) |
-| Bun                   | o script oficial (`curl -fsSL https://bun.com/install \| bash`; PowerShell no Windows) |
+| Bun                   | instalado como runtime, do registro do npm e verificado ([Runtimes](/docs/runtimes)) |
 | uv                    | O script oficial |
 | Poetry                | O instalador oficial                                                                                                |
 | Python                | o gerenciador de instalação do python.org (Windows), o pacote do python.org (macOS); no Linux, o pacote da sua distribuição |

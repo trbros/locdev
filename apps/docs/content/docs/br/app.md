@@ -4,7 +4,7 @@ O app é organizado em páginas principais, cada uma com as suas subpáginas. À
 
 ## Abertura
 
-Ao abrir, uma janela pequena mostra o símbolo do LocDev se desenhando e o **traço de inicialização**: daemon → proxy → DNS → HTTPS. Cada nó acende com o estado real lido do daemon (verde quando está tudo certo, âmbar quando funciona com ressalvas, como HTTPS ainda não confiável, vermelho quando falhou). Quando a interface termina de carregar os dados, o satélite do símbolo "sai pela órbita" e a janela principal entra no lugar. A splash nunca segura a abertura por mais de 8 segundos, e respeita o tema e a preferência de animações.
+Ao abrir, uma janela pequena mostra o símbolo do LocDev se desenhando e o **traço de inicialização**: daemon → proxy → DNS → HTTPS. Cada nó acende com o estado real lido do daemon (verde quando está tudo certo, âmbar quando funciona com ressalvas, como HTTPS ainda não confiável, vermelho quando falhou). A janela principal entra no lugar assim que a interface fica pronta; o que demora mais, como a primeira busca de runtimes em um computador novo, termina nela. A splash nunca segura a abertura por mais de 8 segundos, e respeita o tema e a preferência de animações.
 
 ## Navegação
 
@@ -37,7 +37,7 @@ A barra de cima é do próprio app, não do sistema: à esquerda, um LED com o e
 - **Lista à esquerda:** os sites ficam agrupados em _rodando_ e _parado_, com um LED de estado, o tipo do projeto e a porta. Filtre com `Ctrl` `F`.
 - **Abas:** cada site abre numa aba, como num navegador. Clicar num site da lista mostra ele na aba da frente (ou vai para a aba que já o tem); `Ctrl`+clique ou o clique do meio abre numa aba nova, e **+** abre uma aba vazia com todos os sites para escolher. Arraste as abas para reordenar; o clique do meio fecha. Cada aba lembra a subpágina em que estava (Visão geral, Servidor, Git…), e as abas voltam ao reabrir o app.
 - **Barra de endereço:** o endereço do site, com o cadeado (verde quando o HTTPS é confiável; âmbar leva a confiar na CA), o framework, o estado e os controles (iniciar, parar, reiniciar, abrir no navegador, revelar a pasta e o menu **⋯**). Clique no endereço e digite parte do nome de um site para ir até ele: `Enter` abre na aba atual, `Ctrl` `Enter` numa aba nova. Um subdomínio (`api.loja.test`) leva ao site dele.
-- **Visão geral:** caminho, comando, processo e os runtimes que o site usa, com a origem de cada versão (pin, `.nvmrc`, `engines`, default) e avisos de faixa não atendida ou versão sem suporte.
+- **Visão geral:** caminho, comando, processo e os runtimes que o site usa, com a origem de cada versão (pin, `.nvmrc`, `engines`, default) e avisos de faixa não atendida ou versão sem suporte. Quando falta uma versão, **Instalar** faz o download. O **README** do projeto fecha a página, no estilo do LocDev: links abrem no navegador ou no editor, blocos de código têm botão de copiar e imagens aparecem como a descrição delas (o app não carrega imagens remotas).
 - **Servidor:** a saída do processo ao vivo, com stderr em âmbar e as notas do próprio LocDev em itálico. Dá para limpar a visualização, copiar a saída e pausar o auto-scroll.
 - **Configurações:** comando, porta, versões de runtime e de gerenciador de pacotes, início junto com o LocDev, e os domínios do site com o estado do HTTPS.
 

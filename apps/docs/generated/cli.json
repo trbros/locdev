@@ -638,6 +638,79 @@
           "notes": []
         },
         {
+          "usage": "locdev lan",
+          "name": "lan",
+          "about": "Open a site on your phone: devices on the same Wi-Fi reach it at this computer's address",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.20",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev lan start",
+          "name": "lan start",
+          "about": "Open a site to devices on the same network; prints its address and a QR code",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.20",
+          "privileged": false,
+          "examples": [
+            "locdev lan start shop",
+            "locdev lan stop shop"
+          ],
+          "notes": [
+            "The site gets a port on this computer's network address (http://192.168.…:8800) that reaches only it; links, redirects and cookies are translated, and Vite's assets and hot reload work on the phone. Off until you start it, and it ends when LocDev stops. Plain HTTP: features browsers keep for HTTPS (camera, service workers) need `locdev tunnel`."
+          ]
+        },
+        {
+          "usage": "locdev lan stop",
+          "name": "lan stop",
+          "about": "Close a site to the network",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.20",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev lan list",
+          "name": "lan list",
+          "about": "Sites open to the network, their addresses and who opened them",
+          "details": null,
+          "aliases": [
+            "ls"
+          ],
+          "args": [],
+          "since": "0.20",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
           "usage": "locdev editor",
           "name": "editor",
           "about": "The code editor sites and files open in (VS Code, Cursor, Zed, JetBrains…)",
@@ -2999,16 +3072,24 @@
         {
           "usage": "locdev runtime install",
           "name": "runtime install",
-          "about": "Download, verify and install a version (\"22\", \"22.11.0\", \"lts\", \"latest\")",
+          "about": "Download, verify and install a version (\"22\", \"22.11.0\", \"lts\", \"latest\", \">=20 <23\"), or what a site needs (`--site shop`)",
           "details": null,
           "aliases": [],
           "args": [
             {
               "name": "<kind>",
               "positional": true,
-              "required": true,
+              "required": false,
               "takes_value": true,
               "help": "",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Install every version this site asks for that isn't here",
               "default": null
             }
           ],

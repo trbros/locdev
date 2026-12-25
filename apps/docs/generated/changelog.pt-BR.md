@@ -8,6 +8,50 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
+## [0.21.0] - 2026-12-25
+
+App 0.21.0 com daemon e CLI 0.20.0.
+
+### Adicionado
+
+- **Abrir no celular**: o site ganha um endereço na sua rede local, com QR
+  code, para os aparelhos do mesmo Wi-Fi. Os assets e o hot reload do Vite
+  também funcionam ali, inclusive ao lado do Laravel. No menu do site, na
+  barra de endereço, em Ferramentas → Túneis e em `locdev lan start|stop|list`.
+- A Visão geral de um site oferece instalar as versões que ele pede e que não
+  estão neste computador: Node.js, PHP, npm, pnpm, Yarn, Bun e Composer. No
+  terminal, `locdev runtime install --site <site>`.
+- O LocDev baixa o Bun e o npm, em qualquer versão publicada, verificados como
+  os outros. Ferramentas → Instaladores instala o Bun do mesmo jeito.
+- A Visão geral de um site mostra o README do projeto.
+- `.bun-version` e os lockfiles (`pnpm-lock.yaml`, `yarn.lock`, `bun.lock`)
+  dizem de qual gerenciador de pacotes o site precisa.
+
+### Alterado
+
+- A splash não segura mais um tempo fixo, e a animação dela não ocupa mais o
+  processador. O daemon busca os runtimes em paralelo e lembra o resultado.
+- As notificações ficam agrupadas por site e, dentro dele, por tipo, com
+  filtros e ações por site. Listas longas carregam por partes, então rolar a
+  tela não trava.
+- Os diálogos escurecem a janela em vez de desfocá-la, o que era lento sem uma
+  boa placa de vídeo.
+
+### Corrigido
+
+- O app ficava na splash até o limite de 8 segundos em sistemas que não
+  desenham uma janela escondida: a janela principal esperava o próprio primeiro
+  quadro.
+- O Vite e o Angular (SSR) recusavam o endereço `.test` do site ("Blocked
+  request", erro 400) se a configuração do projeto não o liberasse.
+- O Nuxt respondia 403 durante o primeiro build, em vez da página de
+  carregamento dele.
+- Novo projeto: o Symfony parava numa pergunta sobre Docker, e o Nuxt com pnpm
+  na aprovação dos scripts de build.
+- Os downloads falhavam atrás de um antivírus ou proxy de empresa que
+  inspeciona HTTPS: o LocDev agora confia nos certificados em que o sistema
+  confia.
+
 ## [0.20.0] - 2026-12-25
 
 App 0.20.0 com daemon e CLI 0.19.0.

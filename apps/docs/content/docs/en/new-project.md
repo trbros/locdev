@@ -122,13 +122,13 @@ The installer runs with the matching flags (`--react --workos`, `--vue --no-auth
 
 ## Installers from the app
 
-**Tools → Installers** lists the tools the starters need and installs them without leaving the app. PHP, Composer, Node.js and pnpm install as verified runtimes; the others with their publisher's documented command for your system, shown first and run in a terminal in the app:
+**Tools → Installers** lists the tools the starters need and installs them without leaving the app. PHP, Composer, Node.js, pnpm and Bun install as verified runtimes; the others with their publisher's documented command for your system, shown first and run in a terminal in the app:
 
 | Tool                 | Command                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Laravel installer    | `composer global require laravel/installer`                                                                            |
 | Symfony CLI          | the release binary, checked against its checksums (Windows), the official script (macOS, Linux) |
-| Bun                  | the official script (`curl -fsSL https://bun.com/install \| bash`; PowerShell on Windows) |
+| Bun                  | installed as a runtime, from the npm registry and verified ([Runtimes](/docs/runtimes)) |
 | uv                   | The official script |
 | Poetry               | The official installer                                                                                                 |
 | Python               | python.org's install manager (Windows), python.org's package (macOS); on Linux, your distribution's package |

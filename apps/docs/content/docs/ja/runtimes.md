@@ -19,11 +19,11 @@ LocDev は次の 3 つを区別します。
 | -------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Node.js  | nodejs.org、`SHASUMS256.txt` で検証                                                         | nvm、fnm、Homebrew、`PATH`                     |
 | PHP      | StaticPHP（Linux/macOS）と windows.php.net（Windows）のビルド済みバイナリ、公開元の SHA-256 | apt (`php8.x`)、Homebrew、ほかのツール、`PATH` |
-| npm      | 各 Node.js に付属し、そのバージョンに従う                                                   | 管理対象の各 Node.js の npm、`PATH`            |
+| npm      | npm レジストリ、sha512。指定がなければサイトの Node.js に付属するもの                                | 管理対象の各 Node.js の npm、`PATH`            |
 | pnpm     | npm レジストリ、`integrity` (sha512) で検証                                                 | `~/.local/share/pnpm`、`PATH`                  |
 | Yarn     | npm レジストリ (`yarn` 1.x、`@yarnpkg/cli-dist` 2+)、sha512                                 | `~/.yarn/bin`、`PATH`                          |
 | Composer | getcomposer.org、公開されている SHA-256 で検証                                              | `PATH`                                         |
-| Bun      | インストールしない (bun.sh のインストーラーを使用)                                          | `~/.bun/bin`、`PATH`                           |
+| Bun      | npm レジストリ (`@oven/bun-*`、bun.com が入れるものと同じバイナリ)、`integrity` (sha512) で検証 | `~/.bun/bin`、`PATH`                           |
 
 pnpm、Yarn、Composer はネイティブバイナリではありません。インストールした各バージョンには小さな*ランチャー* (`locdev-bin/pnpm`、Windows では `pnpm.cmd`) が作られ、`PATH` 上の `node`/`php`、つまりサイトのものを呼び出します。そのバージョンがより新しいランタイムを必要とする場合 (pnpm の `engines.node`、Composer の最低 PHP バージョン)、`doctor` が警告します。
 
@@ -79,6 +79,14 @@ locdev reload blog                    # 反映する
 
 ピンやバージョンファイルがインストールされていない Node.js や PHP を指している場合、サイトは**起動せず**、エラーに解決するためのコマンドが表示されます。この状態で `reload` しても、現在のプロセスは動いたままです。パッケージマネージャーの場合は警告だけで、`PATH` のものが使われます。選ばれたバージョンがプロジェクトの宣言する範囲外の場合は、サイトの詳細と `doctor` に差異が表示されます。
 
+### サイトが求めるバージョンをインストールする
+
+サイトが求めるバージョン (ピン、`.nvmrc`、`packageManager`、`engines`、`bun.lock` など) がないときは、サイトの**概要 → ランタイム**の横に**インストール**ボタンが表示され、複数あればまとめて入れるボタンも出ます。Node.js、PHP、npm、pnpm、Yarn、Bun、Composer が対象です。ターミナルでは:
+
+```bash
+locdev runtime install --site shop
+```
+
 ## ターミナルで使う
 
 デフォルトのバージョンは、バージョンを固定していないサイトに適用されます。ターミナル（`php`、`node`、`npm`、`composer`…）でも使うには、**Runtimes → 概要** で **ターミナルでもデフォルトのバージョンを使う** をオンにするか、次を実行します。
@@ -111,13 +119,14 @@ LocDev は専用のフォルダー（Linux では `~/.local/share/locdev/bin`）
 | `locdev runtime list [--refresh]`                                          | 管理対象と検出されたバージョン、デフォルト、サポート、使用状況、更新。`--refresh` でマシンを再スキャン。 |
 | `locdev runtime available <kind> [--all]`                                  | カタログ (各ラインの最新、またはすべて)。                                                                |
 | `locdev runtime install <kind> <version>`                                  | ダウンロード、検証、インストール。`22`、`8.3`、`22.11.0`、`lts`、`latest` を受け付けます。               |
+| `locdev runtime install --site <site>`                                     | サイトが求めていてこのコンピューターにないバージョンをすべてインストール。                                       |
 | `locdev runtime update <kind> [line]`                                      | インストール済みのラインの最新バージョンをインストール。                                                 |
 | `locdev runtime uninstall <kind> <version> [--force]`                      | 管理対象のバージョンを削除。                                                                             |
 | `locdev runtime default <kind> [version]`                                  | デフォルトを設定 (`--clear` で解除)。                                                                    |
 | `locdev runtime terminal [on\|off]`                                        | 新しいターミナルでデフォルトのバージョンを使う（引数なしで状態を表示）。                                 |
 | `locdev edit <site> --node/--php/--pnpm/--yarn/--composer/--bun <version>` | サイトのピン (`""` でデフォルトに戻す)。                                                                 |
 
-`<kind>` は `node`、`php`、`pnpm`、`yarn`、`composer`、`bun` のいずれかです (`npm` は一覧にだけ表示されます)。サイトのプロセスには、解決されたバージョンを示す `LOCDEV_NODE_VERSION`、`LOCDEV_PNPM_VERSION` なども渡されます。
+`<kind>` は `node`、`php`、`npm`、`pnpm`、`yarn`、`composer`、`bun` のいずれかです。サイトのプロセスには、解決されたバージョンを示す `LOCDEV_NODE_VERSION`、`LOCDEV_PNPM_VERSION` なども渡されます。
 
 ## PHP 拡張
 

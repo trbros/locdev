@@ -17,6 +17,48 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [0.21.0] - 2026-12-25
+
+App 0.21.0 with daemon and CLI 0.20.0.
+
+### Added
+
+- **Open on your phone**: a site gets an address on your local network, with
+  its QR code, for the devices on the same Wi-Fi. Vite's assets and hot reload
+  work there too, also next to Laravel. In a site's menu, in the address bar,
+  in Tools → Tunnels and as `locdev lan start|stop|list`.
+- A site's Overview offers to install the versions it asks for and that
+  aren't on this computer: Node.js, PHP, npm, pnpm, Yarn, Bun and Composer.
+  In the terminal, `locdev runtime install --site <site>`.
+- LocDev downloads Bun and npm, any published version, verified like the
+  others. Tools → Installers installs Bun the same way.
+- A site's Overview shows the project's README.
+- `.bun-version` and the lockfiles (`pnpm-lock.yaml`, `yarn.lock`,
+  `bun.lock`) say which package manager a site needs.
+
+### Changed
+
+- The splash doesn't hold a fixed time anymore, and its animation no longer
+  keeps the processor busy. The daemon searches for the runtimes in parallel
+  and remembers the result.
+- Notifications are grouped by site and, inside it, by type, with filters and
+  actions per site. Long lists load a part at a time, so scrolling doesn't
+  stall.
+- Dialogs darken the window instead of blurring it, which was slow without a
+  good graphics card.
+
+### Fixed
+
+- The app stayed on the splash until its 8-second limit on systems that don't
+  draw a hidden window: the main window waited for its own first frame.
+- Vite and Angular (SSR) refused a site's `.test` address ("Blocked request",
+  error 400) unless the project's configuration allowed it.
+- Nuxt answered 403 while its first build ran, instead of its loading page.
+- New project: Symfony stopped at a question about Docker, and Nuxt with pnpm
+  at the approval of build scripts.
+- Downloads failed behind an antivirus or a company proxy that inspects
+  HTTPS: LocDev now trusts the certificates the system trusts.
+
 ## [0.20.0] - 2026-12-25
 
 App 0.20.0 with daemon and CLI 0.19.0.
