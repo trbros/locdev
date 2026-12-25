@@ -178,7 +178,7 @@ export const stacks = [
 		icon: "Solidjs",
 		category: "frontend",
 		support: "script",
-		docs: "https://docs.solidjs.com/quick-start",
+		docs: "https://docs.solidjs.com/getting-started/quick-start",
 		commands: {
 			install: "npm install",
 			run: "npm run dev -- --host 127.0.0.1 --port {port}",

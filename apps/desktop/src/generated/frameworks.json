@@ -379,7 +379,7 @@
       "dev": [
         "<pm> run dev --port {port} --host 127.0.0.1"
       ],
-      "docs": "https://docs.solidjs.com/solid-start",
+      "docs": "https://start.solidjs.com",
       "id": "solid-start",
       "install": "{pm} install",
       "integration": "script",
@@ -888,7 +888,7 @@
       "category": "ui",
       "config_files": [],
       "dev": [],
-      "docs": "https://docs.solidjs.com/quick-start",
+      "docs": "https://docs.solidjs.com/getting-started/quick-start",
       "id": "solid",
       "install": null,
       "integration": "none",
@@ -1489,5 +1489,5 @@
       "test": null
     }
   ],
-  "revision": 2026112501
+  "revision": 2026122501
 }

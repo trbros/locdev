@@ -213,6 +213,11 @@ fn latest(agent: &ureq::Agent, registry: &str, name: &str) -> anyhow::Result<Str
 fn upstream(update: bool) -> anyhow::Result<()> {
     let catalog = Catalog::bundled_ref();
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
         .timeout_global(Some(std::time::Duration::from_secs(20)))
         .build()
         .into();
@@ -251,7 +256,13 @@ fn upstream(update: bool) -> anyhow::Result<()> {
                 );
                 found.insert(def.id.clone(), version);
             }
-            Err(error) => println!("{:<12} {registry:<9} {name:<28} error: {error}", def.id),
+            Err(error) => {
+                println!("{:<12} {registry:<9} {name:<28} error: {error}", def.id);
+                // Keep the last known version, so its next major is still noticed.
+                if let Some(previous) = known.get(&def.id) {
+                    found.insert(def.id.clone(), previous.clone());
+                }
+            }
         }
     }
     if update {
