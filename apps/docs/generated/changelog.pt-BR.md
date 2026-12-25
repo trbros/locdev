@@ -8,6 +8,45 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
+## [0.20.0] - 2026-12-25
+
+App 0.20.0 com daemon e CLI 0.19.0.
+
+### Alterado
+
+- Ferramentas → Instaladores usa o instalador do próprio projeto. No Windows:
+  o script do uv, o `rustup-init.exe` (Rust e Cargo não tinham comando ali), o
+  Python pelo gerenciador de instalação do python.org, o instalador do Git for
+  Windows, o binário da release do Symfony CLI, e o pipx pelo pip. No macOS: o
+  pacote do python.org, as Command Line Tools da Apple para o Git e o script
+  do Symfony. Os downloads do Rust, do Symfony e do Git for Windows são
+  conferidos com o hash que o projeto publica. winget, Scoop e Homebrew não
+  são mais necessários para eles (o Homebrew ainda é para o pipx).
+- Windows: o app põe a própria pasta no `Path` do usuário na primeira vez que
+  abre, e o `locdev` funciona em qualquer terminal novo, inclusive no Git Bash.
+  Configurações → Sobre remove, e continua removido.
+
+### Corrigido
+
+- Windows: a CLI e o daemon não iniciavam sem o runtime do Visual C++
+  (`VCRUNTIME140.dll não foi encontrado`); agora ele vem embutido neles.
+- Windows: o comando `locdev` falhava quando a pasta do usuário tem acento no
+  nome, e mudar o `Path` expandia entradas como `%USERPROFILE%\bin`. Ele não
+  passa mais por um `locdev.cmd`.
+- Windows: as cores aparecem como cores, e não como códigos do tipo `←[32m`,
+  no console clássico.
+- Windows: instalar por cima de um LocDev em execução, pelo instalador do app
+  ou pelo `install.ps1`, para o daemon antes em vez de falhar no arquivo em
+  uso. Desinstalar também tira a pasta do `Path`.
+- Windows: o `python` vazio que abre a Microsoft Store não conta mais como
+  Python instalado.
+- O app travava e usava o processador parado: cada tela era redesenhada a cada
+  poucos segundos mesmo sem novidade, e as luzes de status animavam uma sombra
+  a cada quadro. Com o painel parado, esse trabalho ficou cerca de 10 vezes
+  menor.
+- As Configurações não congelam mais a janela enquanto leem ou mudam o início
+  com o sistema.
+
 ## [0.19.2] - 2026-11-25
 
 App 0.19.2 com daemon e CLI 0.18.2.

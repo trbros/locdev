@@ -8,6 +8,45 @@ El daemon/CLI y la aplicación de escritorio tienen versiones separadas: los cam
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Secciones: Añadido, Modificado, Corregido, Seguridad y Cambios incompatibles. Los instaladores dependen de las [releases publicadas](https://github.com/trbros/locdev/releases). [Documentación completa](https://locdev.app/es/docs).
 
+## [0.20.0] - 2026-12-25
+
+App 0.20.0 con daemon y CLI 0.19.0.
+
+### Modificado
+
+- Herramientas → Instaladores usa el instalador del propio proyecto. En
+  Windows: el script de uv, `rustup-init.exe` (Rust y Cargo no tenían comando
+  ahí), Python con el gestor de instalación de python.org, el instalador de Git
+  for Windows, el binario de la release de Symfony CLI, y pipx con pip. En
+  macOS: el paquete de python.org, las Command Line Tools de Apple para Git y
+  el script de Symfony. Las descargas de Rust, Symfony y Git for Windows se
+  comprueban con el hash que publica el proyecto. winget, Scoop y Homebrew ya
+  no hacen falta para ellos (Homebrew aún sí para pipx).
+- Windows: la app añade su propia carpeta al `Path` del usuario la primera vez
+  que se abre, y `locdev` funciona en cualquier terminal nueva, también en Git
+  Bash. Configuración → Acerca de la quita, y sigue quitada.
+
+### Corregido
+
+- Windows: la CLI y el daemon no arrancaban sin el runtime de Visual C++ (no se
+  encontró `VCRUNTIME140.dll`); ahora va incluido en ellos.
+- Windows: el comando `locdev` fallaba cuando la carpeta del usuario lleva
+  tilde en el nombre, y cambiar el `Path` expandía entradas como
+  `%USERPROFILE%\bin`. Ya no pasa por un `locdev.cmd`.
+- Windows: los colores se ven como colores, y no como códigos del tipo
+  `←[32m`, en la consola clásica.
+- Windows: instalar sobre un LocDev en ejecución, con el instalador de la app o
+  con `install.ps1`, detiene antes el daemon en vez de fallar por el archivo en
+  uso. Desinstalar también quita la carpeta del `Path`.
+- Windows: el `python` vacío que abre Microsoft Store ya no cuenta como Python
+  instalado.
+- La app iba a tirones y usaba el procesador en reposo: cada pantalla se volvía
+  a dibujar cada pocos segundos aunque no hubiera nada nuevo, y las luces de
+  estado animaban una sombra en cada fotograma. Con el panel en reposo, ese
+  trabajo es unas 10 veces menor.
+- Configuración ya no congela la ventana mientras lee o cambia el inicio con el
+  sistema.
+
 ## [0.19.2] - 2026-11-25
 
 App 0.19.2 con daemon y CLI 0.18.2.
