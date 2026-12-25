@@ -127,15 +127,15 @@ LocDev は `laravel new` と同じ質問を同じ順序で尋ねます。
 | ツール                 | コマンド                                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Laravel インストーラー | `composer global require laravel/installer`                                                                       |
-| Symfony CLI            | `scoop install symfony-cli` (Windows)、`brew install symfony-cli/tap/symfony-cli` (macOS)、公式スクリプト (Linux) |
-| Bun                    | 公式スクリプト (`curl -fsSL https://bun.sh/install \| bash`、Windows は PowerShell) |
-| uv                     | `winget install --id=astral-sh.uv -e` (Windows)、公式スクリプト (macOS、Linux)                                    |
+| Symfony CLI            | リリースのバイナリ、チェックサムで検証 (Windows)、公式スクリプト (macOS、Linux) |
+| Bun                    | 公式スクリプト (`curl -fsSL https://bun.com/install \| bash`、Windows は PowerShell) |
+| uv                     | 公式スクリプト |
 | Poetry                 | 公式インストーラー                                                                                                |
-| Python                 | `winget install -e --id Python.Python.3.13` (Windows)、`brew install python` (macOS)。Linux ではディストリビューションのパッケージ |
-| pipx                   | `scoop install pipx` (Windows)、`brew install pipx` (macOS)。Linux ではディストリビューションのパッケージ |
-| Rust (rustup、Cargo)   | 公式スクリプト (macOS、Linux)                                                                                     |
+| Python                 | python.org のインストールマネージャー (Windows)、python.org のパッケージ (macOS)。Linux ではディストリビューションのパッケージ |
+| pipx                   | `python -m pip install --user pipx` (Windows)、`brew install pipx` (macOS)。Linux ではディストリビューションのパッケージ |
+| Rust (rustup、Cargo)   | `rustup-init.exe`、公開された SHA-256 で検証 (Windows)、公式スクリプト (macOS、Linux) |
 | WP-CLI                 | `composer global require wp-cli/wp-cli-bundle`                                                                    |
-| Git                    | `winget install --id Git.Git -e --source winget` (Windows)、`brew install git` (macOS) |
+| Git                    | Git for Windows のインストーラー、リリースと照合 (Windows)、Apple の Command Line Tools、`xcode-select --install` (macOS) |
 | .NET SDK               | `winget install Microsoft.DotNet.SDK.10` (Windows)、`dotnet-install.sh --channel LTS` (macOS、Linux)              |
 | Rails                  | `gem install rails`。Ruby の gem フォルダーに書き込めない場合 (システムの Ruby) は `gem install --user-install rails` |
 

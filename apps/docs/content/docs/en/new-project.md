@@ -127,15 +127,15 @@ The installer runs with the matching flags (`--react --workos`, `--vue --no-auth
 | Tool                 | Command                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Laravel installer    | `composer global require laravel/installer`                                                                            |
-| Symfony CLI          | `scoop install symfony-cli` (Windows), `brew install symfony-cli/tap/symfony-cli` (macOS), the official script (Linux) |
-| Bun                  | the official script (`curl -fsSL https://bun.sh/install \| bash`; PowerShell on Windows) |
-| uv                   | `winget install --id=astral-sh.uv -e` (Windows), the official script (macOS, Linux)                                    |
+| Symfony CLI          | the release binary, checked against its checksums (Windows), the official script (macOS, Linux) |
+| Bun                  | the official script (`curl -fsSL https://bun.com/install \| bash`; PowerShell on Windows) |
+| uv                   | The official script |
 | Poetry               | The official installer                                                                                                 |
-| Python               | `winget install -e --id Python.Python.3.13` (Windows), `brew install python` (macOS); on Linux, your distribution's package |
-| pipx                 | `scoop install pipx` (Windows), `brew install pipx` (macOS); on Linux, your distribution's package |
-| Rust (rustup, Cargo) | The official script (macOS, Linux)                                                                                     |
+| Python               | python.org's install manager (Windows), python.org's package (macOS); on Linux, your distribution's package |
+| pipx                 | `python -m pip install --user pipx` (Windows), `brew install pipx` (macOS); on Linux, your distribution's package |
+| Rust (rustup, Cargo) | `rustup-init.exe`, checked against its published SHA-256 (Windows), the official script (macOS, Linux) |
 | WP-CLI               | `composer global require wp-cli/wp-cli-bundle`                                                                         |
-| Git                  | `winget install --id Git.Git -e --source winget` (Windows), `brew install git` (macOS) |
+| Git                  | Git for Windows' installer, checked against its release (Windows), Apple's Command Line Tools, `xcode-select --install` (macOS) |
 | .NET SDK             | `winget install Microsoft.DotNet.SDK.10` (Windows), `dotnet-install.sh --channel LTS` (macOS, Linux)                   |
 | Rails                | `gem install rails`, or `gem install --user-install rails` when Ruby's gem folder isn't writable (a system Ruby) |
 

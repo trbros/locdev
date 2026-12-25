@@ -1,8 +1,9 @@
 //! The programs starters need, where to find them and how to get them.
 //! LocDev installs runtimes itself (verified downloads, see Runtimes); other
 //! tools have their publisher's documented install command for this OS
-//! (checked 2026-11-23 on each tool's install page), run in the app's
+//! (checked 2026-12-25 on each tool's install page), run in the app's
 //! terminal after the user sees it, or a link when there is none. The
+//! publisher's own installer comes before a package manager's copy. The
 //! commands are constants: nothing in them comes from the user.
 
 use std::io::Read;
@@ -65,6 +66,37 @@ fn command_here(install: &Install) -> Option<&'static Cmd> {
     }
 }
 
+/// A PowerShell script: `powershell -Command`, in the step's terminal.
+/// ByPass is what uv documents; the others don't mind it.
+const fn powershell(args: &'static [&'static str; 5]) -> Cmd {
+    cmd(Os::Windows, "powershell", args)
+}
+
+/// Rust's installer for Windows, checked against the hash rust-lang.org
+/// publishes next to it; it asks its questions in the terminal.
+const RUSTUP_WINDOWS: Cmd = powershell(&[
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "ByPass",
+    "-Command",
+    "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+     $url = 'https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe'; \
+     $exe = Join-Path $env:TEMP 'rustup-init.exe'; \
+     Invoke-WebRequest $url -OutFile $exe -UseBasicParsing; \
+     $sum = (Invoke-RestMethod ($url + '.sha256')).Trim().Substring(0, 64); \
+     if ((Get-FileHash $exe).Hash -ne $sum) { throw 'rustup-init.exe is not the published file' }; \
+     & $exe; exit $LASTEXITCODE",
+]);
+
+const RUSTUP_UNIX: Cmd = cmd(
+    Os::Unix,
+    "sh",
+    &[
+        "-c",
+        "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
+    ],
+);
+
 const DEFS: &[Def] = &[
     Def {
         id: "php",
@@ -101,8 +133,25 @@ const DEFS: &[Def] = &[
         docs: "https://symfony.com/download",
         programs: &["symfony"],
         install: Install::Commands(&[
-            cmd(Os::Windows, "scoop", &["install", "symfony-cli"]),
-            cmd(Os::Mac, "brew", &["install", "symfony-cli/tap/symfony-cli"]),
+            // The release's own binary, checked against its checksums.txt,
+            // in the folder Symfony's script uses.
+            powershell(&[
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "ByPass",
+                "-Command",
+                "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+                 $base = 'https://github.com/symfony-cli/symfony-cli/releases/latest/download/'; \
+                 $name = 'symfony-cli_windows_amd64.zip'; $zip = Join-Path $env:TEMP $name; \
+                 $sums = Join-Path $env:TEMP 'symfony-cli_checksums.txt'; \
+                 Invoke-WebRequest ($base + $name) -OutFile $zip -UseBasicParsing; \
+                 Invoke-WebRequest ($base + 'checksums.txt') -OutFile $sums -UseBasicParsing; \
+                 $line = Get-Content $sums | Where-Object { $_.EndsWith(' ' + $name) }; \
+                 if (-not $line -or (Get-FileHash $zip).Hash -ne $line.Substring(0, 64)) \
+                 { throw 'symfony-cli is not the published file' }; \
+                 $bin = Join-Path $HOME '.symfony5\\bin'; \
+                 Expand-Archive $zip $bin -Force; & (Join-Path $bin 'symfony.exe') version",
+            ]),
             cmd(
                 Os::Unix,
                 "bash",
@@ -153,13 +202,13 @@ const DEFS: &[Def] = &[
                 &[
                     "-NoProfile",
                     "-Command",
-                    "irm https://bun.sh/install.ps1 | iex",
+                    "irm https://bun.com/install.ps1 | iex",
                 ],
             ),
             cmd(
                 Os::Unix,
                 "bash",
-                &["-c", "curl -fsSL https://bun.sh/install | bash"],
+                &["-c", "curl -fsSL https://bun.com/install | bash"],
             ),
         ]),
     },
@@ -171,12 +220,32 @@ const DEFS: &[Def] = &[
         programs: &["python3", "python"],
         // Linux: the distribution's package (needs administrator rights).
         install: Install::Commands(&[
+            // python.org's install manager (it keeps itself up to date),
+            // then the current Python.
+            powershell(&[
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "ByPass",
+                "-Command",
+                "$ErrorActionPreference = 'Stop'; \
+                 Add-AppxPackage -AppInstallerFile https://www.python.org/ftp/python/pymanager/pymanager.appinstaller; \
+                 & (Join-Path $env:LOCALAPPDATA 'Microsoft\\WindowsApps\\pymanager.exe') install default; \
+                 exit $LASTEXITCODE",
+            ]),
+            // python.org's package for the current stable version, opened in
+            // macOS's Installer (which checks its signature).
             cmd(
-                Os::Windows,
-                "winget",
-                &["install", "-e", "--id", "Python.Python.3.13"],
+                Os::Mac,
+                "bash",
+                &[
+                    "-c",
+                    "set -e -o pipefail; \
+                     url=$(curl -fsSL https://www.python.org/downloads/macos/ \
+                     | grep -oE 'https://www.python.org/ftp/python/3[.][0-9]+[.][0-9]+/python-3[.][0-9]+[.][0-9]+-macos11[.]pkg' \
+                     | sort -t. -k4,4n -k5,5n | tail -n 1); \
+                     pkg=$(mktemp -d)/python.pkg; curl -fL -o \"$pkg\" \"$url\"; open -W \"$pkg\"",
+                ],
             ),
-            cmd(Os::Mac, "brew", &["install", "python"]),
         ]),
     },
     Def {
@@ -186,11 +255,13 @@ const DEFS: &[Def] = &[
         docs: "https://docs.astral.sh/uv/getting-started/installation/",
         programs: &["uv"],
         install: Install::Commands(&[
-            cmd(
-                Os::Windows,
-                "winget",
-                &["install", "--id=astral-sh.uv", "-e"],
-            ),
+            powershell(&[
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "ByPass",
+                "-Command",
+                "irm https://astral.sh/uv/install.ps1 | iex",
+            ]),
             cmd(
                 Os::Unix,
                 "sh",
@@ -204,9 +275,14 @@ const DEFS: &[Def] = &[
         description: "Installs Python command-line tools in their own environments; optional.",
         docs: "https://pipx.pypa.io/stable/installation/",
         programs: &["pipx"],
-        // pipx's page: Scoop and Homebrew; Linux: the distribution's package.
+        // pipx's page: pip on Windows (or Scoop), Homebrew on macOS; Linux:
+        // the distribution's package.
         install: Install::Commands(&[
-            cmd(Os::Windows, "scoop", &["install", "pipx"]),
+            cmd(
+                Os::Windows,
+                "python",
+                &["-m", "pip", "install", "--user", "pipx"],
+            ),
             cmd(Os::Mac, "brew", &["install", "pipx"]),
         ]),
     },
@@ -243,15 +319,8 @@ const DEFS: &[Def] = &[
         description: "Rust's build tool and package manager; creates the Axum and Actix Web starters.",
         docs: "https://www.rust-lang.org/tools/install",
         programs: &["cargo"],
-        // Cargo comes with rustup (Windows: rustup-init.exe from the link).
-        install: Install::Commands(&[cmd(
-            Os::Unix,
-            "sh",
-            &[
-                "-c",
-                "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
-            ],
-        )]),
+        // Cargo comes with rustup.
+        install: Install::Commands(&[RUSTUP_WINDOWS, RUSTUP_UNIX]),
     },
     Def {
         id: "rustup",
@@ -259,14 +328,7 @@ const DEFS: &[Def] = &[
         description: "Installs and updates Rust toolchains (and Cargo with them).",
         docs: "https://rustup.rs/",
         programs: &["rustup"],
-        install: Install::Commands(&[cmd(
-            Os::Unix,
-            "sh",
-            &[
-                "-c",
-                "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
-            ],
-        )]),
+        install: Install::Commands(&[RUSTUP_WINDOWS, RUSTUP_UNIX]),
     },
     Def {
         id: "wp",
@@ -288,12 +350,25 @@ const DEFS: &[Def] = &[
         docs: "https://git-scm.com/downloads",
         programs: &["git"],
         install: Install::Commands(&[
-            cmd(
-                Os::Windows,
-                "winget",
-                &["install", "--id", "Git.Git", "-e", "--source", "winget"],
-            ),
-            cmd(Os::Mac, "brew", &["install", "git"]),
+            // Git for Windows' installer from its latest release (the winget
+            // package isn't the project's), with its default choices.
+            powershell(&[
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "ByPass",
+                "-Command",
+                "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+                 $release = Invoke-RestMethod https://api.github.com/repos/git-for-windows/git/releases/latest; \
+                 $asset = $release.assets | Where-Object { $_.name -match '^Git-[0-9.]+-64-bit[.]exe$' } \
+                 | Select-Object -First 1; \
+                 $exe = Join-Path $env:TEMP $asset.name; \
+                 Invoke-WebRequest $asset.browser_download_url -OutFile $exe -UseBasicParsing; \
+                 if ('sha256:' + (Get-FileHash $exe).Hash -ne $asset.digest) \
+                 { throw 'the installer is not the published file' }; \
+                 $setup = Start-Process $exe '/SILENT /NORESTART' -Wait -PassThru; exit $setup.ExitCode",
+            ]),
+            // Apple's own build, in the Command Line Tools.
+            cmd(Os::Mac, "xcode-select", &["--install"]),
         ]),
     },
     Def {
@@ -322,7 +397,7 @@ const DEFS: &[Def] = &[
         description: "`dotnet new` for ASP.NET Core.",
         docs: "https://dotnet.microsoft.com/download",
         programs: &["dotnet"],
-        // The current LTS (10).
+        // The current LTS (10). On Windows the winget package is Microsoft's.
         install: Install::Commands(&[
             cmd(
                 Os::Windows,
@@ -369,16 +444,25 @@ pub fn extra_dirs(home: &Path) -> Vec<PathBuf> {
         }
     }
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        // winget's links for portable packages (uv).
+        // winget's links for portable packages.
         dirs.push(PathBuf::from(local).join("Microsoft/WinGet/Links"));
     }
-    // winget's machine-wide installs land here; the daemon's PATH predates them.
+    // Machine-wide installs land here; the daemon's PATH predates them.
     if cfg!(windows) {
         dirs.push(PathBuf::from("C:/Program Files/Git/cmd"));
         dirs.push(PathBuf::from("C:/Program Files/dotnet"));
     }
-    if let Some(appdata) = std::env::var_os("APPDATA") {
-        dirs.push(PathBuf::from(appdata).join("Composer/vendor/bin"));
+    if let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) {
+        dirs.push(appdata.join("Composer/vendor/bin"));
+        // `pip install --user` (pipx): one folder per Python version.
+        if let Ok(entries) = std::fs::read_dir(appdata.join("Python")) {
+            dirs.extend(
+                entries
+                    .flatten()
+                    .map(|e| e.path().join("Scripts"))
+                    .filter(|scripts| scripts.is_dir()),
+            );
+        }
     }
     dirs
 }
@@ -446,12 +530,25 @@ fn strip_ansi(s: &str) -> String {
     out
 }
 
+/// Windows puts `python.exe` and `python3.exe` here before any Python is
+/// installed: they only open the Store, and have no version to tell.
+fn is_store_alias(program: &Path) -> bool {
+    program
+        .parent()
+        .is_some_and(|dir| dir.ends_with("Microsoft/WindowsApps"))
+}
+
 /// Every tool, found on `path` (already with LocDev's runtimes first and
 /// [`extra_dirs`]). Runs `--version` for the ones found: blocking.
 pub fn tools(path: &str, home: &Path, starters: &[Starter]) -> Vec<Tool> {
     DEFS.iter()
         .map(|def| {
-            let found = def.programs.iter().find_map(|p| find(p, path));
+            let found = def.programs.iter().find_map(|p| {
+                let program = find(p, path)?;
+                let version = version(&program, path);
+                (version.is_some() || !is_store_alias(&program)).then_some((program, version))
+            });
+            let (found, version) = found.unzip();
             let used_by = starters
                 .iter()
                 .filter(|s| {
@@ -466,7 +563,7 @@ pub fn tools(path: &str, home: &Path, starters: &[Starter]) -> Vec<Tool> {
                 description: def.description.into(),
                 docs: def.docs.into(),
                 installed: found.is_some(),
-                version: found.as_deref().and_then(|p| version(p, path)),
+                version: version.flatten(),
                 path: found,
                 install: match def.install {
                     Install::Runtime(runtime) => Some(ToolInstall::Runtime {
@@ -519,7 +616,8 @@ mod tests {
                             "npm",
                             "gem",
                             "winget",
-                            "scoop",
+                            "python",
+                            "xcode-select",
                             "brew",
                             "sh",
                             "bash",
@@ -537,7 +635,9 @@ mod tests {
             }
         }
         // Everything that has a command for every OS gets steps here.
-        for id in ["laravel", "bun", "wp", "rails"] {
+        for id in [
+            "laravel", "symfony", "bun", "uv", "poetry", "cargo", "rustup", "wp", "rails", "dotnet",
+        ] {
             assert!(install_steps(id, home).is_some(), "{id}");
         }
         // Bun through its own installer, never `npm install -g`.
