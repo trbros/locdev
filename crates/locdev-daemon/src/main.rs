@@ -45,13 +45,16 @@ async fn main() -> ExitCode {
     }
     init_logging();
 
-    match run().await {
-        Ok(()) => ExitCode::SUCCESS,
+    let code = match run().await {
+        Ok(()) => 0,
         Err(error) => {
             error!("{error:#}");
-            ExitCode::FAILURE
+            1
         }
-    }
+    };
+    // Returning would wait for every blocking thread, and one may never end
+    // (a terminal step whose program ignores being closed).
+    std::process::exit(code)
 }
 
 async fn sendmail(args: &[String]) -> ExitCode {
@@ -314,6 +317,7 @@ async fn run() -> anyhow::Result<()> {
     {
         task.abort();
     }
+    daemon.stop_terminals();
     daemon.supervisor.stop_all().await;
     let _ = std::fs::remove_file(paths.pid_file());
     info!("bye");

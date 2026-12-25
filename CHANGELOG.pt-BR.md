@@ -39,6 +39,8 @@ App 0.21.0 com daemon e CLI 0.20.0.
 
 ### Corrigido
 
+- Parar o LocDev com uma criação de projeto aberta num terminal deixava o
+  daemon e aquele programa rodando em segundo plano.
 - O app ficava na splash até o limite de 8 segundos em sistemas que não
   desenham uma janela escondida: a janela principal esperava o próprio primeiro
   quadro.

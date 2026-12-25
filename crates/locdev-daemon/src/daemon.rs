@@ -390,6 +390,11 @@ impl Daemon {
         }
     }
 
+    /// Ends the project creations and installs still in a terminal.
+    pub fn stop_terminals(&self) {
+        self.terminals.kill_all();
+    }
+
     pub async fn shutdown_requested(&self) {
         self.shutdown.notified().await;
     }
