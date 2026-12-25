@@ -952,34 +952,6 @@ pub fn now_ms() -> u64 {
         .unwrap_or_default()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_dates() {
-        assert_eq!(civil_date(0), "1970-01-01");
-        assert_eq!(civil_date(951_782_400_000), "2000-02-29");
-        assert_eq!(civil_date(1_793_577_600_000), "2026-11-02");
-    }
-
-    #[test]
-    fn package_manager_pins_live_in_tools() {
-        let mut project = Project {
-            node: Some("22".into()),
-            ..Default::default()
-        };
-        project.tools.insert(RuntimeKind::Pnpm, "9".into());
-        assert_eq!(project.pin(RuntimeKind::Node), Some("22"));
-        assert_eq!(project.pin(RuntimeKind::Pnpm), Some("9"));
-        assert_eq!(project.pin(RuntimeKind::Php), None);
-
-        let raw = toml::to_string(&project).unwrap();
-        assert!(raw.contains("[tools]"), "{raw}");
-        assert_eq!(toml::from_str::<Project>(&raw).unwrap(), project);
-    }
-}
-
 /// A PHP extension a project needs, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtRequirement {
@@ -1056,4 +1028,32 @@ pub struct PhpExtensionsReport {
     pub remedy: Option<String>,
     #[serde(default)]
     pub error: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_dates() {
+        assert_eq!(civil_date(0), "1970-01-01");
+        assert_eq!(civil_date(951_782_400_000), "2000-02-29");
+        assert_eq!(civil_date(1_793_577_600_000), "2026-11-02");
+    }
+
+    #[test]
+    fn package_manager_pins_live_in_tools() {
+        let mut project = Project {
+            node: Some("22".into()),
+            ..Default::default()
+        };
+        project.tools.insert(RuntimeKind::Pnpm, "9".into());
+        assert_eq!(project.pin(RuntimeKind::Node), Some("22"));
+        assert_eq!(project.pin(RuntimeKind::Pnpm), Some("9"));
+        assert_eq!(project.pin(RuntimeKind::Php), None);
+
+        let raw = toml::to_string(&project).unwrap();
+        assert!(raw.contains("[tools]"), "{raw}");
+        assert_eq!(toml::from_str::<Project>(&raw).unwrap(), project);
+    }
 }
