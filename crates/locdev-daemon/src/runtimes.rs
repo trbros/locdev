@@ -495,15 +495,18 @@ impl Runtimes {
         let (requested, from) = match kind {
             RuntimeKind::Node if has("package.json") => ("lts".into(), "package.json".into()),
             RuntimeKind::Php if has("composer.json") => ("latest".into(), "composer.json".into()),
+            RuntimeKind::Composer if has("composer.json") => (">=2".into(), "composer.json".into()),
             _ => {
                 let lock = lockfile_manager(&project.path).filter(|r| r.kind == kind)?;
                 (lock.constraint, lock.file)
             }
         };
         let versions = self.versions(kind);
-        let version = parse_range(kind, &requested)
-            .and_then(|range| newest_in(&range, &versions))
-            .or_else(|| versions.first().cloned());
+        // One that can't read the lockfile is no answer: the right one is offered.
+        let version = match parse_range(kind, &requested) {
+            Some(range) => newest_in(&range, &versions),
+            None => versions.first().cloned(),
+        };
         Some(ResolvedRuntime {
             kind,
             requested,
@@ -1404,6 +1407,21 @@ mod tests {
         let bun = of(RuntimeKind::Bun).unwrap();
         assert_eq!(bun.version.unwrap().version, "1.4.5");
         assert!(bun.install.is_none());
+        // Installed, but too old for the lockfile: the right one is offered.
+        fake_system(&rt, RuntimeKind::Bun, &["1.0.0"]);
+        let bun = of(RuntimeKind::Bun).unwrap();
+        assert!(bun.version.is_none());
+        assert_eq!(bun.install.as_deref(), Some(">=1.2"));
+
+        // Composer beside a JavaScript lockfile: both are needed.
+        write("composer.json", "{}");
+        let composer = of(RuntimeKind::Composer).unwrap();
+        assert_eq!(
+            (composer.from.as_str(), composer.version),
+            ("composer.json", None)
+        );
+        assert!(composer.install.is_some());
+        assert!(of(RuntimeKind::Bun).is_some());
     }
 
     #[test]
