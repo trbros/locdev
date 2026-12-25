@@ -4,7 +4,7 @@ La aplicación se organiza en páginas principales, cada una con sus subpáginas
 
 ## Apertura
 
-Al abrir, una ventana pequeña dibuja el símbolo de LocDev y el **trazo de arranque**: daemon → proxy → DNS → HTTPS. Cada nodo se enciende con el estado real leído del daemon (verde cuando todo está bien, ámbar cuando funciona con salvedades, como HTTPS aún no confiable, rojo cuando falló). Cuando la interfaz tiene sus datos, el satélite del símbolo "sale de su órbita" y la ventana principal toma su lugar. La pantalla de inicio nunca retiene la apertura más de 8 segundos, y respeta el tema y la preferencia de animaciones.
+Al abrir, una ventana pequeña dibuja el símbolo de LocDev y el **trazo de arranque**: daemon → proxy → DNS → HTTPS. Cada nodo se enciende con el estado real leído del daemon (verde cuando todo está bien, ámbar cuando funciona con salvedades, como HTTPS aún no confiable, rojo cuando falló). La ventana principal toma su lugar en cuanto la interfaz está lista; lo que tarda más, como la primera búsqueda de runtimes en un equipo nuevo, termina en ella. La pantalla de inicio nunca retiene la apertura más de 8 segundos, y respeta el tema y la preferencia de animaciones.
 
 ## Navegación
 
@@ -37,7 +37,7 @@ La barra superior es de la propia aplicación, no del sistema: a la izquierda, u
 - **Lista a la izquierda:** los sitios se agrupan en _en ejecución_ e _inactivo_, con un LED de estado, el tipo de proyecto y el puerto. Filtra con `Ctrl` `F`.
 - **Pestañas:** cada sitio se abre en una pestaña, como en un navegador. Hacer clic en un sitio de la lista lo muestra en la pestaña del frente (o va a la pestaña que ya lo tiene); `Ctrl`+clic o el clic central lo abre en una pestaña nueva, y **+** abre una pestaña vacía con todos los sitios para elegir. Arrastra las pestañas para reordenarlas; el clic central cierra una. Cada pestaña recuerda su subpágina (Resumen, Servidor, Git…), y las pestañas vuelven al reabrir la app.
 - **Barra de direcciones:** la dirección del sitio con un candado (verde cuando el HTTPS es de confianza; ámbar lleva a confiar en la CA), el framework, el estado y los controles (iniciar, detener, reiniciar, abrir en el navegador, mostrar la carpeta y el menú **⋯**). Haz clic en la dirección y escribe parte del nombre de un sitio para ir a él: `Enter` lo abre en esta pestaña, `Ctrl` `Enter` en una nueva. Un subdominio (`api.tienda.test`) lleva a su sitio.
-- **Resumen:** ruta, comando, proceso y los runtimes que usa el sitio, con el origen de cada versión (pin, `.nvmrc`, `engines`, predeterminada) y avisos de rango no cumplido o versión sin soporte.
+- **Resumen:** ruta, comando, proceso y los runtimes que usa el sitio, con el origen de cada versión (pin, `.nvmrc`, `engines`, predeterminada) y avisos de rango no cumplido o versión sin soporte. Cuando falta una versión, **Instalar** la descarga. El **README** del proyecto cierra la página, con el estilo de LocDev: los enlaces se abren en el navegador o el editor, los bloques de código tienen un botón para copiar y las imágenes aparecen como su descripción (la app no carga imágenes remotas).
 - **Servidor:** la salida del proceso en vivo, con stderr en ámbar y las notas de LocDev en cursiva. Puedes limpiar la vista, copiar la salida y pausar el desplazamiento automático.
 - **Configuración:** comando, puerto, versiones de runtime y de gestor de paquetes, inicio junto con LocDev, y los dominios del sitio con el estado de HTTPS.
 

@@ -4,7 +4,7 @@ The app is organized in main pages, each with its subpages. The sidebar is on th
 
 ## Opening
 
-On launch, a small window draws the LocDev mark and the **boot trace**: daemon → proxy → DNS → HTTPS. Each node lights up with the real state read from the daemon (green when all is well, amber when it works with caveats, such as HTTPS not trusted yet, red when it failed). When the interface has its data, the mark's satellite "leaves its orbit" and the main window takes over. The splash never holds the launch for more than 8 seconds, and follows the theme and the animation preference.
+On launch, a small window draws the LocDev mark and the **boot trace**: daemon → proxy → DNS → HTTPS. Each node lights up with the real state read from the daemon (green when all is well, amber when it works with caveats, such as HTTPS not trusted yet, red when it failed). The main window takes over as soon as the interface is ready; what takes longer, such as the first search for runtimes on a new computer, finishes in it. The splash never holds the launch for more than 8 seconds, and follows the theme and the animation preference.
 
 ## Navigation
 
@@ -37,7 +37,7 @@ The top bar is the app's own, not the system's: on the left, an LED with the dae
 - **List on the left:** sites are grouped in _running_ and _idle_, with a status LED, the project type and the port. Filter with `Ctrl` `F`.
 - **Tabs:** each site opens in a tab, as in a browser. Clicking a site in the list shows it in the front tab (or switches to the tab that has it); `Ctrl`+click or a middle click opens it in a new tab, and **+** opens an empty tab listing every site. Drag tabs to reorder them; a middle click closes one. Each tab remembers its subpage (Overview, Server, Git…), and the tabs come back when the app reopens.
 - **Address bar:** the site's address with a lock (green when HTTPS is trusted; amber leads to trusting the CA), the framework, the state and the controls (start, stop, restart, open in the browser, reveal the folder and the **⋯** menu). Click the address and type part of a site's name to go to it: `Enter` opens it in this tab, `Ctrl` `Enter` in a new one. A subdomain (`api.shop.test`) leads to its site.
-- **Overview:** path, command, process and the runtimes the site uses, with where each version came from (pin, `.nvmrc`, `engines`, default) and warnings for an unmet range or an unsupported version.
+- **Overview:** path, command, process and the runtimes the site uses, with where each version came from (pin, `.nvmrc`, `engines`, default) and warnings for an unmet range or an unsupported version. When a version is missing, **Install** downloads it. The project's **README** closes the page, in LocDev's own style: links open in the browser or the editor, code blocks have a copy button, and images appear as their description (the app doesn't load remote images).
 - **Server:** the live process output, stderr in amber and LocDev's own notes in italics. You can clear the view, copy the output and pause auto-scroll.
 - **Settings:** command, port, runtime and package manager versions, starting with LocDev, and the site's domains with their HTTPS state.
 

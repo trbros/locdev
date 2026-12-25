@@ -4,6 +4,26 @@ In **Tools → Tunnels**, from a site's menu (**Share on the internet…**) or w
 
 ![Tunnels: the shared sites, the public address and the provider.](screenshot:tunnels)
 
+> [!TIP]
+> To see a site on your own phone, you don't need a tunnel: use [your network](#on-your-network).
+
+## On your network
+
+**Open on your phone…**, in a site's menu or in the address bar (a phone icon), gives the site an address on your local network and shows its **QR code**. Any device on the same Wi-Fi opens the site running on this computer, and nothing goes through the internet.
+
+```bash
+locdev lan start shop     # prints the address and the QR code
+locdev lan list
+locdev lan stop shop
+```
+
+- The site gets a port of its own (`http://192.168.…:8800` to `8899`) that reaches **only that site**: not the other sites, the databases or LocDev. Only devices with a private network address are answered.
+- Links, redirects and cookies are translated to that address, and **Vite's assets and hot reload work on the phone**, also next to Laravel.
+- It's off until you open it and ends when you stop it, when the site is removed or when LocDev stops. Anyone on the same network can open the address meanwhile: on public Wi-Fi, prefer a tunnel with e-mail protection.
+- It's plain HTTP. What browsers keep for HTTPS (camera, location, service workers, installing a PWA) needs a tunnel.
+
+If the phone doesn't open it: use the same Wi-Fi (guest networks usually isolate devices) and allow `locdevd` on private networks when the firewall asks. On Windows, the network must be set as **Private**.
+
 ## How it works
 
 LocDev doesn't run tunnel infrastructure of its own: it runs the provider's program (`cloudflared`) for one site, under the supervisor (`@tunnel:<site>`), and reads the public address from the program's local metrics server. Only **that site's server** is shared (`http://127.0.0.1:<site's port>`, with the site's domain as `Host`): never the proxy, a database, the dashboard or LocDev itself. The site must be running.
@@ -57,6 +77,6 @@ locdev tunnel stop shop
 
 ## Limits
 
-- Helper servers the page loads from another origin (Vite in dev mode next to Laravel, for instance) don't go through the tunnel: the visitor can't reach `*.test`. Use the built assets (`npm run build`) when sharing.
+- Helper servers the page loads from another origin (Vite in dev mode next to Laravel, for instance) don't go through the tunnel: the visitor can't reach `*.test`. Use the built assets (`npm run build`) when sharing, or [your network](#on-your-network) for your own devices.
 - What the site itself allows still applies: the tunnel adds no login to a site shared without e-mails.
 - Validated on Linux with a stand-in for `cloudflared` that mimics its metrics server (start, address, e-mails, stop, removing the site). The real `cloudflared` and the verified download weren't run on this machine. Windows and macOS weren't tested.

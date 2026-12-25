@@ -19,11 +19,11 @@ LocDev separa tres cosas:
 | ----------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Node.js     | nodejs.org, verificado con `SHASUMS256.txt`                                                    | nvm, fnm, Homebrew, `PATH`                           |
 | PHP         | binarios listos de StaticPHP (Linux/macOS) y windows.php.net (Windows), SHA-256 del publicador | apt (`php8.x`), Homebrew, otras herramientas, `PATH` |
-| npm         | viene con cada Node.js y sigue su versión                                                      | el npm de cada Node.js gestionado, `PATH`            |
+| npm         | registro de npm, sha512; sin versión propia, el que viene con el Node.js del sitio             | el npm de cada Node.js gestionado, `PATH`            |
 | pnpm        | registro npm, verificado con `integrity` (sha512)                                              | `~/.local/share/pnpm`, `PATH`                        |
 | Yarn        | registro npm (`yarn` 1.x, `@yarnpkg/cli-dist` 2+), sha512                                      | `~/.yarn/bin`, `PATH`                                |
 | Composer    | getcomposer.org, verificado con el SHA-256 publicado                                           | `PATH`                                               |
-| Bun         | no lo instala (usa el instalador de bun.sh)                                                    | `~/.bun/bin`, `PATH`                                 |
+| Bun         | registro de npm (`@oven/bun-*`, los mismos binarios que instala bun.com), verificado con `integrity` (sha512) | `~/.bun/bin`, `PATH`                                 |
 
 pnpm, Yarn y Composer no son binarios nativos: cada versión instalada recibe pequeños _launchers_ (`locdev-bin/pnpm`, `pnpm.cmd` en Windows) que llaman al `node`/`php` del `PATH`, es decir, el del sitio. Si la versión exige un runtime más nuevo (el `engines.node` de pnpm, el PHP mínimo de Composer), el `doctor` avisa.
 
@@ -79,6 +79,14 @@ Orden de resolución, por runtime o gestor:
 
 Si un pin o archivo de versión apunta a un Node.js o PHP que no está instalado, el sitio **no arranca** y el error indica el comando que lo resuelve. Un `reload` en esa situación mantiene el proceso actual activo. Para los gestores de paquetes es solo un aviso: se usa el del `PATH`. Cuando la versión elegida está fuera del rango que declara el proyecto, el detalle del sitio y el `doctor` muestran la diferencia.
 
+### Instalar lo que pide un sitio
+
+Cuando un sitio pide una versión que no está aquí (un pin, `.nvmrc`, `packageManager`, `engines`, `bun.lock`…), su **Resumen → Runtimes** muestra un botón **Instalar** al lado, y uno para todas cuando son varias. Vale para Node.js, PHP, npm, pnpm, Yarn, Bun y Composer. En la terminal:
+
+```bash
+locdev runtime install --site tienda
+```
+
 ## En la terminal
 
 Las versiones predeterminadas valen para los sitios sin versión fijada. Para usarlas también en la terminal (`php`, `node`, `npm`, `composer`…), activa **Usar las versiones predeterminadas en la terminal** en **Runtimes → Resumen**, o:
@@ -111,13 +119,14 @@ Cuando hay una versión más nueva de una línea que instalaste (por ejemplo, No
 | `locdev runtime list [--refresh]`                                           | Versiones gestionadas y detectadas, predeterminadas, soporte, uso y actualizaciones. `--refresh` vuelve a buscar en la máquina. |
 | `locdev runtime available <tipo> [--all]`                                   | El catálogo (la más nueva de cada línea, o todas).                                                                              |
 | `locdev runtime install <tipo> <versión>`                                   | Descarga, verifica e instala. Acepta `22`, `8.3`, `22.11.0`, `lts`, `latest`.                                                   |
+| `locdev runtime install --site <sitio>`                                     | Instala todas las versiones que pide el sitio y que no están en este equipo.                                                    |
 | `locdev runtime update <tipo> [línea]`                                      | Instala la versión más nueva de las líneas ya instaladas.                                                                       |
 | `locdev runtime uninstall <tipo> <versión> [--force]`                       | Quita una versión gestionada.                                                                                                   |
 | `locdev runtime default <tipo> [versión]`                                   | Define la predeterminada (`--clear` la quita).                                                                                  |
 | `locdev runtime terminal [on\|off]`                                         | Usa las versiones predeterminadas en las terminales nuevas (sin argumento, muestra el estado).                                  |
 | `locdev edit <sitio> --node/--php/--pnpm/--yarn/--composer/--bun <versión>` | Pin del sitio (`""` vuelve a la predeterminada).                                                                                |
 
-`<tipo>` es `node`, `php`, `pnpm`, `yarn`, `composer` o `bun` (`npm` solo aparece en la lista). El proceso del sitio también recibe `LOCDEV_NODE_VERSION`, `LOCDEV_PNPM_VERSION`, etc. con la versión resuelta.
+`<tipo>` es `node`, `php`, `npm`, `pnpm`, `yarn`, `composer` o `bun`. El proceso del sitio también recibe `LOCDEV_NODE_VERSION`, `LOCDEV_PNPM_VERSION`, etc. con la versión resuelta.
 
 ## Extensiones de PHP
 

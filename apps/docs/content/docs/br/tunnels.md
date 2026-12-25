@@ -4,6 +4,26 @@ Em **Ferramentas → Túneis**, no menu de um site (**Compartilhar na internet�
 
 ![Túneis: os sites compartilhados, o endereço público e o provedor.](screenshot:tunnels)
 
+> [!TIP]
+> Para ver um site no seu próprio celular, você não precisa de túnel: use a [sua rede](#na-sua-rede).
+
+## Na sua rede
+
+**Abrir no celular…**, no menu de um site ou na barra de endereço (ícone de celular), dá ao site um endereço na sua rede local e mostra o **QR code**. Qualquer aparelho no mesmo Wi-Fi abre o site que está rodando neste computador, e nada passa pela internet.
+
+```bash
+locdev lan start loja     # mostra o endereço e o QR code
+locdev lan list
+locdev lan stop loja
+```
+
+- O site ganha uma porta própria (`http://192.168.…:8800` a `8899`) que chega **só nele**: não nos outros sites, nos bancos nem no LocDev. Só aparelhos com endereço de rede privada são atendidos.
+- Links, redirecionamentos e cookies são traduzidos para esse endereço, e **os assets e o hot reload do Vite funcionam no celular**, também ao lado do Laravel.
+- Fica desligado até você abrir e termina quando você para, quando o site é removido ou quando o LocDev para. Enquanto isso, qualquer pessoa na mesma rede consegue abrir o endereço: em Wi-Fi público, prefira um túnel com proteção por e-mail.
+- É HTTP simples. O que os navegadores reservam para HTTPS (câmera, localização, service workers, instalar um PWA) precisa de um túnel.
+
+Se o celular não abrir: use o mesmo Wi-Fi (redes de visitantes costumam isolar os aparelhos) e permita o `locdevd` em redes privadas quando o firewall perguntar. No Windows, a rede precisa estar como **Privada**.
+
 ## Como funciona
 
 O LocDev não cria uma infraestrutura própria de túneis: ele roda o programa do provedor (`cloudflared`) para um site, sob o supervisor (`@tunnel:<site>`), e lê o endereço público no servidor de métricas local do programa. Só o **servidor daquele site** é compartilhado (`http://127.0.0.1:<porta do site>`, com o domínio do site como `Host`): nunca o proxy, um banco de dados, o painel ou o próprio LocDev. O site precisa estar rodando.
@@ -57,6 +77,6 @@ locdev tunnel stop loja
 
 ## Limites
 
-- Servidores auxiliares que a página carrega de outra origem (o Vite em modo dev ao lado do Laravel, por exemplo) não passam pelo túnel: o visitante não alcança `*.test`. Use os assets compilados (`npm run build`) ao compartilhar.
+- Servidores auxiliares que a página carrega de outra origem (o Vite em modo dev ao lado do Laravel, por exemplo) não passam pelo túnel: o visitante não alcança `*.test`. Use os assets compilados (`npm run build`) ao compartilhar, ou a [sua rede](#na-sua-rede) para os seus aparelhos.
 - O que o próprio site permite continua valendo: o túnel não adiciona login a um site sem e-mails configurados.
 - Validado no Linux com um programa no lugar do `cloudflared` que imita o servidor de métricas (início, endereço, e-mails, parar, remover o site). O `cloudflared` real e o download verificado não foram executados nesta máquina. Windows e macOS não foram testados.
