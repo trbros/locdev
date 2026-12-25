@@ -39,6 +39,17 @@ export const keys = {
 // While the daemon is unreachable, React Query keeps the last successful
 // data around; hide it so screens don't show stale numbers as if live.
 
+/**
+ * The query with its `data` replaced. It inherits the query's getters instead
+ * of copying them: `{ ...query }` reads every field, and React Query then
+ * re-renders the caller for each one (`isFetching`, `dataUpdatedAt`…) on every
+ * poll, even when the data is the same. These hooks are used all over the app,
+ * its root included, so that redrew everything every couple of seconds.
+ */
+function withData<Q extends object, D>(query: Q, data: D): Omit<Q, "data"> & { data: D } {
+  return Object.create(query, { data: { value: data, enumerable: true } });
+}
+
 export function useStatus() {
   const query = useQuery({
     queryKey: keys.status,
@@ -49,7 +60,7 @@ export function useStatus() {
     refetchInterval: 3000,
     retry: false,
   });
-  return { ...query, data: query.isError ? undefined : query.data };
+  return withData(query, query.isError ? undefined : query.data);
 }
 
 /** `true` once we know the daemon is not reachable. */
@@ -67,7 +78,7 @@ export function useProjects() {
     enabled: !down,
     retry: false,
   });
-  return { ...query, data: down ? undefined : query.data };
+  return withData(query, down ? undefined : query.data);
 }
 
 export function useDoctor() {
@@ -79,7 +90,7 @@ export function useDoctor() {
     enabled: !down,
     retry: false,
   });
-  return { ...query, data: down ? undefined : query.data };
+  return withData(query, down ? undefined : query.data);
 }
 
 export function useAppInfo() {
