@@ -10,7 +10,7 @@ serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
 minisign-verify = "0.3"
-ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 
 [dev-dependencies]
 minisign = "0.10"

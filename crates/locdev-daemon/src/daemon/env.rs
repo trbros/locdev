@@ -26,7 +26,7 @@ fn invalid(message: String) -> AppError {
 
 /// Keys LocDev sets itself for a project's process (`servers.rs`).
 fn locdev_keys(project: &Project, role: ProcessRole, kind: ProjectKind) -> BTreeSet<String> {
-    let mut keys = BTreeSet::from(["__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS".to_string()]);
+    let mut keys = BTreeSet::from(super::servers::PROXY_KEYS.map(String::from));
     let vite_helper = project
         .dev_server
         .as_ref()

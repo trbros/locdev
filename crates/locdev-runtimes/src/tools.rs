@@ -1,12 +1,14 @@
-//! Package managers LocDev can install: pnpm and Yarn from the npm registry
-//! (each tarball checked against the registry's `sha512` integrity), and
-//! Composer from getcomposer.org (checked against its published SHA-256).
+//! Package managers LocDev can install: npm, pnpm, Yarn and Bun from the npm
+//! registry (each tarball checked against the registry's `sha512` integrity),
+//! and Composer from getcomposer.org (checked against its published SHA-256).
 //!
 //! Each install gets small launchers that run it with whatever `node`/`php`
 //! comes first on the project's PATH, so a package manager always runs on
 //! the project's own runtime. pnpm 11+ is the exception: its CLI is a native
 //! binary (from `@pnpm/exe.<target>`, checked the same way), which the
 //! launchers run directly; it still runs scripts with the project's `node`.
+//! Bun is one native program, so it needs no launcher: `bun` and `bunx` sit
+//! in the launchers' folder themselves.
 
 use std::path::{Path, PathBuf};
 
@@ -34,18 +36,21 @@ pub struct ToolMeta {
 }
 
 pub fn supported(kind: RuntimeKind) -> bool {
-    matches!(
-        kind,
-        RuntimeKind::Pnpm | RuntimeKind::Yarn | RuntimeKind::Composer
-    )
+    match kind {
+        RuntimeKind::Npm | RuntimeKind::Pnpm | RuntimeKind::Yarn | RuntimeKind::Composer => true,
+        RuntimeKind::Bun => bun_target().is_some(),
+        _ => false,
+    }
 }
 
 /// npm packages a tool is published as. Yarn 1 is `yarn`; Yarn 2+ ships as
 /// `@yarnpkg/cli-dist`.
 fn packages(kind: RuntimeKind) -> &'static [&'static str] {
     match kind {
+        RuntimeKind::Npm => &["npm"],
         RuntimeKind::Pnpm => &["pnpm"],
         RuntimeKind::Yarn => &["yarn", "@yarnpkg/cli-dist"],
+        RuntimeKind::Bun => &["bun"],
         _ => &[],
     }
 }
@@ -55,8 +60,19 @@ fn package_for(kind: RuntimeKind, version: &str) -> Option<&'static str> {
         RuntimeKind::Yarn if version::parts(version).first() == Some(&1) => Some("yarn"),
         RuntimeKind::Yarn => Some("@yarnpkg/cli-dist"),
         RuntimeKind::Pnpm => Some("pnpm"),
+        RuntimeKind::Npm => Some("npm"),
+        RuntimeKind::Bun => Some("bun"),
         _ => None,
     }
+}
+
+/// Whether `version` was published at all, even if the catalog leaves it out
+/// (deprecated releases): a project pinned to it still needs that one.
+pub fn published(kind: RuntimeKind, version: &str) -> Result<bool, RuntimeError> {
+    let Some(package) = package_for(kind, version) else {
+        return Ok(false);
+    };
+    Ok(fetch_metadata(package)?["versions"][version].is_object())
 }
 
 fn metadata_url(package: &str) -> String {
@@ -91,6 +107,14 @@ pub fn catalog(kind: RuntimeKind) -> Result<Vec<Release>, RuntimeError> {
                 }
                 // `@yarnpkg/cli-dist` also publishes old 1.x-numbered builds.
                 if kind == RuntimeKind::Yarn && package_for(kind, v) != Some(package) {
+                    continue;
+                }
+                // Bun: only the releases with a build for this system.
+                if kind == RuntimeKind::Bun
+                    && !bun_target().is_some_and(|t| {
+                        entry["optionalDependencies"][format!("@oven/bun-{t}")].is_string()
+                    })
+                {
                     continue;
                 }
                 releases.push(Release {
@@ -135,7 +159,10 @@ fn composer_catalog() -> Result<Vec<Release>, RuntimeError> {
 /// The launcher a project's PATH should find.
 pub fn executable(kind: RuntimeKind, dir: &Path) -> PathBuf {
     let name = kind.executable();
-    if cfg!(windows) {
+    if kind == RuntimeKind::Bun {
+        dir.join(LAUNCHERS)
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+    } else if cfg!(windows) {
         dir.join(LAUNCHERS).join(format!("{name}.cmd"))
     } else {
         dir.join(LAUNCHERS).join(name)
@@ -178,12 +205,85 @@ pub fn install(
         RuntimeKind::Composer => {
             install_composer(version, dest, &unpacked, scratch, progress, log)?
         }
+        RuntimeKind::Bun => install_bun(version, &unpacked, scratch, progress, log)?,
         _ => install_npm_package(kind, version, dest, &unpacked, scratch, progress, log)?,
     };
     let raw = serde_json::to_string_pretty(&meta).map_err(std::io::Error::other)?;
     std::fs::write(unpacked.join(META), raw)?;
     std::fs::rename(&unpacked, dest)?;
     Ok(())
+}
+
+/// Bun's build for this system (`@oven/bun-<target>`), as Bun's own npm
+/// package picks it: the binary, and `bunx`, which is the same file (it
+/// tells them apart by name).
+fn install_bun(
+    version: &str,
+    unpacked: &Path,
+    scratch: &Path,
+    progress: &dyn Fn(JobState, u64, Option<u64>),
+    log: &dyn Fn(String),
+) -> Result<ToolMeta, RuntimeError> {
+    let target = bun_target().ok_or(RuntimeError::Unsupported)?;
+    // The regular x64 builds need AVX2.
+    let baseline = if avx2() { "" } else { "-baseline" };
+    let package = format!("@oven/bun-{target}{baseline}");
+    let into = scratch.join("native");
+    fetch_package(&package, version, &into, scratch, progress, log)?;
+
+    let suffix = std::env::consts::EXE_SUFFIX;
+    let binary = into.join("bin").join(format!("bun{suffix}"));
+    if !binary.is_file() {
+        return Err(RuntimeError::Archive(format!(
+            "{package}@{version} has no bun binary"
+        )));
+    }
+    let bin = unpacked.join(LAUNCHERS);
+    std::fs::create_dir_all(&bin)?;
+    let bun = bin.join(format!("bun{suffix}"));
+    std::fs::rename(&binary, &bun)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&bun, std::fs::Permissions::from_mode(0o755))?;
+    }
+    let bunx = bin.join(format!("bunx{suffix}"));
+    if std::fs::hard_link(&bun, &bunx).is_err() {
+        std::fs::copy(&bun, &bunx)?;
+    }
+    let _ = std::fs::remove_dir_all(&into);
+    log(format!("bun and bunx from {package}"));
+    Ok(ToolMeta::default())
+}
+
+/// How Bun names this host's build: `linux-x64`, `linux-aarch64-musl`,
+/// `darwin-aarch64`, `windows-x64`.
+fn bun_target() -> Option<String> {
+    let os = match std::env::consts::OS {
+        "linux" => "linux",
+        "macos" => "darwin",
+        "windows" => "windows",
+        _ => return None,
+    };
+    let arch = match std::env::consts::ARCH {
+        "x86_64" => "x64",
+        "aarch64" => "aarch64",
+        _ => return None,
+    };
+    let musl = os == "linux" && is_musl();
+    Some(format!("{os}-{arch}{}", if musl { "-musl" } else { "" }))
+}
+
+/// Whether this processor runs the regular builds (always true off x64).
+fn avx2() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        std::arch::is_x86_feature_detected!("avx2")
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        true
+    }
 }
 
 fn install_npm_package(
@@ -255,6 +355,11 @@ fn fetch_package(
 ) -> Result<(), RuntimeError> {
     let meta = fetch_metadata(package)?;
     let entry = &meta["versions"][version];
+    if !entry.is_object() {
+        return Err(RuntimeError::Catalog(format!(
+            "{package} {version} doesn't exist"
+        )));
+    }
     let tarball = entry["dist"]["tarball"].as_str().unwrap_or_default();
     let integrity = entry["dist"]["integrity"].as_str().unwrap_or_default();
     // The registry names the tarball; it must still come from the registry.
@@ -585,6 +690,43 @@ mod tests {
         write_launcher(dir.path(), dir.path(), "pnpm", None, "pnpm").unwrap();
         assert!(!needs_reinstall(RuntimeKind::Pnpm, dir.path()));
         assert!(!needs_reinstall(RuntimeKind::Yarn, dir.path()));
+    }
+
+    /// Installs a real Bun and npm from the registry and runs them. Network:
+    /// `cargo test -p locdev-runtimes -- --ignored installs_bun_and_npm`.
+    #[test]
+    #[ignore = "downloads Bun and npm from the npm registry"]
+    fn installs_bun_and_npm() {
+        let dir = tempfile::tempdir().unwrap();
+        for (kind, version, programs) in [
+            (RuntimeKind::Bun, "1.4.5", ["bun", "bunx"]),
+            (RuntimeKind::Npm, "11.6.0", ["npm", "npx"]),
+        ] {
+            assert!(catalog(kind).unwrap().iter().any(|r| r.version == version));
+            let dest = dir.path().join(kind.executable()).join(version);
+            std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+            let scratch = dir.path().join("scratch").join(kind.executable());
+            install(kind, version, &dest, &scratch, &|_, _, _| {}, &|l| {
+                eprintln!("{l}")
+            })
+            .unwrap();
+            let exe = executable(kind, &dest);
+            for program in programs {
+                let file = exe.file_name().unwrap().to_string_lossy().replacen(
+                    kind.executable(),
+                    program,
+                    1,
+                );
+                let out = std::process::Command::new(exe.with_file_name(file))
+                    .arg("--version")
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "{program}: {out:?}");
+                assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), version);
+            }
+        }
+        assert!(published(RuntimeKind::Pnpm, "9.12.0").unwrap());
+        assert!(!published(RuntimeKind::Pnpm, "9.999.0").unwrap());
     }
 
     /// Installs a real pnpm 12 from the registry and runs it. Network:

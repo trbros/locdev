@@ -139,6 +139,7 @@ impl Daemon {
             restart_on_failure: false,
             notes,
         })?;
+        self.lan_helper(&project.name).await;
         Ok(())
     }
 
@@ -466,13 +467,32 @@ impl Daemon {
 
 /// What every project process gets so its dev server answers the proxy: the
 /// site's hostnames for Vite-based tools, which otherwise reject `*.test`
-/// (`.localhost` is always allowed). Only this process's environment.
+/// (`.localhost` is always allowed), and for Angular's server-side rendering,
+/// which answers 400 to any other host and only believes the proxy's headers
+/// (HTTPS, above all) when told to. Only this process's environment.
 fn proxy_env(project: &Project) -> Vec<(String, String)> {
-    vec![(
-        "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS".into(),
-        format!("{0}.{TLD},.{0}.{TLD}", project.name),
-    )]
+    let name = &project.name;
+    [
+        (PROXY_KEYS[0], format!("{name}.{TLD},.{name}.{TLD}")),
+        (
+            PROXY_KEYS[1],
+            format!("{name}.{TLD},*.{name}.{TLD},localhost,127.0.0.1"),
+        ),
+        (
+            PROXY_KEYS[2],
+            "x-forwarded-for,x-forwarded-host,x-forwarded-port,x-forwarded-proto".into(),
+        ),
+    ]
+    .map(|(key, value)| (key.to_string(), value))
+    .to_vec()
 }
+
+/// The variables `proxy_env` sets.
+pub(super) const PROXY_KEYS: [&str; 3] = [
+    "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS",
+    "NG_ALLOWED_HOSTS",
+    "NG_TRUST_PROXY_HEADERS",
+];
 
 /// The supervisor sees a process as stopped when its shell exits; the dev
 /// server under it can hold the port a moment longer, and starting again
@@ -491,17 +511,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn allows_the_site_hosts_for_vite() {
+    fn allows_the_site_hosts_for_dev_servers() {
         let project = Project {
             name: "shop".into(),
             ..Default::default()
         };
-        assert_eq!(
-            proxy_env(&project),
-            vec![(
-                "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS".to_string(),
-                "shop.test,.shop.test".to_string()
-            )]
-        );
+        let env = proxy_env(&project);
+        assert_eq!(env[0].1, "shop.test,.shop.test");
+        assert_eq!(env[1].1, "shop.test,*.shop.test,localhost,127.0.0.1");
+        let keys: Vec<_> = env.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, PROXY_KEYS);
     }
 }

@@ -8,6 +8,7 @@ mod dns;
 mod editor;
 mod email;
 mod env;
+mod lan;
 mod mail;
 mod observe;
 mod output;
@@ -111,6 +112,9 @@ enum Command {
     /// Share a running site on the internet through a tunnel (Cloudflare Quick Tunnels).
     #[command(subcommand)]
     Tunnel(tunnel::TunnelCommand),
+    /// Open a site on your phone: devices on the same Wi-Fi reach it at this computer's address.
+    #[command(subcommand)]
+    Lan(lan::LanCommand),
     /// The Debug Center: exceptions, dumps, log errors, HTTP 5xx and process failures of your sites.
     #[command(subcommand)]
     Debug(debug::DebugCommand),
@@ -368,8 +372,16 @@ enum RuntimeCommand {
         #[arg(long)]
         all: bool,
     },
-    /// Download, verify and install a version ("22", "22.11.0", "lts", "latest").
-    Install { kind: RuntimeKind, version: String },
+    /// Download, verify and install a version ("22", "22.11.0", "lts", "latest", ">=20 <23"), or what a site needs (`--site shop`).
+    Install {
+        #[arg(required_unless_present = "site")]
+        kind: Option<RuntimeKind>,
+        #[arg(required_unless_present = "site")]
+        version: Option<String>,
+        /// Install every version this site asks for that isn't here.
+        #[arg(long, conflicts_with_all = ["kind", "version"])]
+        site: Option<String>,
+    },
     /// Install the newest release of an installed line ("22", "8.3").
     Update {
         kind: RuntimeKind,
@@ -726,6 +738,7 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Subdomain(command) => return subdomain::run(command, &paths, out).await,
         Command::Park(args) => return park::run(args, &paths, out).await,
         Command::Php(command) => return php::run(command, &paths, out).await,
+        Command::Lan(command) => return lan::run(command, &paths, out).await,
         Command::Tunnel(command) => return tunnel::run(command, &paths, out).await,
         Command::Editor(command) => return editor::run(command, &paths, out).await,
         Command::Metrics { site, reset } => {

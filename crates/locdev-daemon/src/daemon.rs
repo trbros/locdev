@@ -43,10 +43,12 @@ mod extensions;
 mod folders;
 mod git;
 mod github;
+mod lan;
 mod mail;
 mod park;
 mod phpini;
 mod procs;
+mod readme;
 mod remote;
 mod scaffold;
 mod servers;
@@ -82,6 +84,7 @@ pub struct Daemon {
     services: services::ServicesState,
     park: park::ParkState,
     tunnels: tunnels::TunnelsState,
+    lan: lan::LanState,
     updates: updates::UpdatesState,
     editors: editors::EditorsState,
     debug: debug::DebugState,
@@ -202,6 +205,7 @@ impl Daemon {
             services,
             park,
             tunnels: Default::default(),
+            lan: Default::default(),
             updates: Default::default(),
             editors: Default::default(),
             debug: debug::DebugState::load(&paths.data_dir.join("observe")),
@@ -626,6 +630,12 @@ impl Daemon {
             | Request::TunnelStart { .. }
             | Request::TunnelStop { .. }
             | Request::TunnelLogs { .. } => self.tunnel_request(request).await,
+
+            Request::LanList | Request::LanStart { .. } | Request::LanStop { .. } => {
+                self.lan_request(request).await
+            }
+
+            Request::SiteReadme { site } => self.site_readme(&site).await,
 
             Request::PhpConfigLines
             | Request::PhpConfig { .. }
@@ -1391,6 +1401,7 @@ impl Daemon {
         let removed = self.project(name).await?;
         // Stop without holding the registry lock: it can take seconds.
         self.tunnel_stop(name).await;
+        self.lan_stop(name);
         self.stop_all_of(name).await;
         let mut registry = self.registry.lock().await;
         registry.remove(name)?;
@@ -1581,6 +1592,7 @@ pub(crate) fn route_of(p: &locdev_core::model::Project) -> Route {
     Route {
         name: p.name.clone(),
         port: p.port,
+        helper: p.dev_server.as_ref().and_then(|d| d.port),
         secure: p.secure,
         subdomains,
         exclusive: !p.subdomains.wildcard,

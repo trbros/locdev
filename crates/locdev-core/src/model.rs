@@ -732,9 +732,10 @@ impl RuntimeKind {
         }
     }
 
-    /// npm ships inside every Node.js release and follows its version.
-    pub fn pinnable(self) -> bool {
-        self != Self::Npm
+    /// npm ships inside every Node.js release: without a version of its own
+    /// it is the one of the Node.js in use.
+    pub fn bundled(self) -> bool {
+        self == Self::Npm
     }
 }
 
@@ -918,6 +919,10 @@ pub struct ResolvedRuntime {
     /// or that the chosen one does not (`engines.node: >=22`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unmet: Option<Requirement>,
+    /// What to ask `InstallRuntime` for to get the version the project
+    /// wants, when it isn't here and LocDev can download it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub install: Option<String>,
 }
 
 /// Today's date in UTC as `YYYY-MM-DD`.

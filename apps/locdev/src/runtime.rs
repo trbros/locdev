@@ -31,15 +31,39 @@ pub async fn run(command: RuntimeCommand, paths: &Paths, out: &Output) -> anyhow
             );
         }
 
-        RuntimeCommand::Install { kind, version } => {
-            let request = Request::InstallRuntime { kind, version };
-            let Response::Runtimes { runtimes } = daemon_call(paths, request).await? else {
-                bail!("unexpected response from daemon");
+        RuntimeCommand::Install {
+            kind,
+            version,
+            site,
+        } => {
+            let wanted: Vec<(RuntimeKind, String)> = match (kind, version) {
+                (Some(kind), Some(version)) => vec![(kind, version)],
+                _ => {
+                    let view = crate::site::resolve(paths, site).await?;
+                    let wanted: Vec<_> = view
+                        .runtimes
+                        .iter()
+                        .filter_map(|r| Some((r.kind, r.install.clone()?)))
+                        .collect();
+                    if wanted.is_empty() {
+                        out.message(&format!("{} has everything it asks for", view.project.name));
+                    }
+                    wanted
+                }
             };
-            let exact = job_of(&runtimes, kind)
-                .map(|j| j.version.clone())
-                .unwrap_or_default();
-            return wait_for_install(paths, kind, &exact, out).await;
+            for (kind, version) in wanted {
+                let request = Request::InstallRuntime { kind, version };
+                let Response::Runtimes { runtimes } = daemon_call(paths, request).await? else {
+                    bail!("unexpected response from daemon");
+                };
+                let exact = job_of(&runtimes, kind)
+                    .map(|j| j.version.clone())
+                    .unwrap_or_default();
+                let code = wait_for_install(paths, kind, &exact, out).await?;
+                if code != ExitCode::SUCCESS {
+                    return Ok(code);
+                }
+            }
         }
 
         RuntimeCommand::Update { kind, line } => {

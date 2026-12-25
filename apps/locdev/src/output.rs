@@ -29,6 +29,7 @@ mod editor;
 mod email;
 mod env;
 mod git;
+mod lan;
 mod mail;
 mod park;
 mod php;
@@ -288,10 +289,10 @@ impl Output {
     }
 
     fn runtime(&self, info: &RuntimeInfo) {
-        let default = match (&info.default, info.kind.pinnable()) {
+        let default = match (&info.default, info.kind.bundled()) {
             (Some(d), _) => format!("default {d}"),
-            (None, false) => "follows Node.js".into(),
-            (None, true) => "no default (system PATH)".into(),
+            (None, true) => "follows Node.js".into(),
+            (None, false) => "no default (system PATH)".into(),
         };
         println!(
             "{}  {}",
@@ -586,6 +587,10 @@ impl Output {
                     )
                 );
             }
+        }
+        if view.runtimes.iter().any(|r| r.install.is_some()) {
+            let hint = format!("locdev runtime install --site {}", p.name);
+            println!("  {:<8} {}", "", self.paint(Style::Cyan, &hint));
         }
         if let Some(url) = &view.direct_url {
             println!("  direct   {}", self.paint(Style::Dim, url));

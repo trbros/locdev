@@ -45,6 +45,13 @@ pub struct Versions {
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
+        // The system's certificates, so downloads also work behind an antivirus or
+        // a company proxy that inspects HTTPS.
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
         .timeout_global(Some(Duration::from_secs(20)))
         .user_agent(concat!("locdev/", env!("CARGO_PKG_VERSION")))
         .build()

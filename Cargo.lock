@@ -1237,7 +1237,7 @@ dependencies = [
 
 [[package]]
 name = "definitions"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2575,6 +2575,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "if-addrs"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "66e27d2dfde140aa27f47efd755d684f7149e8144084b1ccca0c09870b1fca05"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3163,7 +3173,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 
 [[package]]
 name = "locdev"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3181,7 +3191,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-actions"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "locdev-frameworks",
@@ -3195,7 +3205,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-config"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "jsonc-parser",
  "locdev-core",
@@ -3216,7 +3226,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-core"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "directories",
  "serde",
@@ -3228,11 +3238,12 @@ dependencies = [
 
 [[package]]
 name = "locdev-daemon"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "argon2",
  "futures-util",
+ "if-addrs",
  "keyring",
  "locdev-actions",
  "locdev-config",
@@ -3260,6 +3271,7 @@ dependencies = [
  "notify",
  "notify-rust",
  "portable-pty",
+ "qrcode",
  "serde",
  "serde_json",
  "static_vcruntime",
@@ -3275,7 +3287,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-db"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "locdev-env",
@@ -3290,7 +3302,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-deploy"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-config",
  "locdev-core",
@@ -3305,7 +3317,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-deps"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3317,7 +3329,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-desktop"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "glib",
  "locdev-core",
@@ -3338,7 +3350,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-dns"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "tokio",
  "tracing",
@@ -3346,7 +3358,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-email"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-config",
  "locdev-core",
@@ -3358,7 +3370,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-env"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "keyring",
  "locdev-core",
@@ -3372,7 +3384,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-frameworks"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "minisign",
@@ -3387,7 +3399,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-git"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3396,7 +3408,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-github"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "keyring",
  "locdev-core",
@@ -3407,7 +3419,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-ipc"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "futures-util",
  "locdev-core",
@@ -3422,7 +3434,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-mail"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "locdev-env",
@@ -3437,7 +3449,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-observe"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3447,7 +3459,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-platform"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3458,7 +3470,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-proxy"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "bytes",
  "http-body-util",
@@ -3475,7 +3487,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-runtimes"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -3491,7 +3503,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-scaffold"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "locdev-frameworks",
@@ -3502,7 +3514,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-services"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "flate2",
  "locdev-core",
@@ -3516,7 +3528,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-tls"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "locdev-core",
  "rcgen",
@@ -3531,7 +3543,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-tunnel"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "flate2",
  "locdev-core",
@@ -5199,6 +5211,12 @@ name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
+
+[[package]]
+name = "qrcode"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d"
 
 [[package]]
 name = "quick-xml"
@@ -7632,6 +7650,7 @@ dependencies = [
  "percent-encoding",
  "rustls",
  "rustls-pki-types",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "ureq-proto",
