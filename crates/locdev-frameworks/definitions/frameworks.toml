@@ -11,7 +11,7 @@
 # together with the engine, and then bump `format`.
 
 format = 2
-revision = 2026112501
+revision = 2026122501
 min_locdev = "0.1.0"
 
 # ── PHP ─────────────────────────────────────────────────────────────────────
@@ -225,7 +225,7 @@ name = "SolidStart"
 category = "framework"
 family = "vite"
 priority = 85
-docs = "https://docs.solidjs.com/solid-start"
+docs = "https://start.solidjs.com"
 runtimes = ["node"]
 detect.any = [{ npm = "@solidjs/start" }]
 version = [{ npm = "@solidjs/start" }]
@@ -504,7 +504,7 @@ version = [{ npm = "svelte" }]
 id = "solid"
 name = "SolidJS"
 category = "ui"
-docs = "https://docs.solidjs.com/quick-start"
+docs = "https://docs.solidjs.com/getting-started/quick-start"
 services = ["storybook", "mock"]
 detect.any = [{ npm = "solid-js" }]
 version = [{ npm = "solid-js" }]

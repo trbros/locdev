@@ -54,6 +54,8 @@ App 0.21.0 con daemon y CLI 0.20.0.
 - Las descargas fallaban detrás de un antivirus o un proxy de empresa que
   inspecciona HTTPS: LocDev ahora confía en los certificados en los que confía
   el sistema.
+- Los enlaces de la documentación de Solid y SolidStart, que cambiaron con la
+  versión 2 de Solid. Los proyectos nuevos con ella se reconocen y se ejecutan.
 
 ## [0.20.0] - 2026-12-25
 

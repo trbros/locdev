@@ -60,6 +60,8 @@ App 0.21.0 with daemon and CLI 0.20.0.
   at the approval of build scripts.
 - Downloads failed behind an antivirus or a company proxy that inspects
   HTTPS: LocDev now trusts the certificates the system trusts.
+- The documentation links of Solid and SolidStart, which Solid 2 moved. New
+  Solid 2 projects are recognized and run.
 
 ## [0.20.0] - 2026-12-25
 
