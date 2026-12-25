@@ -1658,13 +1658,13 @@
   },
   {
    "name": "mail-builder",
-   "version": "2.0.1",
+   "version": "2.0.2",
    "license": "Apache-2.0 OR MIT",
    "url": "https://github.com/stalwartlabs/mail-builder"
   },
   {
    "name": "mail-parser",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "license": "Apache-2.0 OR MIT",
    "url": "https://github.com/stalwartlabs/mail-parser"
   },
@@ -1785,12 +1785,6 @@
   {
    "name": "nix",
    "version": "0.28.0",
-   "license": "MIT",
-   "url": "https://github.com/nix-rust/nix"
-  },
-  {
-   "name": "nix",
-   "version": "0.31.4",
    "license": "MIT",
    "url": "https://github.com/nix-rust/nix"
   },
@@ -2966,7 +2960,7 @@
   },
   {
    "name": "tar",
-   "version": "0.4.46",
+   "version": "0.4.47",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/composefs/tar-rs"
   },
@@ -3206,13 +3200,13 @@
   },
   {
    "name": "tracing",
-   "version": "0.1.44",
+   "version": "0.1.45",
    "license": "MIT",
    "url": "https://github.com/tokio-rs/tracing"
   },
   {
    "name": "tracing-attributes",
-   "version": "0.1.31",
+   "version": "0.1.32",
    "license": "MIT",
    "url": "https://github.com/tokio-rs/tracing"
   },
@@ -3230,7 +3224,7 @@
   },
   {
    "name": "tracing-subscriber",
-   "version": "0.3.23",
+   "version": "0.3.24",
    "license": "MIT",
    "url": "https://github.com/tokio-rs/tracing"
   },
@@ -3956,7 +3950,7 @@
   },
   {
    "name": "zip",
-   "version": "9.9.0",
+   "version": "9.10.0",
    "license": "MIT",
    "url": "https://github.com/zip-rs/zip2"
   },
@@ -4354,9 +4348,9 @@
   },
   {
    "name": "@isaacs/nonrecursive-glob-match",
-   "version": "1.1.0",
+   "version": "1.1.10",
    "license": "BlueOak-1.0.0",
-   "url": null
+   "url": "https://github.com/isaacs/nonrecursive-glob-match#readme"
   },
   {
    "name": "@jridgewell/gen-mapping",
@@ -4720,7 +4714,7 @@
   },
   {
    "name": "brace-expansion",
-   "version": "5.0.12",
+   "version": "5.1.6",
    "license": "MIT",
    "url": "https://github.com/juliangruber/brace-expansion#readme"
   },
@@ -4834,15 +4828,9 @@
   },
   {
    "name": "cross-spawn",
-   "version": "7.0.6",
+   "version": "7.1.2",
    "license": "MIT",
    "url": "https://github.com/moxystudio/node-cross-spawn"
-  },
-  {
-   "name": "cssesc",
-   "version": "3.0.0",
-   "license": "MIT",
-   "url": "https://mths.be/cssesc"
   },
   {
    "name": "debounce-fn",
@@ -5332,7 +5320,7 @@
   },
   {
    "name": "minimatch",
-   "version": "11.0.9",
+   "version": "11.0.22",
    "license": "BlueOak-1.0.0",
    "url": "https://github.com/isaacs/minimatch#readme"
   },
@@ -5494,7 +5482,7 @@
   },
   {
    "name": "postcss-selector-parser",
-   "version": "7.1.7",
+   "version": "7.2.1",
    "license": "MIT",
    "url": "https://github.com/postcss/postcss-selector-parser"
   },
@@ -5602,13 +5590,13 @@
   },
   {
    "name": "semver",
-   "version": "6.3.1",
+   "version": "6.3.2",
    "license": "ISC",
    "url": "https://github.com/npm/node-semver#readme"
   },
   {
    "name": "semver",
-   "version": "7.8.5",
+   "version": "7.8.6",
    "license": "ISC",
    "url": "https://github.com/npm/node-semver#readme"
   },
