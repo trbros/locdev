@@ -14,6 +14,7 @@ import { handleScaffold } from "./mock-scaffold";
 import { handleMail } from "./mock-mail";
 import { handlePark } from "./mock-park";
 import { handlePhp } from "./mock-php";
+import { handleLan, README } from "./mock-lan";
 import { handleTunnels } from "./mock-tunnels";
 import { handleDebug } from "./mock-debug";
 import { handleEditors } from "./mock-editors";
@@ -284,7 +285,6 @@ const runtimes: RuntimeInfo[] = [
     ],
   }),
   info("npm", {
-    downloads: false,
     versions: [
       { version: "10.9.4", source: "managed", executable: `${RT}/node/22.23.4/bin/npm`, origin: "node 22.23.4" },
       { version: "10.8.2", source: "managed", executable: `${RT}/node/18.20.8/bin/npm`, origin: "node 18.20.8" },
@@ -299,7 +299,7 @@ const runtimes: RuntimeInfo[] = [
   info("yarn", {
     versions: [{ version: "1.22.22", source: "system", executable: "~/.yarn/bin/yarn", origin: "yarn" }],
   }),
-  info("bun", { downloads: false, versions: [] }),
+  info("bun", { versions: [] }),
   info("composer", {
     versions: [
       {
@@ -335,6 +335,24 @@ const phpCatalog: Release[] = [
 const byVersion = (a: RuntimeVersion, b: RuntimeVersion) =>
   b.version.localeCompare(a.version, undefined, { numeric: true });
 
+const releases = (...versions: string[]): Release[] => versions.map((version) => ({ version, lts: null, date: "" }));
+const TOOL_CATALOG: Partial<Record<RuntimeKind, Release[]>> = {
+  npm: releases("11.6.0", "10.9.4", "9.9.4"),
+  pnpm: releases("12.31.0", "11.4.1", "10.18.3", "9.15.9", "9.12.0"),
+  yarn: releases("4.10.3", "4.5.0", "1.22.22"),
+  bun: releases("1.4.5", "1.3.12", "1.2.23"),
+  composer: releases("2.11.1", "2.8.12"),
+};
+
+/** What the sites' own files ask for (package.json, lockfiles). */
+const REQUIRED: Record<string, [RuntimeKind, string, string][]> = {
+  landing: [
+    ["node", ">=26", "package.json (engines)"],
+    ["pnpm", "9.12.0", "package.json (packageManager)"],
+    ["bun", ">=1.2", "bun.lock"],
+  ],
+};
+
 /** Mirrors the daemon (simplified): the project's own pin, else the default. */
 function resolveRuntimes(p: ProjectView): ResolvedRuntime[] {
   const wanted: RuntimeKind[] = ["laravel", "wordpress", "php"].includes(p.kind)
@@ -342,14 +360,39 @@ function resolveRuntimes(p: ProjectView): ResolvedRuntime[] {
     : ["next", "node"].includes(p.kind)
       ? ["node", "pnpm"]
       : [];
-  return wanted.flatMap((kind) => {
+  const resolved: ResolvedRuntime[] = wanted.flatMap((kind) => {
     const info = runtimes.find((r) => r.kind === kind)!;
     const own = kind === "node" ? p.node : kind === "php" ? p.php : p.tools?.[kind];
     const requested = own ?? info.default;
     if (!requested) return [];
     const version = info.versions.find((v) => versionMatches(requested, v.version)) ?? null;
-    return [{ kind, requested, pinned: own !== undefined, version, from: own ? "projects.toml" : "default" }];
+    return [
+      {
+        kind,
+        requested,
+        pinned: own !== undefined,
+        version,
+        from: own ? "projects.toml" : "default",
+        install: version ? null : requested,
+      },
+    ];
   });
+  for (const [kind, constraint, file] of REQUIRED[p.name] ?? []) {
+    const exact = /^\d/.test(constraint);
+    const least = Number(constraint.replace(/^\D+/, "").split(".")[0]);
+    const version =
+      runtimes
+        .find((r) => r.kind === kind)!
+        .versions.find((v) => (exact ? v.version === constraint : Number(v.version.split(".")[0]) >= least)) ?? null;
+    const fallback = resolved.find((r) => r.kind === kind);
+    const next: ResolvedRuntime =
+      !version && !exact && fallback
+        ? { ...fallback, unmet: { kind, constraint, exact, file }, install: constraint }
+        : { kind, requested: constraint, pinned: exact, version, from: file, install: version ? null : constraint };
+    if (fallback) resolved.splice(resolved.indexOf(fallback), 1, next);
+    else resolved.push(next);
+  }
+  return resolved;
 }
 
 /** Version → sites, like the daemon's `usage`. */
@@ -566,14 +609,21 @@ async function handle(req: Request): Promise<Response> {
     case "runtime_catalog":
       await delay(250);
       if (req.kind === "php") return { type: "catalog", releases: structuredClone(phpCatalog) };
-      if (req.kind !== "node") throw new DaemonError("app", "LocDev can't download this one", "NOT_RUNNABLE");
-      return { type: "catalog", releases: structuredClone(catalog) };
+      return { type: "catalog", releases: structuredClone(TOOL_CATALOG[req.kind] ?? catalog) };
+    case "site_readme":
+      return { type: "readme", readme: README[req.site] ?? null };
+    case "lan_list":
+    case "lan_start":
+    case "lan_stop":
+      if (req.type !== "lan_list") await delay(200);
+      return handleLan(req);
     case "install_runtime": {
-      const releases = req.kind === "php" ? phpCatalog : catalog;
+      const releases = req.kind === "php" ? phpCatalog : (TOOL_CATALOG[req.kind] ?? catalog);
       const release =
         req.version === "lts"
           ? releases.find((r) => r.lts)
-          : releases.find((r) => versionMatches(req.version, r.version));
+          : (releases.find((r) => versionMatches(req.version.replace(/^[^\d]+/, ""), r.version)) ??
+            (req.version === "latest" ? releases[0] : undefined));
       if (!release) throw new DaemonError("app", `no release matches '${req.version}'`, "NOT_FOUND");
       simulateInstall(req.kind, release.version);
       return { type: "runtimes", runtimes: withUsage() };
@@ -1196,6 +1246,31 @@ const notifications: Notification[] = [
     delivered: false,
     dedup: "fail:wp-agency:1",
   },
+  // Enough of them to see the page with several sites.
+  ...Array.from({ length: 34 }, (_, i): Notification => {
+    const [project, category, severity, title] = (
+      [
+        ["impulz", "dependency_update", "info", "{n} updates for impulz.test"],
+        ["lyrius", "workflow", "error", "CI failed on main (lyrius.test)"],
+        ["lyrius", "dependency_update", "info", "{n} updates for lyrius.test"],
+        [null, "runtime", "info", "Node.js 22.23.{n} is out"],
+      ] as const
+    )[i % 4];
+    return {
+      id: -1 - i,
+      category,
+      severity,
+      title: title.replace("{n}", String(i + 1)),
+      body: category === "dependency_update" ? "react 19.2.0 → 19.3.1\nvite 8.1.0 → 8.3.8" : "",
+      project,
+      link: null,
+      created_at: now - (6 + i) * 3600_000,
+      read: i % 9 === 8,
+      dismissed: false,
+      delivered: true,
+      dedup: `sample:${i}`,
+    };
+  }),
 ];
 
 let settings: Settings = {

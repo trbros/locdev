@@ -10,6 +10,7 @@ import {
   Play,
   RotateCw,
   Share2,
+  Smartphone,
   Square,
   Trash2,
 } from "lucide-react";
@@ -49,7 +50,7 @@ export function useSiteActions(site: ProjectView): SiteAction[][] {
   const action = useProjectAction();
   const editor = useDefaultEditorName();
   const openEditor = useOpenInEditor();
-  const { setEditing, setRemoving, tabs, openInNewTab, setSharing } = useUi();
+  const { setEditing, setRemoving, tabs, openInNewTab, setSharing, setPhone } = useUi();
   const state = site.process.state;
   const running = state === "running";
   const busy = action.isPending || state === "stopping";
@@ -80,6 +81,13 @@ export function useSiteActions(site: ProjectView): SiteAction[][] {
         icon: RotateCw,
         run: () => run("restart_project"),
         disabled: busy || !running,
+      },
+      {
+        id: "phone",
+        label: t("Open on your phone…"),
+        icon: Smartphone,
+        run: () => setPhone(site.name),
+        disabled: !site.port,
       },
       {
         id: "share",

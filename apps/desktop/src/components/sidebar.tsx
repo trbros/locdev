@@ -159,9 +159,10 @@ function NavEntry({ view, expanded }: { view: ViewDef; expanded: boolean }) {
       badge={badge}
       soon={view.soon}
       trailing={
+        // The badge has the room; the shortcut is in the command palette too.
         submenu ? (
           <ChevronDown className={cn("size-3.5 transition-transform", !open && "-rotate-90")} />
-        ) : expanded && !view.soon ? (
+        ) : expanded && !view.soon && !badge ? (
           <span className="font-mono text-[10px] text-muted-foreground/60 opacity-0 transition-opacity group-hover/nav:opacity-100">
             {shortcut}
           </span>

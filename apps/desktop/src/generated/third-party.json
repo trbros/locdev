@@ -1357,6 +1357,12 @@
    "url": "https://github.com/hsivonen/idna_adapter"
   },
   {
+   "name": "if-addrs",
+   "version": "0.16.0",
+   "license": "MIT OR BSD-3-Clause",
+   "url": "https://github.com/messense/if-addrs"
+  },
+  {
    "name": "image",
    "version": "0.25.10",
    "license": "MIT OR Apache-2.0",
@@ -2405,6 +2411,12 @@
    "version": "0.1.30",
    "license": "BSD-3-Clause OR Apache-2.0",
    "url": "https://github.com/awxkee/pxfm"
+  },
+  {
+   "name": "qrcode",
+   "version": "0.15.0",
+   "license": "MIT OR Apache-2.0",
+   "url": "https://github.com/kennytm/qrcode-rust"
   },
   {
    "name": "quick-xml",
@@ -5389,6 +5401,12 @@
    "version": "1.74.0",
    "license": "ISC",
    "url": "https://lucide.dev"
+  },
+  {
+   "name": "marked",
+   "version": "18.4.4",
+   "license": "MIT",
+   "url": "https://marked.js.org"
   },
   {
    "name": "merge-stream",

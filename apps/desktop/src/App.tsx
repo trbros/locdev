@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AppContextMenu } from "@/components/app-context-menu";
 import { CommandPalette } from "@/components/command-palette";
+import { PhoneDialog } from "@/components/lan";
 import { ShareSiteDialog } from "@/pages/tunnels";
 import { RemoveSiteDialog } from "@/components/remove-site-dialog";
 import { Sidebar } from "@/components/sidebar";
@@ -14,6 +15,7 @@ import { StatusBar } from "@/components/status-bar";
 import { TitleBar } from "@/components/title-bar";
 import { useNotifications, useProjectAction, useProjects } from "@/hooks/use-daemon";
 import { useOpenInEditor } from "@/hooks/use-editors";
+import { useOpenNotification } from "@/hooks/use-open-notification";
 import { useShortcutMap } from "@/lib/shortcuts";
 import { openInBrowser, revealFolder } from "@/lib/system";
 import { backend, request } from "@/lib/daemon";
@@ -23,7 +25,7 @@ import type { Notification as DaemonNotification } from "@/lib/protocol";
 import { useUi } from "@/lib/ui-state";
 import { ComingSoonView } from "@/pages/coming-soon";
 import { DashboardView } from "@/pages/dashboard";
-import { NotificationsView, useOpenNotification } from "@/pages/notifications";
+import { NotificationsView } from "@/pages/notifications";
 import { RuntimesView } from "@/pages/runtimes";
 import { ServicesView } from "@/pages/services";
 import { useAutoUpdate } from "@/hooks/use-updates";
@@ -83,6 +85,7 @@ export default function App() {
       <EditSiteDialog />
       <RemoveSiteDialog />
       <ShareSiteDialog />
+      <PhoneDialog />
     </>
   );
 }
@@ -274,9 +277,12 @@ function useBoot() {
           description: error instanceof Error ? error.message : String(error),
         });
       }
-      await client.invalidateQueries();
-      // Let the first frame with data paint before the window swaps in.
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // With the data in when it's quick; what isn't (the first scan for
+      // runtimes takes seconds) finishes in the open window. Never wait for a
+      // frame here: the window is still hidden and gets none.
+      const data = client.invalidateQueries();
+      await Promise.race([data, new Promise((resolve) => setTimeout(resolve, 250))]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
       await backend.ready();
     })();
   }, [client]);

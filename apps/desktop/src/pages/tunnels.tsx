@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Copy, Download, ExternalLink, Globe, Lock, ScrollText, Share2, Square } from "lucide-react";
 
+import { LanSection } from "@/components/lan";
 import { Page, Section, useCrumbs } from "@/components/page";
 import { Led, type Tone } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,7 @@ export function TunnelsView() {
   return (
     <Page view={view} title={sub.label} description={sub.description} crumbs={crumbs} wide>
       <div className="flex flex-col gap-8">
+        <LanSection />
         <p className="max-w-3xl text-[13px] text-muted-foreground">
           {t(
             "Share a running site on the internet for a demo or a webhook. LocDev runs the provider's own program and shares only that site's server: never the proxy, a database or LocDev itself. Stop it when you're done; it also ends when LocDev stops.",

@@ -288,6 +288,43 @@ export type RemoteResponse =
 
 // ── Tunnels (`locdev tunnel`) ─────────────────────────────────────────────────
 
+export interface LanAddress {
+  /** `http://192.168.0.7:8800` */
+  url: string;
+  interface: string;
+  /** The URL as a QR code: one string per row, `1` for a dark square. */
+  qr: string[];
+}
+
+/** A site open to devices on the same network (`locdev lan`). */
+export interface LanShare {
+  site: string;
+  port: number;
+  helper_port?: number | null;
+  /** The likeliest first; empty while the computer has no network. */
+  addresses: LanAddress[];
+  started_at: number;
+  devices: { ip: string; last_seen: number }[];
+}
+
+export type LanRequest =
+  { type: "lan_list" } | { type: "lan_start"; site: string } | { type: "lan_stop"; site: string };
+
+export interface LanStatus {
+  shares: LanShare[];
+  connected: boolean;
+}
+
+/** A site's README, as its overview shows it. */
+export interface Readme {
+  /** Relative to the site's folder. */
+  file: string;
+  /** Markdown, else plain text. */
+  markdown: boolean;
+  text: string;
+  truncated: boolean;
+}
+
 export interface TunnelProgram {
   version: string;
   path: string;
@@ -791,6 +828,8 @@ export interface ResolvedRuntime {
   from: string;
   /** A declared range the chosen version doesn't satisfy. */
   unmet?: Requirement | null;
+  /** What to install so the site gets what it asks for, when LocDev can. */
+  install?: string | null;
 }
 
 export const RUNTIME_LABEL: Record<RuntimeKind, string> = {
@@ -803,8 +842,8 @@ export const RUNTIME_LABEL: Record<RuntimeKind, string> = {
   composer: "Composer",
 };
 
-/** npm ships with each Node.js and follows its version. */
-export const pinnable = (kind: RuntimeKind) => kind !== "npm";
+/** npm ships with each Node.js: without a version of its own, a site uses that one. */
+export const bundled = (kind: RuntimeKind) => kind === "npm";
 
 /** The runtime a package manager runs on. */
 export const RUNS_ON: Partial<Record<RuntimeKind, RuntimeKind>> = {
@@ -1044,6 +1083,8 @@ export type Request =
   | ParkRequest
   | PhpRequest
   | TunnelRequest
+  | LanRequest
+  | { type: "site_readme"; site: string }
   | UpdateRequest
   | EditorRequest
   | DebugRequest
@@ -1074,6 +1115,8 @@ export type Response =
   | ParkResponse
   | PhpResponse
   | TunnelResponse
+  | ({ type: "lan_shares" } & LanStatus)
+  | { type: "readme"; readme: Readme | null }
   | UpdateResponse
   | EditorResponse
   | DebugResponse
