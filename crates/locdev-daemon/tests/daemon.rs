@@ -100,6 +100,12 @@ impl Drop for Daemon {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // What the daemon was doing when the test failed.
+        if std::thread::panicking() {
+            let log = std::fs::read_to_string(self.paths.daemon_log_file()).unwrap_or_default();
+            let lines: Vec<&str> = log.lines().collect();
+            eprintln!("{}", lines[lines.len().saturating_sub(200)..].join("\n"));
+        }
     }
 }
 

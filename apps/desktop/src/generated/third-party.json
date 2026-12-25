@@ -3116,7 +3116,7 @@
   },
   {
    "name": "tokio",
-   "version": "1.55.0",
+   "version": "1.54.2",
    "license": "MIT",
    "url": "https://github.com/tokio-rs/tokio"
   },
@@ -3693,12 +3693,6 @@
   {
    "name": "windows-interface",
    "version": "0.59.3",
-   "license": "MIT OR Apache-2.0",
-   "url": "https://github.com/microsoft/windows-rs"
-  },
-  {
-   "name": "windows-link",
-   "version": "0.101.0",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/microsoft/windows-rs"
   },
