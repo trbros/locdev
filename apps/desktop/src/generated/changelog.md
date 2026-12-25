@@ -17,6 +17,45 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [0.20.0] - 2026-12-25
+
+App 0.20.0 with daemon and CLI 0.19.0.
+
+### Changed
+
+- Tools → Installers use each project's own installer. On Windows: uv's
+  script, `rustup-init.exe` (Rust and Cargo had no command there), Python
+  from python.org's install manager, Git for Windows' installer, the
+  Symfony CLI's release binary, and pipx through pip. On macOS: python.org's
+  package, Apple's Command Line Tools for Git and Symfony's script. The
+  Rust, Symfony and Git for Windows downloads are checked against the hash
+  the project publishes. winget, Scoop and Homebrew are no longer needed for
+  them (Homebrew still is for pipx).
+- Windows: the app adds its folder to your user `Path` the first time it
+  opens, so `locdev` works in any new terminal, Git Bash included. Settings →
+  About removes it, and it stays removed.
+
+### Fixed
+
+- Windows: the CLI and the daemon didn't start without the Visual C++
+  runtime (`VCRUNTIME140.dll was not found`); it is now built into them.
+- Windows: the `locdev` command failed when the user folder has an accent in
+  its name, and changing the `Path` expanded entries such as
+  `%USERPROFILE%\bin`. It no longer goes through a `locdev.cmd`.
+- Windows: colors show as colors, not as codes like `←[32m`, in the classic
+  console.
+- Windows: installing over a running LocDev, with the app's installer or with
+  `install.ps1`, stops the daemon first instead of failing on the file in use.
+  Uninstalling also takes the folder off the `Path`.
+- Windows: the empty `python` that opens the Microsoft Store no longer counts
+  as Python installed.
+- The app stuttered and used the processor while idle: every screen was drawn
+  again every few seconds even with nothing new, and the status lights
+  animated a shadow on each frame. With the dashboard idle, that work is
+  about 10 times smaller.
+- Settings no longer freezes the window while it reads or changes the start
+  at login.
+
 ## [0.19.2] - 2026-11-25
 
 App 0.19.2 with daemon and CLI 0.18.2.

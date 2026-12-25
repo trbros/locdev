@@ -8,6 +8,44 @@ LocDev の最初の公開バージョンは 0.19.0 です。デスクトップ�
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従います。項目は追加、変更、修正、セキュリティ、互換性のない変更です。インストーラーの提供状況は[公開済みリリース](https://github.com/trbros/locdev/releases)で確認してください。[ドキュメント](https://locdev.app/ja/docs)。
 
+## [0.20.0] - 2026-12-25
+
+アプリ 0.20.0、デーモンと CLI 0.19.0。
+
+### 変更
+
+- ツール → インストーラーは各プロジェクト自身のインストーラーを使います。
+  Windows: uv のスクリプト、`rustup-init.exe` (Rust と Cargo にはコマンドが
+  ありませんでした)、python.org のインストールマネージャーによる Python、Git
+  for Windows のインストーラー、Symfony CLI のリリースバイナリ、pip による
+  pipx。macOS: python.org のパッケージ、Git は Apple の Command Line Tools、
+  Symfony のスクリプト。Rust、Symfony、Git for Windows のダウンロードは、
+  プロジェクトが公開するハッシュで検証します。これらに winget、Scoop、
+  Homebrew は不要になりました (pipx には Homebrew が必要です)。
+- Windows: アプリを初めて開いたときに自身のフォルダーをユーザーの `Path` に
+  追加するので、Git Bash を含む新しいターミナルで `locdev` が使えます。設定 →
+  このアプリについて で削除でき、削除したままになります。
+
+### 修正
+
+- Windows: Visual C++ ランタイムがないと CLI とデーモンが起動しませんでした
+  (`VCRUNTIME140.dll` が見つからない)。ランタイムを組み込みました。
+- Windows: ユーザーフォルダー名に ASCII 以外の文字があると `locdev` コマンドが
+  失敗し、`Path` の変更で `%USERPROFILE%\bin` のような項目が展開されて
+  いました。`locdev.cmd` を経由しなくなりました。
+- Windows: 従来のコンソールで、色が `←[32m` のようなコードではなく色として
+  表示されます。
+- Windows: 実行中の LocDev に上書きインストールすると (アプリのインストーラー、
+  `install.ps1`)、使用中のファイルで失敗せず、先にデーモンを停止します。
+  アンインストール時にはフォルダーを `Path` からも削除します。
+- Windows: Microsoft Store を開くだけの空の `python` を、インストール済みの
+  Python と見なさなくなりました。
+- アプリがカクつき、待機中も CPU を使っていました。新しい情報がなくても数秒ごとに
+  各画面を描き直し、状態ランプは毎フレーム影をアニメーションしていました。
+  ダッシュボードの待機中、この処理は約 10 分の 1 になりました。
+- 設定で、ログイン時の起動を読み取り・変更する間にウィンドウが固まらなくなり
+  ました。
+
 ## [0.19.2] - 2026-11-25
 
 アプリ 0.19.2、デーモンと CLI 0.18.2。
