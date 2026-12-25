@@ -866,7 +866,7 @@
   "Path copied": "パスをコピーしました",
   "Pause": "一時停止",
   "Pending": "未処理",
-  "Per user, no administrator rights: a small script that runs the CLI inside the app.": "ユーザーごと、管理者権限なし: アプリ内の CLI を実行する小さなスクリプトです。",
+  "Per user, no administrator rights: new terminals run the CLI inside the app.": "ユーザーごと、管理者権限なし: 新しいターミナルでアプリ内の CLI が動きます。",
   "Permissions": "権限",
   "Personal access token": "個人用アクセストークン",
   "Pick a running site": "実行中のサイトを選択",

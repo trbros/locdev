@@ -108,7 +108,8 @@ pub fn status() -> ServiceStatus {
 /// Registers `daemon` to start at login. `home_override` carries a custom
 /// `LOCDEV_HOME` into the service environment.
 pub fn install(daemon: &Path, home_override: Option<&Path>) -> io::Result<()> {
-    let daemon = daemon.canonicalize()?;
+    // Not the `\\?\` form: the login command (and `cmd` in it) can't run it.
+    let daemon = locdev_core::paths::plain(daemon.canonicalize()?);
 
     match manager() {
         Manager::SystemdUser => {

@@ -9,6 +9,10 @@ locdev-core.workspace = true
 serde.workspace = true
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
+[target.'cfg(windows)'.dependencies]
+# The user's Path (`locdev` in the terminal), without expanding its variables.
+windows-registry = "0.6"
+
 [dev-dependencies]
 tempfile.workspace = true
 

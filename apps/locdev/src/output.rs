@@ -56,11 +56,21 @@ enum Style {
     Cyan = 36,
 }
 
+/// The classic Windows console prints color codes as text (`←[32m`) until a
+/// program asks it to read them, which this does.
+fn shows_colors() -> bool {
+    #[cfg(windows)]
+    return ratatui::crossterm::ansi_support::supports_ansi();
+    #[cfg(not(windows))]
+    true
+}
+
 impl Output {
     pub fn new(json: bool) -> Self {
         let color = !json
             && std::io::stdout().is_terminal()
-            && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty());
+            && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
+            && shows_colors();
         Self { json, color }
     }
 

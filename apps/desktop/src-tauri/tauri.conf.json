@@ -82,7 +82,8 @@
         "installerIcon": "installer/installer.ico",
         "uninstallerIcon": "icons/icon.ico",
         "headerImage": "installer/nsis-header.bmp",
-        "sidebarImage": "installer/nsis-sidebar.bmp"
+        "sidebarImage": "installer/nsis-sidebar.bmp",
+        "installerHooks": "installer/hooks.nsh"
       },
       "wix": {
         "bannerPath": "installer/wix-banner.bmp",

@@ -37,7 +37,7 @@ pub fn status(dir: &Path) -> TerminalPath {
     #[cfg(windows)]
     {
         TerminalPath {
-            enabled: windows_user_path().is_some_and(|p| p.split(';').any(|d| Path::new(d) == dir)),
+            enabled: crate::winpath::contains(dir),
             files: Vec::new(),
             active,
         }
@@ -67,7 +67,7 @@ pub fn status(dir: &Path) -> TerminalPath {
 pub fn enable(dir: &Path) -> io::Result<TerminalPath> {
     #[cfg(windows)]
     {
-        crate::cli::windows_path(dir, true, true)?;
+        crate::winpath::change(dir, true, true)?;
     }
     #[cfg(not(windows))]
     {
@@ -91,7 +91,7 @@ pub fn enable(dir: &Path) -> io::Result<TerminalPath> {
 pub fn disable(dir: &Path) -> io::Result<TerminalPath> {
     #[cfg(windows)]
     {
-        crate::cli::windows_path(dir, false, false)?;
+        crate::winpath::change(dir, false, false)?;
     }
     #[cfg(not(windows))]
     if let Some(home) = home() {
@@ -197,22 +197,6 @@ fn fish(dir: &Path) -> String {
          fish_add_path --path --prepend {}\n",
         quoted(dir)
     )
-}
-
-#[cfg(windows)]
-fn windows_user_path() -> Option<String> {
-    let output = locdev_core::process::command("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "[Environment]::GetEnvironmentVariable('Path','User')",
-        ])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
 #[cfg(test)]

@@ -40,7 +40,7 @@ pub async fn resolve(paths: &Paths, name: Option<String>) -> anyhow::Result<Proj
         .with_context(|| {
             format!(
                 "{} is not inside a registered site; name one, or register this folder with `locdev add`",
-                cwd.display()
+                locdev_core::paths::plain(cwd.clone()).display()
             )
         })
 }

@@ -12,6 +12,7 @@ pub mod resolver;
 pub mod service;
 pub mod terminal;
 pub mod trust;
+mod winpath;
 
 use serde::Serialize;
 
