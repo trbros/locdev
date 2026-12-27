@@ -43,6 +43,7 @@ const labels = {
 			services: "Serviços",
 			database: "Database Manager",
 			mailbox: "Mailbox",
+			storage: "Armazenamento de arquivos",
 			"email-studio": "Email Studio",
 			"config-files": "Config Files",
 			deploy: "Assistente de deploy",
@@ -98,6 +99,8 @@ const labels = {
 			services: "PostgreSQL, MySQL, MariaDB, MongoDB, Redis e Valkey.",
 			database: "Tabelas, linhas e SQL dos bancos dos sites.",
 			mailbox: "E-mails capturados localmente, sem entrega real.",
+			storage:
+				"Uploads e links assinados no seu computador, ou no S3, R2 e outros.",
 			"email-studio":
 				"Templates de e-mail editados visualmente, com o Blade preservado.",
 			"config-files":
@@ -161,6 +164,7 @@ const labels = {
 			services: "Services",
 			database: "Database Manager",
 			mailbox: "Mailbox",
+			storage: "File storage",
 			"email-studio": "Email Studio",
 			"config-files": "Config Files",
 			deploy: "Deploy assistant",
@@ -214,6 +218,8 @@ const labels = {
 			services: "PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey.",
 			database: "Tables, rows and SQL for your sites' databases.",
 			mailbox: "Email captured locally, never delivered.",
+			storage:
+				"Uploads and signed links on your computer, or on S3, R2 and others.",
 			"email-studio": "Email templates edited visually, Blade kept as written.",
 			"config-files": "Config files with a form, analysis and history.",
 			deploy: "Platforms that fit, requirements and readiness.",
@@ -274,6 +280,7 @@ const labels = {
 			services: "Servicios",
 			database: "Database Manager",
 			mailbox: "Mailbox",
+			storage: "Almacenamiento de archivos",
 			"email-studio": "Email Studio",
 			"config-files": "Config Files",
 			deploy: "Asistente de despliegue",
@@ -331,6 +338,7 @@ const labels = {
 			services: "PostgreSQL, MySQL, MariaDB, MongoDB, Redis y Valkey.",
 			database: "Tablas, filas y SQL de las bases de tus sitios.",
 			mailbox: "Correos capturados localmente, nunca entregados.",
+			storage: "Subidas y enlaces firmados en tu equipo, o en S3, R2 y otros.",
 			"email-studio":
 				"Plantillas de correo editadas visualmente, con Blade intacto.",
 			"config-files":
@@ -394,6 +402,7 @@ const labels = {
 			services: "サービス",
 			database: "Database Manager",
 			mailbox: "Mailbox",
+			storage: "ファイルストレージ",
 			"email-studio": "Email Studio",
 			"config-files": "Config Files",
 			deploy: "デプロイアシスタント",
@@ -447,6 +456,7 @@ const labels = {
 			services: "PostgreSQL、MySQL、MariaDB、MongoDB、Redis、Valkey。",
 			database: "サイトのデータベースのテーブル、行、SQL。",
 			mailbox: "ローカルで受け取るメール。実際には配信されません。",
+			storage: "アップロードと署名付きリンクを手元で。S3 や R2 などにも対応。",
 			"email-studio":
 				"メールテンプレートをビジュアル編集。Blade はそのまま保持。",
 			"config-files": "フォーム、分析、履歴付きの設定ファイル。",

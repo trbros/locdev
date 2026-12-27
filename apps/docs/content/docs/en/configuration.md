@@ -35,6 +35,10 @@ file_mb = 5         # size of logs/sites/<site>.log before it rotates
 enabled = true      # the Mailbox's capture SMTP
 port = 1025         # if taken (Mailpit uses the same one), tries up to port + 9
 
+[storage]
+enabled = true      # LocDev's S3-compatible server, on 127.0.0.1
+port = 4570         # if taken, tries up to port + 9
+
 [env]
 key_store = "keyring"   # or "file": env-vault.key (0600) next to this file
 

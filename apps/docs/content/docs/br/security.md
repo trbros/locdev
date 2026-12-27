@@ -44,6 +44,15 @@ O LocDev mexe em DNS, certificados e processos, então foi desenhado para precis
 - O HTML dos e-mails é mostrado num `iframe` com `sandbox` vazio e uma política que bloqueia toda a rede.
 - O código do projeto só roda quando você pede (preview pelo framework, `make:mail`), num processo separado com ambiente limpo, tempo e saída limitados ([Email Studio](/docs/email-studio)).
 
+## Armazenamento de arquivos
+
+- O servidor de armazenamento escuta só em loopback e confere a assinatura de cada requisição; cada site tem as próprias chaves e não abre o bucket de outro. A prévia do app nunca executa os arquivos de um site.
+- As chaves secretas dos serviços reais ficam criptografadas no cofre, não são mostradas de novo e só vão para o ambiente dos processos do site. O código de upload que o LocDev escreve só aceita uploads locais até você colocar a sua verificação ([Armazenamento de arquivos](/docs/storage)).
+
+## Pacotes novos
+
+- Eles vêm só do registro oficial de cada linguagem, com as verificações que cada um oferece, e nada roda antes de você ver os comandos. Pacotes denunciados como malware no OSV não são instalados, e os scripts de instalação ficam desligados por padrão. Isso reduz o risco; não prova que um pacote é seguro ([Dependências](/docs/dependencies)).
+
 ## Reportando vulnerabilidades
 
 Por favor, reporte problemas de segurança de forma privada aos mantenedores, antes de divulgá-los publicamente.

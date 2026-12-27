@@ -23,6 +23,24 @@ App 0.23.0 con daemon y CLI 0.22.0.
   `locdev subdomain setup`.
 - **Subdominios en las comprobaciones de deploy**: la pestaña Deploy avisa
   cuando no están conectados a la app o no tienen dominio de producción.
+- **Almacenamiento de archivos en tu equipo**: Herramientas → Almacenamiento o
+  `locdev storage` activan un servidor compatible con S3 que comprueba las
+  firmas de verdad, así que las subidas y los enlaces firmados funcionan sin
+  cuenta. La pantalla muestra los archivos de cada sitio, con vista previa,
+  enlaces firmados y el motivo de cada petición rechazada.
+- **Código de subida para tu framework**: LocDev muestra y luego añade el código
+  que firma las subidas, con el SDK oficial, para Next.js, Nuxt, SvelteKit,
+  Astro, servidores Node.js, Django, Flask, FastAPI, Laravel, PHP, Rails y Go.
+  Funciona igual en producción, sin LocDev.
+- **Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Wasabi,
+  Supabase y otros servicios compatibles con S3**: guarda una cuenta y úsala en
+  un sitio. La clave secreta queda cifrada en la bóveda, y el sitio la recibe
+  por el entorno.
+- **Buscar e instalar paquetes**: la pestaña Dependencias y `locdev deps add`
+  buscan en los registros oficiales (npm, Packagist, PyPI, RubyGems, crates.io,
+  NuGet, Go) y muestran lo que cada uno puede verificar, las vulnerabilidades
+  conocidas y el comando exacto antes de instalar. Los paquetes denunciados como
+  malware se rechazan.
 
 ## [0.22.0] - 2026-12-27
 

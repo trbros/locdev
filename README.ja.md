@@ -73,10 +73,11 @@ locdev doctor
 | [Database Manager](https://locdev.app/ja/docs/database) | SQL のテーブル、行、クエリ、編集、破壊的な文の確認と、Redis/Valkey キーの閲覧。認証情報はデーモンが解決します。MongoDB インスタンスは利用できますが、MongoDB データブラウザーは含まれません。 |
 | [環境変数とシークレット](https://locdev.app/ja/docs/environment) | 共有変数、プロファイル、暗号化されたシークレットを提供。プロジェクトの `.env` の値を維持し、プロセスにのみ注入します。環境ファイルへの書き込み時には同期の確認、バックアップ、履歴を利用できます。 |
 | [Mailbox と Email Studio](https://locdev.app/ja/docs/email-studio) | 受信専用のローカル SMTP、サイト別の受信箱、添付ファイル、フレームワーク連携。メールブロック、Mailable、コンポーネントの視覚的な編集と、静的またはフレームワーク経由のプレビュー。管理対象ブロック以外の Blade は保持します。 |
+| [ファイルストレージ](https://locdev.app/ja/docs/storage) | 本物の署名付きアップロードとリンクに対応した S3 互換サーバーを手元で実行。ファイルを見る画面と、フレームワーク向けのアップロード用コード付き。Amazon S3、Cloudflare R2、Spaces、B2、Wasabi、Supabase のアカウントも任意で使え、シークレットキーは暗号化。 |
 | [設定ファイル](https://locdev.app/ja/docs/config-files) | 対応するオプションのフォーム、ソース編集、解析、差分、バックアップ、履歴。JSON と JS/TS はプロジェクトの設定コードを実行せずに解析し、計算された値は読み取り専用になる場合があります。 |
 | [Git と GitHub](https://locdev.app/ja/docs/git) | 変更、コミット、ブランチ、stash、リモート、サイトとして登録できる worktree。破壊的操作にはプレビュー、確認、バックアップを用意。GitHub アカウント、issue、pull request、ワークフロー実行と連携します。 |
 | [GitHub Actions](https://locdev.app/ja/docs/actions) | スタック別テンプレート、視覚的編集と YAML 編集、セキュリティ検証、修正提案、任意の actionlint 導入、ワークフローのローカル履歴。 |
-| [依存関係](https://locdev.app/ja/docs/dependencies) | 依存関係の一覧、更新候補、互換性、OSV による脆弱性の確認。更新は実行前に計画を確認できます。 |
+| [依存関係](https://locdev.app/ja/docs/dependencies) | 依存関係の一覧、更新候補、互換性、OSV による脆弱性の確認。更新は実行前に計画を確認できます。公式レジストリからの検索とインストールにも対応し、各レジストリで確認できる情報を表示します。 |
 | [デプロイと共有](https://locdev.app/ja/docs/deploy) | プラットフォームとの適合性、準備状態、設定生成、接続した Vercel/Netlify API の操作。Cloudflare Quick Tunnel で実行中のサイトを共有できます。公開アクセスとプロバイダーの制限を確認してから利用してください。 |
 | [Debug Center](https://locdev.app/ja/docs/debug-center) | プロセスの失敗、例外、エラーログ、プロキシの 5xx 応答、PHP ダンプを問題別にまとめ、考えられる原因を表示。認識できるシークレットは保存前に伏せ字にし、保存期間を設定できます。 |
 | [メトリクスと Tinker](https://locdev.app/ja/docs/metrics) | プロキシのリクエスト数、ステータス分類、レイテンシーのパーセンタイル、上位パス、直近のリクエストをメモリーに保持。Laravel Tinker のコード実行と対話コンソールはサイトの PHP と環境を使います。 |
@@ -115,6 +116,7 @@ locdev doctor
 - [サービス: データベースとキャッシュ](https://locdev.app/ja/docs/services)
 - [Database Manager](https://locdev.app/ja/docs/database)
 - [Mailbox](https://locdev.app/ja/docs/mailbox)
+- [ファイルストレージ](https://locdev.app/ja/docs/storage)
 - [Email Studio](https://locdev.app/ja/docs/email-studio)
 - [Config Files](https://locdev.app/ja/docs/config-files)
 - [デプロイアシスタント](https://locdev.app/ja/docs/deploy)
@@ -144,7 +146,7 @@ locdev doctor
 | サイトと検出 | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
 | ネットワークと証明書 | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
 | ランタイム | `runtime`, `tools` |
-| サービスとデータ | `service`, `db`, `env`, `mail` |
+| サービスとデータ | `service`, `db`, `env`, `mail`, `storage` |
 | 開発ツール | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |
 | コードと自動化 | `git`, `github`, `actions`, `deps`, `deploy`, `jobs`, `notifications`, `settings`, `startup`, `update` |
 

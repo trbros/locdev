@@ -73,10 +73,11 @@ Abra a URL exibida por `locdev domain blog`. O app desktop oferece as mesmas ope
 | [Database Manager](https://locdev.app/pt-BR/docs/database) | Tabelas, linhas, consultas e edição SQL, com confirmação de comandos destrutivos; navegador de chaves Redis/Valkey. Credenciais resolvidas pelo daemon. Há suporte a instâncias MongoDB, mas não a um navegador de dados MongoDB. |
 | [Ambiente e secrets](https://locdev.app/pt-BR/docs/environment) | Variáveis e perfis compartilhados, secrets cifrados e injeção somente no processo, preservando valores do `.env` do projeto. Sincronização revisada, backups e histórico ao gravar arquivos de ambiente. |
 | [Mailbox e Email Studio](https://locdev.app/pt-BR/docs/email-studio) | SMTP local apenas de captura, caixas por site, anexos e integração por framework. Blocos visuais de e-mail, Mailables, componentes e prévias estáticas ou pelo framework, preservando o Blade fora dos blocos gerenciados. |
+| [Armazenamento de arquivos](https://locdev.app/pt-BR/docs/storage) | Um servidor compatível com S3 no seu computador, com uploads e links assinados de verdade, uma tela para ver os arquivos e código de upload para o seu framework. Contas opcionais do Amazon S3, Cloudflare R2, Spaces, B2, Wasabi e Supabase, com as chaves secretas criptografadas. |
 | [Arquivos de configuração](https://locdev.app/pt-BR/docs/config-files) | Formulários para opções reconhecidas, edição de código, análise, diffs, backups e histórico. JSON e JS/TS são analisados sem executar a configuração do projeto; valores calculados podem ficar somente para leitura. |
 | [Git e GitHub](https://locdev.app/pt-BR/docs/git) | Alterações, commits, branches, stashes, remotos e worktrees que podem virar sites. Operações destrutivas têm prévia, confirmação e backups. Integração de conta do GitHub, issues, pull requests e execuções de workflows. |
 | [GitHub Actions](https://locdev.app/pt-BR/docs/actions) | Templates por stack, edição visual e YAML, validação de segurança, sugestões de correção, instalação opcional do actionlint e histórico local de workflows. |
-| [Dependências](https://locdev.app/pt-BR/docs/dependencies) | Listagem de dependências, atualizações disponíveis, compatibilidade e vulnerabilidades pelo OSV, com planos de atualização revisados antes da execução. |
+| [Dependências](https://locdev.app/pt-BR/docs/dependencies) | Listagem de dependências, atualizações disponíveis, compatibilidade e vulnerabilidades pelo OSV, com planos de atualização revisados antes da execução. Busca e instalação a partir dos registros oficiais, com o que cada um consegue verificar. |
 | [Deploy e compartilhamento](https://locdev.app/pt-BR/docs/deploy) | Compatibilidade com plataformas, checagem de preparo, geração de configurações e operações nas APIs da Vercel/Netlify conectadas. Compartilhe um site em execução com Cloudflare Quick Tunnel, considerando o acesso público e os limites do provedor. |
 | [Debug Center](https://locdev.app/pt-BR/docs/debug-center) | Falhas de processos, exceções, logs de erro, respostas 5xx do proxy e dumps PHP, agrupados por problema com causas prováveis. Secrets reconhecíveis são ocultados antes do armazenamento; a retenção é configurável. |
 | [Métricas e Tinker](https://locdev.app/pt-BR/docs/metrics) | Contagem de requisições do proxy, classes de status, percentis de latência, caminhos mais acessados e requisições recentes, somente em memória. Snippets e console interativo do Laravel Tinker com PHP e ambiente do site. |
@@ -115,6 +116,7 @@ O manual completo está em **[locdev.app/docs](https://locdev.app/docs)**. Os li
 - [Serviços: bancos e caches](https://locdev.app/pt-BR/docs/services)
 - [Database Manager](https://locdev.app/pt-BR/docs/database)
 - [Mailbox](https://locdev.app/pt-BR/docs/mailbox)
+- [Armazenamento de arquivos](https://locdev.app/pt-BR/docs/storage)
 - [Email Studio](https://locdev.app/pt-BR/docs/email-studio)
 - [Config Files](https://locdev.app/pt-BR/docs/config-files)
 - [Assistente de deploy](https://locdev.app/pt-BR/docs/deploy)
@@ -144,7 +146,7 @@ Use `locdev --help` e `locdev <comando> --help` para consultar os argumentos exa
 | Sites e descoberta | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
 | Rede e certificados | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
 | Runtimes | `runtime`, `tools` |
-| Serviços e dados | `service`, `db`, `env`, `mail` |
+| Serviços e dados | `service`, `db`, `env`, `mail`, `storage` |
 | Ferramentas de desenvolvimento | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |
 | Código e automação | `git`, `github`, `actions`, `deps`, `deploy`, `jobs`, `notifications`, `settings`, `startup`, `update` |
 
