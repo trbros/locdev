@@ -63,6 +63,16 @@ function Question({ servers, trusted, onClose }: { servers: OpenPort[]; trusted:
   };
 
   const create = async () => {
+    // The daemon points a name at the last port that asks for it: the same
+    // name twice would lose the first address.
+    const names = chosen.map((a) => a.name.trim().toLowerCase());
+    const repeated = chosen.filter((_, i) => names.indexOf(names[i]) !== i);
+    if (repeated.length) {
+      for (const { server } of repeated) {
+        change(server.port, { error: t("Another server above already has this name.") });
+      }
+      return;
+    }
     let failed = false;
     for (const { server, name } of chosen) {
       try {

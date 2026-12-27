@@ -2355,6 +2355,7 @@
   "An address for a port": "Um endereço para uma porta",
   "What runs there isn't changed, and the address stays after it stops.": "O que roda nela não muda, e o endereço continua existindo depois que ela para.",
   "Create address": "Criar endereço",
+  "Another server above already has this name.": "Outro servidor acima já tem este nome.",
   "{n} servers are running outside LocDev": "{n} servidores estão rodando fora do LocDev",
   "A server is running on port {port}": "Há um servidor rodando na porta {port}",
   "Want to open it at a .test address with HTTPS? LocDev only points the address at the port: you keep starting and stopping it as you do today.": "Quer abri-lo em um endereço .test com HTTPS? O LocDev só aponta o endereço para a porta: você continua iniciando e parando tudo como hoje.",

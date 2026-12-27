@@ -2355,6 +2355,7 @@
   "An address for a port": "ポートのアドレス",
   "What runs there isn't changed, and the address stays after it stops.": "そこで動いているものは変わりません。停止した後もアドレスは残ります。",
   "Create address": "アドレスを作成",
+  "Another server above already has this name.": "上の別のサーバーがすでにこの名前を使っています。",
   "{n} servers are running outside LocDev": "LocDev の外で {n} 個のサーバーが動いています",
   "A server is running on port {port}": "ポート {port} でサーバーが動いています",
   "Want to open it at a .test address with HTTPS? LocDev only points the address at the port: you keep starting and stopping it as you do today.": "HTTPS 付きの .test アドレスで開きますか? LocDev はアドレスをポートに向けるだけで、起動と停止は今までどおりです。",
