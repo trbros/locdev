@@ -1,0 +1,53 @@
+{
+  "config": {
+    "domains": ["shop.com", "staging.shop.com"],
+    "routes": {
+      "admin": "/admin",
+      "api": "/api/",
+      "docs": "/",
+      "*": "/tenants/:subdomain",
+      "*.eu": "/eu/:subdomain",
+      "vip.eu": "/vip"
+    },
+    "ignore": ["/webhooks"]
+  },
+  "cases": [
+    { "host": "shop.test", "url": "/users", "subdomain": "", "path": "/users" },
+    { "host": "shop.com", "url": "/", "subdomain": "", "path": "/" },
+    { "host": "admin.shop.test", "url": "/", "subdomain": "admin", "path": "/admin" },
+    { "host": "admin.shop.com", "url": "/users?page=2&q=/x", "subdomain": "admin", "path": "/admin/users?page=2&q=/x" },
+    { "host": "Admin.Shop.Com:8443", "url": "/users", "subdomain": "admin", "path": "/admin/users" },
+    { "host": "admin.shop.com.", "url": "/users", "subdomain": "admin", "path": "/admin/users" },
+    { "host": "admin.shop.localhost:3000", "url": "/", "subdomain": "admin", "path": "/admin" },
+    { "host": "admin.shop.com", "url": "/?a=1", "subdomain": "admin", "path": "/admin?a=1" },
+    { "host": "admin.shop.com", "url": "/admin/users", "subdomain": "admin", "path": "/admin/users" },
+    { "host": "admin.shop.com", "url": "/administrators", "subdomain": "admin", "path": "/admin/administrators" },
+    { "host": "api.shop.com", "url": "/v1/items/", "subdomain": "api", "path": "/api/v1/items/" },
+    { "host": "docs.shop.com", "url": "/intro", "subdomain": "docs", "path": "/intro" },
+    { "host": "acme.shop.com", "url": "/orders", "subdomain": "acme", "path": "/tenants/acme/orders" },
+    { "host": "acme.shop.com", "url": "/tenants/other/orders", "subdomain": "acme", "path": "/tenants/acme/tenants/other/orders" },
+    { "host": "a.b.shop.com", "url": "/", "subdomain": "a.b", "path": "/tenants/a.b" },
+    { "host": "acme.eu.shop.com", "url": "/x", "subdomain": "acme.eu", "path": "/eu/acme/x" },
+    { "host": "vip.eu.shop.com", "url": "/x", "subdomain": "vip.eu", "path": "/vip/x" },
+    { "host": "eu.shop.com", "url": "/x", "subdomain": "eu", "path": "/tenants/eu/x" },
+    { "host": "admin.staging.shop.com", "url": "/x", "subdomain": "admin", "path": "/admin/x" },
+    { "host": "www.shop.com", "url": "/x", "subdomain": "www", "path": "/x" },
+    { "host": "admin.shop.com", "url": "/webhooks/stripe", "subdomain": "admin", "path": "/webhooks/stripe" },
+    { "host": "admin.shop.com", "url": "/webhooks-list", "subdomain": "admin", "path": "/admin/webhooks-list" },
+    { "host": "admin.shop.com", "url": "/_next/static/x", "subdomain": "admin", "path": "/_next/static/x" },
+    { "host": "admin.shop.com", "url": "/@vite/client", "subdomain": "admin", "path": "/@vite/client" },
+    { "host": "admin.shop.com", "url": "/logo.svg?v=2", "subdomain": "admin", "path": "/logo.svg?v=2" },
+    { "host": "admin.shop.com", "url": "/robots.txt", "subdomain": "admin", "path": "/admin/robots.txt" },
+    { "host": "admin.shop.com", "url": "//evil.com", "subdomain": "admin", "path": "/admin//evil.com" },
+    { "host": "admin.shop.com", "url": "*", "subdomain": "admin", "path": "*" },
+    { "host": "shop-git-main.vercel.app", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "evilshop.com", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "admin.shop.com.evil.com", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "..%2f.shop.com", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "a..shop.com", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "127.0.0.1:3000", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "[::1]:3000", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "localhost:3000", "url": "/x", "subdomain": "", "path": "/x" },
+    { "host": "", "url": "/x", "subdomain": "", "path": "/x" }
+  ]
+}

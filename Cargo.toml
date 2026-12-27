@@ -25,6 +25,7 @@ locdev-email = { path = "crates/locdev-email" }
 locdev-platform = { path = "crates/locdev-platform" }
 locdev-proxy = { path = "crates/locdev-proxy" }
 locdev-runtimes = { path = "crates/locdev-runtimes" }
+locdev-subdomains = { path = "crates/locdev-subdomains" }
 locdev-tls = { path = "crates/locdev-tls" }
 
 anyhow = "1"

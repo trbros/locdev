@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "locdev-subdomains"
+version = "0.1.0"
+description = "Subdomains for web apps that only route by path, the same on your computer and in production"
+license = "Apache-2.0"
+requires-python = ">=3.8"
+urls = { Source = "https://github.com/trbros/locdev" }
+
+[tool.setuptools]
+py-modules = ["subdomains"]

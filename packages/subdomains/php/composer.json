@@ -1,0 +1,8 @@
+{
+  "name": "locdev/subdomains",
+  "description": "Subdomains for web apps that only route by path, the same on your computer and in production",
+  "type": "library",
+  "license": "Apache-2.0",
+  "require": { "php": ">=7.4" },
+  "autoload": { "files": ["subdomains.php"] }
+}
