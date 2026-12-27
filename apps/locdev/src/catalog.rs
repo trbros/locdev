@@ -112,7 +112,14 @@ const META: &[Meta] = &[
     },
     meta("status", "daemon", "0.1"),
     Meta {
-        examples: &["locdev doctor", "locdev doctor --json"],
+        examples: &[
+            "locdev doctor",
+            "locdev doctor --fix",
+            "locdev doctor --json",
+        ],
+        notes: &[
+            "Runs by itself the first time `locdev start` is used on a computer. Also finds the sites of Laragon, Herd, Valet, XAMPP, WampServer and MAMP, which `locdev park` serves where they are.",
+        ],
         ..meta("doctor", "daemon", "0.1")
     },
     meta("start", "daemon", "0.1"),

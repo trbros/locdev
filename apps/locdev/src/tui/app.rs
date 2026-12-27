@@ -1297,6 +1297,10 @@ pub fn split_args(line: &str) -> Result<Vec<String>, String> {
     while let Some(c) = chars.next() {
         match (quote, c) {
             (Some(q), c) if c == q => quote = None,
+            // As in sh: `"C:\laragon\www"` keeps its backslashes.
+            (Some('"'), '\\') if !matches!(chars.as_str().chars().next(), Some('"' | '\\')) => {
+                current.push(c);
+            }
             (Some('"'), '\\') | (None, '\\') => {
                 if let Some(next) = chars.next() {
                     current.push(next);
@@ -1344,6 +1348,10 @@ mod tests {
             ["env", "set", "A B", ""]
         );
         assert_eq!(split_args(r"a\ b c").unwrap(), ["a b", "c"]);
+        assert_eq!(
+            split_args(r#"park "C:\laragon\www""#).unwrap(),
+            ["park", r"C:\laragon\www"]
+        );
         assert!(split_args("say \"hi").is_err());
         assert!(split_args("   ").unwrap().is_empty());
     }

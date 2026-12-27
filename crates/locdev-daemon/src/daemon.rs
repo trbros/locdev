@@ -60,7 +60,7 @@ mod tinker;
 mod tunnels;
 mod updates;
 mod work;
-use crate::{dns, doctor, notify};
+use crate::{dns, doctor, notify, other_tools};
 
 const DEFAULT_LOG_LIMIT: usize = 500;
 
@@ -456,8 +456,36 @@ impl Daemon {
                 let dns = self.refresh_dns().await;
                 let tls = self.refresh_tls().await;
                 let projects = self.registry.lock().await.all().to_vec();
-                let mut checks =
-                    doctor::run(&self.paths, &projects, &self.proxy_status(), &dns, &tls).await;
+                let others = tokio::task::spawn_blocking(|| {
+                    let home = forward::user_home();
+                    home.map(|home| other_tools::find(&home))
+                        .unwrap_or_default()
+                })
+                .await
+                .unwrap_or_default();
+                let runtimes = &self.runtimes;
+                let machine = doctor::Machine {
+                    others: &others,
+                    managed: doctor::TOOLS
+                        .iter()
+                        .filter_map(|tool| {
+                            let versions = runtimes.versions(tool.bin.parse().ok()?);
+                            let managed = versions
+                                .into_iter()
+                                .find(|v| v.source == locdev_core::model::RuntimeSource::Managed)?;
+                            Some((tool.bin, managed.version))
+                        })
+                        .collect(),
+                };
+                let mut checks = doctor::run(
+                    &self.paths,
+                    &projects,
+                    &self.proxy_status(),
+                    &dns,
+                    &tls,
+                    &machine,
+                )
+                .await;
                 checks.extend(doctor::runtime_checks(
                     &projects,
                     |p| self.runtimes.for_project(p),
@@ -465,6 +493,16 @@ impl Daemon {
                 ));
                 checks.push(self.env_vault_check());
                 checks.push(self.definitions_check());
+                checks.extend(other_tools::checks(&others, |dir| {
+                    self.park.serves(dir) || {
+                        // Added one by one: nothing left to bring over.
+                        let folders = std::fs::read_dir(dir).into_iter().flatten().flatten();
+                        folders
+                            .map(|e| e.path())
+                            .filter(|p| p.is_dir())
+                            .all(|p| projects.iter().any(|site| site.path == p))
+                    }
+                }));
                 Ok(Response::Doctor { checks })
             }
 

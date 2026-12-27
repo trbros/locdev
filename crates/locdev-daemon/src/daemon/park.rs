@@ -116,6 +116,13 @@ impl ParkState {
         })
     }
 
+    /// Whether `dir` is parked, or inside a parked folder.
+    pub fn serves(&self, dir: &Path) -> bool {
+        let dir = canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
+        let dirs = self.dirs.lock().unwrap();
+        dirs.iter().any(|parked| dir.starts_with(&parked.path))
+    }
+
     fn save(&self, dirs: &[ParkedDir]) -> Result<(), AppError> {
         let file = ParkFile {
             version: FORMAT,

@@ -5,6 +5,7 @@ mod db;
 mod debug;
 mod deploy;
 mod dns;
+mod doctor;
 mod editor;
 mod email;
 mod env;
@@ -33,7 +34,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, bail};
 use clap::{Parser, Subcommand};
-use locdev_core::model::{Check, CheckLevel, ProcessRole, ProjectView, RuntimeKind};
+use locdev_core::model::{ProcessRole, ProjectView, RuntimeKind};
 use locdev_core::paths::Paths;
 use locdev_core::project_domain;
 use locdev_core::protocol::{PROTOCOL_VERSION, Request, Response};
@@ -74,8 +75,12 @@ enum Command {
     Version,
     /// Show daemon status.
     Status,
-    /// Check the environment for problems.
-    Doctor,
+    /// Check ports, permissions, the .test domain, HTTPS and runtimes, and say how to fix each problem.
+    Doctor {
+        /// Go through what can be set up or fixed, asking before each change.
+        #[arg(long)]
+        fix: bool,
+    },
     /// Start the background daemon.
     Start,
     /// Stop the background daemon and every running project.
@@ -534,56 +539,11 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
             other => unexpected(other)?,
         },
 
-        Command::Doctor => {
-            let mut checks = vec![];
-            let daemon_checks = match call(&paths, Request::Status).await {
-                Ok(Response::Status(status)) => {
-                    checks.push(Check::new(
-                        "daemon",
-                        "Daemon",
-                        CheckLevel::Ok,
-                        format!("running (pid {}, v{})", status.pid, status.version),
-                    ));
-                    match call(&paths, Request::Doctor).await? {
-                        Response::Doctor { checks } => checks,
-                        other => unexpected(Ok(other))?,
-                    }
-                }
-                Err(IpcError::IncompatibleProtocol { daemon, client }) => {
-                    checks.push(
-                        Check::new(
-                            "daemon",
-                            "Daemon",
-                            CheckLevel::Error,
-                            format!("daemon speaks protocol {daemon}, this CLI speaks {client}"),
-                        )
-                        .with_remedy("locdev restart"),
-                    );
-                    vec![]
-                }
-                Ok(other) => unexpected(Ok(other))?,
-                Err(error) => {
-                    checks.push(
-                        Check::new(
-                            "daemon",
-                            "Daemon",
-                            CheckLevel::Error,
-                            format!("not reachable: {error}"),
-                        )
-                        .with_remedy("locdev start"),
-                    );
-                    vec![]
-                }
-            };
-            checks.extend(daemon_checks);
-
-            out.checks(&checks);
-            if checks.iter().any(|c| c.level == CheckLevel::Error) {
-                return Ok(ExitCode::FAILURE);
-            }
-        }
+        Command::Doctor { fix } => return doctor::run(fix, &paths, out).await,
 
         Command::Start => {
+            // Written by the daemon the first time it starts.
+            let first = !paths.config_file().exists();
             let started = launcher::ensure_running(&paths)
                 .await
                 .context("could not start the daemon")?;
@@ -592,6 +552,9 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
             } else {
                 "daemon already running"
             });
+            if started && first {
+                doctor::first_run(&paths, out).await;
+            }
         }
 
         Command::Stop => {

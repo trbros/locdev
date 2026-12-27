@@ -640,6 +640,9 @@ pub struct Check {
     pub detail: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remedy: Option<String>,
+    /// The folder it is about, when the app can do something with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<PathBuf>,
 }
 
 impl Check {
@@ -650,6 +653,7 @@ impl Check {
             level,
             detail: detail.into(),
             remedy: None,
+            folder: None,
         }
     }
 

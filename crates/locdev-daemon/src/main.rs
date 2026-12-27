@@ -9,6 +9,7 @@ mod events;
 mod fsutil;
 mod jobs;
 mod notify;
+mod other_tools;
 mod proxy;
 mod registry;
 mod runtimes;
