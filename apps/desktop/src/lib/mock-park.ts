@@ -167,3 +167,5 @@ export function handlePark(
     }
   }
 }
+
+export const isParked = (path: string) => dirs.some((d) => d.path === path);

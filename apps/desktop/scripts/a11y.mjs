@@ -129,6 +129,17 @@ for (const theme of ["dark", "light"]) {
       }
     }
   }
+  // The first steps on a new computer.
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem("locdev.route", JSON.stringify({ view: "dashboard" }));
+    } catch {}
+  });
+  await page.goto("http://localhost:1434/?lang=en&shots&setup");
+  await page.getByRole("region", { name: "Get this computer ready" }).waitFor({ timeout: 5000 });
+  await page.addScriptTag({ content: axeSource });
+  await page.waitForTimeout(400);
+  await audit(page, `${theme} first steps`);
   // The question about servers that appeared.
   await page.goto("http://localhost:1434/?lang=en&shots&offer");
   await page.getByRole("dialog").waitFor({ timeout: 5000 });

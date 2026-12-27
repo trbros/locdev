@@ -1027,6 +1027,8 @@ export interface Check {
   level: CheckLevel;
   detail: string;
   remedy?: string;
+  /** The folder it is about (sites of another tool). */
+  folder?: string;
 }
 
 export type ErrorCode =

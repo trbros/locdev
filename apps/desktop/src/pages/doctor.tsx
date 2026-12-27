@@ -2,6 +2,7 @@ import { Copy, RefreshCw } from "lucide-react";
 
 import { Page, Section, useCrumbs } from "@/components/page";
 import { Led, levelTone, toneText } from "@/components/status";
+import { CheckFix } from "@/components/setup-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDaemonControl, useDaemonDown, useDoctor } from "@/hooks/use-daemon";
@@ -115,6 +116,7 @@ function CheckRow({ check, index }: { check: Check; index: number }) {
           </button>
         )}
       </div>
+      <CheckFix check={check} />
     </li>
   );
 }

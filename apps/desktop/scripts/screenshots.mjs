@@ -384,6 +384,10 @@ async function capture(locale, theme) {
   await asked.getByRole("dialog").waitFor();
   await shot("server-offer", asked);
   await asked.close();
+  const fresh = await session(locale, theme, "&setup");
+  await fresh.getByRole("region", { name: L("Get this computer ready") }).waitFor();
+  await shot("first-steps", fresh);
+  await fresh.close();
   await page
     .getByRole("navigation", { name: L("Main") })
     .getByRole("button", { name: L("Tunnels") })

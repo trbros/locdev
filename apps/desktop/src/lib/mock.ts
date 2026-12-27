@@ -12,7 +12,7 @@ import { handleEmail } from "./mock-email";
 import { handleInsights } from "./mock-insights";
 import { handleScaffold } from "./mock-scaffold";
 import { handleMail } from "./mock-mail";
-import { handlePark } from "./mock-park";
+import { handlePark, isParked } from "./mock-park";
 import { handlePhp } from "./mock-php";
 import { handleForward, offers } from "./mock-forward";
 import { handleLan, README } from "./mock-lan";
@@ -189,7 +189,8 @@ log("wp-agency", "PHP Fatal error:  Uncaught Error: Call to undefined function m
 log("wp-agency", "process ended with code 1", "system");
 
 const checks: Check[] = [
-  { id: "config", label: "Configuration folder", level: "ok", detail: "~/.config/locdev" },
+  { id: "config", label: "LocDev folders", level: "ok", detail: "writable (~/.config/locdev)" },
+  { id: "project-access", label: "Project permissions", level: "ok", detail: "LocDev can read every project folder" },
   { id: "projects", label: "Project folders", level: "ok", detail: "5 registered, all folders present" },
   { id: "proxy", label: "HTTP proxy", level: "ok", detail: "listening on 127.0.0.1:80" },
   { id: "port-80", label: "HTTP port 80", level: "ok", detail: "used by the LocDev proxy" },
@@ -197,14 +198,8 @@ const checks: Check[] = [
     id: "port-443",
     label: "HTTPS port 443",
     level: "warn",
-    detail: "in use by another program; the LocDev proxy will need it",
-    remedy: "sudo lsof -iTCP:443 -sTCP:LISTEN",
-  },
-  {
-    id: "resolver",
-    label: ".test resolver",
-    level: "ok",
-    detail: "*.test resolves to this machine",
+    detail: "in use by nginx, maybe Herd's; stop it and restart LocDev to serve sites on port 443",
+    remedy: "locdev restart",
   },
   { id: "tool-php", label: "PHP", level: "ok", detail: "/usr/bin/php" },
   { id: "tool-composer", label: "Composer", level: "ok", detail: "/usr/local/bin/composer" },
@@ -677,7 +672,43 @@ async function handle(req: Request): Promise<Response> {
       return { type: "dns", ...structuredClone(dns) };
     case "doctor":
       await delay(400);
-      return { type: "doctor", checks };
+      return {
+        type: "doctor",
+        checks: [
+          ...checks,
+          dns.routing === "locdev"
+            ? { id: "resolver", label: ".test resolver", level: "ok", detail: "*.test is routed to LocDev" }
+            : {
+                id: "resolver",
+                label: ".test resolver",
+                level: "info",
+                detail: "not set up yet; http://<site>.localhost works meanwhile",
+                remedy: "locdev dns install",
+              },
+          tls.trusted
+            ? { id: "ca", label: "Local CA", level: "ok", detail: "trusted by the system" }
+            : {
+                id: "ca",
+                label: "Local CA",
+                level: "info",
+                detail: "not trusted yet, so browsers warn on https://",
+                remedy: "locdev tls trust",
+              },
+          ...(isParked("/Users/ana/Herd")
+            ? []
+            : [
+                {
+                  id: "import-herd-0",
+                  label: "Sites from Herd",
+                  level: "info" as const,
+                  detail:
+                    "4 folders in /Users/ana/Herd; LocDev can serve them where they are, without changing the files",
+                  remedy: "locdev park /Users/ana/Herd",
+                  folder: "/Users/ana/Herd",
+                },
+              ]),
+        ],
+      };
     case "list_projects":
       return {
         type: "projects",

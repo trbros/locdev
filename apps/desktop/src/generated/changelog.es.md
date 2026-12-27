@@ -25,6 +25,26 @@ App 0.22.0 con daemon y CLI 0.21.0.
   ofrece una dirección, una vez por servidor. Se desactiva en Herramientas →
   Puertos locales o con `locdev forward ask off`.
 
+- **Prepara este equipo**: el primer `locdev start` y el Dashboard muestran lo
+  que falta configurar (`.test`, HTTPS, puertos 80 y 443), y
+  `locdev doctor --fix` lo hace contigo, preguntando antes de cada cambio.
+- **Vienes de otra herramienta**: LocDev encuentra los sitios de Laragon, Herd,
+  Valet, XAMPP, WampServer y MAMP y los sirve donde están, sin tocar los
+  archivos.
+
+### Modificado
+
+- Doctor dice qué programa ocupa el puerto 80 o 443, comprueba todas las
+  carpetas de LocDev y si puede leer cada proyecto, y en la app tiene un botón
+  junto a lo que puede resolver.
+
+### Corregido
+
+- Doctor avisaba de que faltaba PHP, Composer, Node.js o npm aunque LocDev ya
+  lo hubiera instalado.
+- La interfaz de terminal perdía las barras invertidas de una ruta de Windows
+  entre comillas.
+
 ## [0.21.0] - 2026-12-25
 
 App 0.21.0 con daemon y CLI 0.20.0.

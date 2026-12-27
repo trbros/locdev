@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { Page, Section } from "@/components/page";
 import { Led, type Tone, toneText } from "@/components/status";
+import { SetupCard } from "@/components/setup-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -69,6 +70,7 @@ export function DashboardView() {
       }
     >
       {down ? <Offline /> : <Readout />}
+      {!down && <SetupCard />}
       {!down && (
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-8">
           <ActiveSites />

@@ -32,6 +32,25 @@ App 0.22.0 with daemon and CLI 0.21.0.
   project folder starts answering, the app opens and offers it an address, once
   per server. Tools → Local ports or `locdev forward ask off` turn it off.
 
+- **Get this computer ready**: the first `locdev start` and the Dashboard show
+  what is left to set up (`.test`, HTTPS, ports 80 and 443), and
+  `locdev doctor --fix` does it with you, asking before each change.
+- **Coming from another tool**: LocDev finds the sites of Laragon, Herd, Valet,
+  XAMPP, WampServer and MAMP and serves them where they are, without touching
+  the files.
+
+### Changed
+
+- Doctor names the program that holds port 80 or 443, checks all of LocDev's
+  folders and whether it may read each project, and in the app has a button
+  next to what it can solve.
+
+### Fixed
+
+- Doctor warned about a missing PHP, Composer, Node.js or npm even when LocDev
+  had installed it.
+- The terminal UI dropped the backslashes of a Windows path in quotes.
+
 ## [0.21.0] - 2026-12-25
 
 App 0.21.0 with daemon and CLI 0.20.0.
