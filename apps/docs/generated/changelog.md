@@ -32,6 +32,22 @@ App 0.23.0 with daemon and CLI 0.22.0.
   `locdev subdomain setup`.
 - **Subdomains in the deploy checks**: the Deploy tab says when they aren't
   connected to the app or have no production domain.
+- **File storage on your computer**: Tools → Storage or `locdev storage` turn on
+  an S3-compatible server that checks signatures for real, so uploads and
+  signed links work without an account. The page shows each site's files, with
+  previews, signed links and why a request was refused.
+- **Upload code for your framework**: LocDev shows and then adds the code that
+  signs uploads, with the official SDK, for Next.js, Nuxt, SvelteKit, Astro,
+  Node.js servers, Django, Flask, FastAPI, Laravel, PHP, Rails and Go. It works
+  the same in production, without LocDev.
+- **Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Wasabi,
+  Supabase and other S3-compatible services**: save an account and use it in a
+  site. The secret key is encrypted in the vault, and the site gets it by the
+  environment.
+- **Search and install packages**: the Dependencies tab and `locdev deps add`
+  search the official registries (npm, Packagist, PyPI, RubyGems, crates.io,
+  NuGet, Go) and show what each one can verify, known vulnerabilities and the
+  exact command before installing. Packages reported as malware are refused.
 
 ## [0.22.0] - 2026-12-27
 

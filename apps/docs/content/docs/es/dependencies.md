@@ -44,6 +44,34 @@ Por defecto, la actualización queda dentro de tu rango (`npm update`, `pnpm upd
 
 Los comandos se ejecutan sin shell (programa y argumentos separados), en la carpeta del sitio y con los runtimes del sitio en el `PATH`.
 
+## Instalar paquetes nuevos
+
+**Instalar paquetes**, arriba en la pestaña, busca en el registro oficial del lenguaje del proyecto e instala con el gestor del propio proyecto. En la terminal:
+
+```bash
+locdev deps search zod --site tienda
+locdev deps add zod --site tienda
+locdev deps add vitest --dev
+locdev deps add zod@4.1.0
+```
+
+| Registro   | Búsqueda              | Lo que LocDev puede comprobar                                                                                                            |
+| ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| npm        | por nombre o tema     | [provenance](https://docs.npmjs.com/generating-provenance-statements): compilado por la CI pública del proyecto, con un registro firmado |
+| Packagist  | por nombre o tema     | paquetes abandonados; no verifica quién publica                                                                                          |
+| PyPI       | solo el nombre exacto | [attestations](https://docs.pypi.org/attestations/), versiones retiradas, falta de wheel                                                 |
+| RubyGems   | por nombre o tema     | attestations, verificación en dos pasos obligatoria                                                                                      |
+| crates.io  | por nombre o tema     | trusted publishing, versiones retiradas                                                                                                  |
+| NuGet      | por nombre o tema     | nombre reservado para su dueño                                                                                                           |
+| Go modules | solo la ruta exacta   | la descarga se comprueba con un registro público (`sum.golang.org`)                                                                      |
+
+Antes de que se ejecute nada ves, para cada paquete, la versión, la licencia, el repositorio, las vulnerabilidades conocidas ([OSV](https://osv.dev)), los avisos (pocas descargas, nombre muy nuevo, sin repositorio, obsoleto) y el **comando exacto**. Se instala la versión que revisaste. Un paquete denunciado como malware no se instala.
+
+> [!NOTE]
+> Ningún registro garantiza que un paquete sea seguro. "Verificado" aquí significa solo lo que dice la tabla; comprueba que el nombre es el que quieres.
+
+Los scripts de instalación están desactivados salvo que los permitas. Bundler es la excepción: siempre compila el código nativo de una gema. Si el proyecto usa un registro o espejo propio (`.npmrc`, `pip.conf`…), la revisión lo avisa.
+
 ## Monitoreo automático
 
 En **Settings → Automations** (o `locdev settings set automation.audit <valor>`) eliges: desactivado, solo manual, cada 6 o 12 horas, diario (predeterminado) o semanal.

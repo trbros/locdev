@@ -33,6 +33,9 @@
 | `locdev-services`   | Bases de datos y cachés: instalaciones, instancias y copias en frío.                                             |
 | `locdev-db`         | Database Manager: drivers de PostgreSQL, MySQL/MariaDB, SQLite y Redis/Valkey.                                   |
 | `locdev-mail`       | Mailbox: SMTP solo de captura, almacenamiento y análisis de mensajes.                                            |
+| `locdev-storage`    | Almacenamiento: servidor y cliente compatibles con S3, firmas, servicios y código de subida.                     |
+| `locdev-subdomains` | El código que responde subdominios en frameworks que solo enrutan por ruta.                                      |
+| `locdev-inject`     | Escritura de código revisado en un proyecto (la usan subdominios y almacenamiento).                              |
 | `locdev-email`      | Email Studio: bloques entre comentarios, descubrimiento, vista previa y generador.                               |
 | `locdev-config`     | Config Files: catálogo de opciones por versión, edición de JSON y JS/TS sin ejecutar, reglas.                    |
 | `locdev-deploy`     | Asistente de deploy: perfil de la stack, plataformas con fuentes, preparación y archivos generados.              |

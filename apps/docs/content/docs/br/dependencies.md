@@ -44,6 +44,34 @@ Por padrão, a atualização fica dentro da sua faixa (`npm update`, `pnpm updat
 
 Os comandos rodam sem shell (programa e argumentos separados), na pasta do site e com os runtimes do site no `PATH`.
 
+## Instalar pacotes novos
+
+**Instalar pacotes**, no topo da aba, busca no registro oficial da linguagem do projeto e instala com o gerenciador do próprio projeto. No terminal:
+
+```bash
+locdev deps search zod --site loja
+locdev deps add zod --site loja
+locdev deps add vitest --dev
+locdev deps add zod@4.1.0
+```
+
+| Registro   | Busca               | O que o LocDev consegue conferir                                                                                                   |
+| ---------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| npm        | por nome ou assunto | [provenance](https://docs.npmjs.com/generating-provenance-statements): compilado pela CI pública do projeto, com registro assinado |
+| Packagist  | por nome ou assunto | pacotes abandonados; ele não verifica quem publica                                                                                 |
+| PyPI       | só o nome exato     | [attestations](https://docs.pypi.org/attestations/), versões retiradas, falta de wheel                                             |
+| RubyGems   | por nome ou assunto | attestations, login em duas etapas obrigatório                                                                                     |
+| crates.io  | por nome ou assunto | trusted publishing, versões retiradas                                                                                              |
+| NuGet      | por nome ou assunto | nome reservado para o dono                                                                                                         |
+| Go modules | só o caminho exato  | o download é conferido em um log público (`sum.golang.org`)                                                                        |
+
+Antes de qualquer coisa rodar, você vê, para cada pacote, a versão, a licença, o repositório, as vulnerabilidades conhecidas ([OSV](https://osv.dev)), os avisos (poucos downloads, nome muito novo, sem repositório, descontinuado) e o **comando exato**. O que é instalado é a versão que você revisou. Um pacote denunciado como malware não é instalado.
+
+> [!NOTE]
+> Nenhum registro garante que um pacote é seguro. "Verificado" aqui quer dizer só o que está na tabela; confira se o nome é o que você quer.
+
+Os scripts de instalação ficam desligados, a não ser que você permita. O Bundler é a exceção: ele sempre compila o código nativo de uma gem. Se o projeto usa um registro ou espelho próprio (`.npmrc`, `pip.conf`…), a revisão avisa.
+
 ## Monitoramento automático
 
 Em **Configurações → Automações** (ou `locdev settings set automation.audit <valor>`) você escolhe: desativado, só manual, a cada 6 ou 12 horas, diário (padrão) ou semanal.

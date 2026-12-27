@@ -44,6 +44,34 @@ By default, the update stays inside your range (`npm update`, `pnpm update`, `co
 
 Commands run without a shell (program and arguments kept apart), in the site's folder and with the site's runtimes on `PATH`.
 
+## Installing new packages
+
+**Install packages**, at the top of the tab, searches the official registry of the project's language and installs with the project's own manager. In the terminal:
+
+```bash
+locdev deps search zod --site shop
+locdev deps add zod --site shop
+locdev deps add vitest --dev
+locdev deps add zod@4.1.0
+```
+
+| Registry   | Search              | What LocDev can check                                                                                                         |
+| ---------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| npm        | by name or subject  | [provenance](https://docs.npmjs.com/generating-provenance-statements): built by the project's public CI, with a signed record |
+| Packagist  | by name or subject  | abandoned packages; it doesn't verify who publishes                                                                           |
+| PyPI       | only the exact name | [attestations](https://docs.pypi.org/attestations/), withdrawn versions, no wheel                                             |
+| RubyGems   | by name or subject  | attestations, two-factor sign-in required                                                                                     |
+| crates.io  | by name or subject  | trusted publishing, withdrawn versions                                                                                        |
+| NuGet      | by name or subject  | a name reserved for its owner                                                                                                 |
+| Go modules | only the exact path | the download is checked against a public log (`sum.golang.org`)                                                               |
+
+Before anything runs you see, for each package, the version, the license, the repository, known vulnerabilities ([OSV](https://osv.dev)), warnings (few downloads, a very new name, no repository, deprecated) and the **exact command**. What installs is the version you reviewed. A package reported as malware isn't installed.
+
+> [!NOTE]
+> No registry guarantees that a package is safe. "Verified" here means only what the table says; check that the name is the one you want.
+
+Install scripts are off unless you allow them. Bundler is the exception: it always compiles a gem's native code. A project with its own registry or mirror (`.npmrc`, `pip.conf`…) is told so in the review.
+
 ## Automatic monitoring
 
 In **Settings → Automations** (or `locdev settings set automation.audit <value>`) you pick: off, manual only, every 6 or 12 hours, daily (default) or weekly.

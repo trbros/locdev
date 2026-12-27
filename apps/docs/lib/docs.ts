@@ -46,6 +46,7 @@ export const docGroups = [
 			"services",
 			"database",
 			"mailbox",
+			"storage",
 			"email-studio",
 			"config-files",
 			"deploy",

@@ -23,6 +23,24 @@ App 0.23.0 com daemon e CLI 0.22.0.
   subdomínios, ou `locdev subdomain setup`.
 - **Subdomínios nas verificações de deploy**: a aba Deploy avisa quando eles
   não estão conectados ao app ou não têm domínio de produção.
+- **Armazenamento de arquivos no seu computador**: Ferramentas → Armazenamento
+  ou `locdev storage` ligam um servidor compatível com S3 que confere as
+  assinaturas de verdade, então uploads e links assinados funcionam sem conta.
+  A tela mostra os arquivos de cada site, com prévia, links assinados e o motivo
+  de uma requisição ter sido recusada.
+- **Código de upload para o seu framework**: o LocDev mostra e depois adiciona o
+  código que assina os uploads, com o SDK oficial, para Next.js, Nuxt,
+  SvelteKit, Astro, servidores Node.js, Django, Flask, FastAPI, Laravel, PHP,
+  Rails e Go. Ele funciona igual em produção, sem o LocDev.
+- **Amazon S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Wasabi,
+  Supabase e outros serviços compatíveis com S3**: salve uma conta e use-a em um
+  site. A chave secreta fica criptografada no cofre, e o site a recebe pelo
+  ambiente.
+- **Buscar e instalar pacotes**: a aba Dependências e `locdev deps add` buscam
+  nos registros oficiais (npm, Packagist, PyPI, RubyGems, crates.io, NuGet, Go)
+  e mostram o que cada um consegue verificar, as vulnerabilidades conhecidas e o
+  comando exato antes de instalar. Pacotes denunciados como malware são
+  recusados.
 
 ## [0.22.0] - 2026-12-27
 

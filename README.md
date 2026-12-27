@@ -73,10 +73,11 @@ Open the URL shown by `locdev domain blog`. Use the desktop app for the same ope
 | [Database Manager](https://locdev.app/en/docs/database) | SQL tables and rows, queries, editing and destructive-statement confirmation; Redis/Valkey key browsing. Credentials are resolved by the daemon. MongoDB instances are supported, but a MongoDB data browser is not included. |
 | [Environment and secrets](https://locdev.app/en/docs/environment) | Shared variables and profiles, encrypted secrets and process-only injection that preserves project `.env` values. Reviewed synchronization, backups and history when writing environment files. |
 | [Mailbox and Email Studio](https://locdev.app/en/docs/email-studio) | Local capture-only SMTP, per-site inboxes, attachments and framework wiring. Visual email blocks, Mailables and components, static or framework previews, with Blade outside managed blocks preserved. |
+| [File storage](https://locdev.app/en/docs/storage) | An S3-compatible server on your computer with real signed uploads and links, a page to see the files, and upload code for your framework. Optional accounts for Amazon S3, Cloudflare R2, Spaces, B2, Wasabi and Supabase, with the secret keys encrypted. |
 | [Configuration files](https://locdev.app/en/docs/config-files) | Forms for recognized options, source editing, analysis, diffs, backups and history. JSON and JS/TS are parsed without executing project configuration code; computed values may remain read-only. |
 | [Git and GitHub](https://locdev.app/en/docs/git) | Changes, commits, branches, stashes, remotes and worktrees that can become sites. Destructive operations have previews, confirmation and backups. GitHub account integration, issues, pull requests and workflow runs. |
 | [GitHub Actions](https://locdev.app/en/docs/actions) | Stack templates, visual and YAML editing, security validation, suggested fixes, optional actionlint installation and local workflow history. |
-| [Dependencies](https://locdev.app/en/docs/dependencies) | Dependency listings, available updates, compatibility checks and OSV vulnerability checks, with update plans reviewed before execution. |
+| [Dependencies](https://locdev.app/en/docs/dependencies) | Dependency listings, available updates, compatibility checks and OSV vulnerability checks, with update plans reviewed before execution. Search and install from the official registries, with what each one can verify. |
 | [Deploy and sharing](https://locdev.app/en/docs/deploy) | Platform fit and readiness checks, configuration preparation and connected Vercel/Netlify API operations. Share a running site with a Cloudflare Quick Tunnel; understand its public-access and provider limits before use. |
 | [Debug Center](https://locdev.app/en/docs/debug-center) | Process failures, exceptions, error logs, proxy 5xx responses and PHP dumps, grouped into problems with likely causes. Recognizable secrets are redacted before storage; retention is configurable. |
 | [Metrics and Tinker](https://locdev.app/en/docs/metrics) | Proxy request counts, status classes, latency percentiles, busiest paths and recent requests, kept in memory. Laravel Tinker snippets and an interactive console use the site’s PHP and environment. |
@@ -115,6 +116,7 @@ The full manual is at **[locdev.app/docs](https://locdev.app/docs)**. Use the la
 - [Services: databases and caches](https://locdev.app/en/docs/services)
 - [Database Manager](https://locdev.app/en/docs/database)
 - [Mailbox](https://locdev.app/en/docs/mailbox)
+- [File storage](https://locdev.app/en/docs/storage)
 - [Email Studio](https://locdev.app/en/docs/email-studio)
 - [Config Files](https://locdev.app/en/docs/config-files)
 - [Deploy assistant](https://locdev.app/en/docs/deploy)
@@ -144,7 +146,7 @@ Use `locdev --help` and `locdev <command> --help` for exact arguments. The [comp
 | Sites and discovery | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
 | Network and certificates | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
 | Runtimes | `runtime`, `tools` |
-| Services and data | `service`, `db`, `env`, `mail` |
+| Services and data | `service`, `db`, `env`, `mail`, `storage` |
 | Development tools | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |
 | Code and automation | `git`, `github`, `actions`, `deps`, `deploy`, `jobs`, `notifications`, `settings`, `startup`, `update` |
 

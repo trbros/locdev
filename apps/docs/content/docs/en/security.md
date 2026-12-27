@@ -44,6 +44,15 @@ LocDev touches DNS, certificates and processes, so it was designed to need littl
 - Email HTML is shown in an `iframe` with an empty `sandbox` and a policy that blocks all network access.
 - Project code only runs when you ask (framework preview, `make:mail`), in a separate process with a clean environment and limited time and output ([Email Studio](/docs/email-studio)).
 
+## File storage
+
+- The storage server listens only on loopback and checks the signature of every request; each site has its own keys and can't open another one's bucket. A site's files are never run by the app's preview.
+- The secret keys of real services are encrypted in the vault, are never shown again and only go into the environment of the site's processes. The upload code that LocDev writes only accepts uploads locally until you add your own check ([File storage](/docs/storage)).
+
+## New packages
+
+- They come only from each language's official registry, with the checks each one offers, and nothing runs before you see the commands. Packages reported as malware in OSV aren't installed, and install scripts are off by default. That lowers the risk; it doesn't prove that a package is safe ([Dependencies](/docs/dependencies)).
+
 ## Reporting vulnerabilities
 
 Please report security problems privately to the maintainers before disclosing them publicly.
