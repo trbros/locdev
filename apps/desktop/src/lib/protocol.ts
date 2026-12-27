@@ -1113,6 +1113,8 @@ export type Request =
   | { type: "check_site_https"; name: string }
   | { type: "set_secure"; name: string; secure: boolean }
   | { type: "set_subdomains"; name: string; subdomains: Subdomains }
+  | { type: "subdomain_transport"; name: string; config?: TransportConfig }
+  | { type: "subdomain_transport_apply"; name: string; config: TransportConfig; hash: string }
   | { type: "explain_host"; host: string }
   | WorkRequest
   | GitRequest
@@ -1182,6 +1184,7 @@ export type Response =
   | MailResponse
   | EmailResponse
   | ({ type: "host_explain" } & HostExplain)
+  | ({ type: "subdomain_transport" } & TransportPlan)
   | { type: "error"; code: ErrorCode; message: string };
 
 /** The `locdev` command bundled with the app (`locdev_platform::cli::CliStatus`). */
@@ -2564,6 +2567,40 @@ export interface HostExplain {
     problem: string | null;
   };
   tls: { names: string[]; https_port: number | null; trusted: boolean };
+}
+
+// Subdomain transport (crates/locdev-core/src/transport.rs): the app answers
+// its subdomains with its own routes, here and in production.
+
+export interface TransportConfig {
+  domains: string[];
+  /** Subdomain (`admin`, `*`) to path (`/admin`, `/tenants/:subdomain`). */
+  routes: Record<string, string>;
+  ignore?: string[];
+  trailingSlash?: boolean;
+}
+
+export interface TransportFile {
+  path: string;
+  content: string;
+  /** What changes in a file that exists; null for a new one. */
+  diff: string | null;
+  /** The package's own code, the same in every project. */
+  library: boolean;
+}
+
+export interface TransportPlan {
+  framework: string;
+  support: "native" | "automatic" | "manual" | "unsupported";
+  state: "none" | "partial" | "ready";
+  note: string | null;
+  docs: string | null;
+  config: TransportConfig;
+  suggested: Record<string, string>;
+  files: TransportFile[];
+  steps: { text: string; file: string | null; code: string | null }[];
+  warnings: string[];
+  hash: string;
 }
 
 // Mailbox (crates/locdev-core/src/mail.rs). Capture-only SMTP on loopback.

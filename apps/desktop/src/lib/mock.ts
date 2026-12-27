@@ -8,6 +8,7 @@ import { handleActions } from "./mock-actions";
 import { handleConfig } from "./mock-config";
 import { handleDb } from "./mock-db";
 import { handleDeploy } from "./mock-deploy";
+import { handleTransport } from "./mock-transport";
 import { handleEmail } from "./mock-email";
 import { handleInsights } from "./mock-insights";
 import { handleScaffold } from "./mock-scaffold";
@@ -854,6 +855,11 @@ async function handle(req: Request): Promise<Response> {
       });
       p.subdomains = { wildcard: req.subdomains.wildcard, rules };
       return { type: "project", project: structuredClone(p) };
+    }
+    case "subdomain_transport":
+    case "subdomain_transport_apply": {
+      const p = find(req.name);
+      return handleTransport(req, p.stack.framework) as Response;
     }
     case "explain_host": {
       const host = req.host.trim().toLowerCase().replace(/:\d+$/, "");

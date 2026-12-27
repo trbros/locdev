@@ -8,6 +8,21 @@ LocDev の最初の公開バージョンは 0.19.0 です。デスクトップ�
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従います。項目は追加、変更、修正、セキュリティ、互換性のない変更です。インストーラーの提供状況は[公開済みリリース](https://github.com/trbros/locdev/releases)で確認してください。[ドキュメント](https://locdev.app/ja/docs)。
 
+## [0.23.0] - 2026-12-27
+
+アプリ 0.23.0、デーモンと CLI 0.22.0。
+
+### 追加
+
+- **サブドメインに対応していないフレームワークでもサブドメインを**: Next.js、
+  Nuxt、SvelteKit、Astro、Express、Fastify、NestJS、Django、Flask、FastAPI、PHP
+  などが、`admin.shop.test/users` に自身の `/admin/users` で、`acme.shop.test` に
+  `/tenants/acme` で応答できます。LocDev は内容を見せてから小さなコードを
+  プロジェクトに追加します。本番でも LocDev や依存関係なしで同じように動きます。
+  サイト → 設定 → サブドメイン、または `locdev subdomain setup` から使えます。
+- **デプロイのチェックにサブドメインを追加**: アプリに接続されていない場合や
+  本番ドメインがない場合に Deploy タブが知らせます。
+
 ## [0.22.0] - 2026-12-27
 
 アプリ 0.22.0、デーモンと CLI 0.21.0。
