@@ -20,6 +20,8 @@ O app inclui o daemon e a CLI: eles são instalados ao lado do executável, e o 
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
+Para remover o LocDev, veja o comando de cada sistema em [Desinstalar](/docs/uninstalling).
+
 ### CLI avulsa
 
 Para usar só pelo terminal, cada versão traz `locdev-<versão>-<alvo>.tar.gz` (Linux x86_64 e ARM64, macOS Apple Silicon e Intel) e `.zip` (Windows), com `locdev` e `locdevd`, sem o app. Os scripts de instalação baixam o arquivo da sua plataforma, conferem o SHA-256 contra o `SHA256SUMS` da versão e copiam os dois programas para uma pasta sua, sem administrador:

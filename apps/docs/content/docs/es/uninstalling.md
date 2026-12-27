@@ -1,6 +1,6 @@
 # Desinstalar LocDev
 
-Decide si quieres quitar un proyecto registrado, el inicio automático o toda la instalación. Desinstalar el app no es lo mismo que borrar el código de tus proyectos. Haz un respaldo antes de modificar datos locales.
+Decide si quieres quitar un proyecto registrado, el inicio automático o toda la instalación. Desinstalar el app no es lo mismo que borrar el código de tus proyectos. No hay un único comando que lo haga todo: prepara la eliminación y luego ejecuta el [comando de tu sistema](#detener-y-quitar-binarios). Haz un respaldo antes de modificar datos locales.
 
 ## Quitar solo un proyecto
 
@@ -47,10 +47,55 @@ Tras la preparación:
 locdev stop
 ```
 
-Esto detiene el daemon y los proyectos restantes. Usa el desinstalador o gestor correspondiente a la instalación original. Para una CLI extraída manualmente, elimina solo `locdev` y `locdevd` de la carpeta elegida y revisa la entrada del `PATH`.
+Esto detiene el daemon y los proyectos restantes. Ahora quita el programa de la misma forma en que lo instalaste.
+
+### Linux
+
+```bash
+sudo apt remove loc-dev      # .deb (Debian, Ubuntu, Mint)
+sudo dnf remove loc-dev      # .rpm (Fedora, RHEL)
+sudo zypper remove loc-dev   # .rpm (openSUSE)
+```
+
+El paquete se llama `loc-dev`, con guion; el comando es `locdev`. Con el `.AppImage`, borra el archivo que descargaste.
+
+### macOS
+
+Arrastra LocDev de Aplicaciones a la Papelera o, en la terminal:
+
+```bash
+rm -r /Applications/LocDev.app
+```
+
+### Windows
+
+**Configuración → Aplicaciones → Aplicaciones instaladas → LocDev → Desinstalar** o, en PowerShell:
+
+```powershell
+locdev unlink                            # quita LocDev del Path de tu usuario
+winget uninstall --name LocDev --exact   # instalador .exe o .msi
+```
+
+### Solo la CLI
+
+Para la CLI del script de instalación. Si elegiste otra carpeta con `LOCDEV_INSTALL_DIR`, úsala en lugar de la que aparece abajo.
+
+```bash
+# Linux y macOS
+rm ~/.local/bin/locdev ~/.local/bin/locdevd
+```
+
+```powershell
+# Windows
+locdev unlink
+Remove-Item -Recurse "$env:LOCALAPPDATA\LocDev\cli"
+```
+
+> [!NOTE]
+> Con el `.dmg` o el `.AppImage`, el botón **Añadir locdev a la terminal** crea `~/.local/bin/locdev`. Quítalo con el mismo botón, en **Configuración → Acerca de**, antes de borrar el app.
 
 ## Decidir qué datos conservar
 
-Configuración, registro de proyectos, logs, runtimes gestionados y datos de la CA pueden quedar separados de los binarios. Consulta las rutas reales en [Configuración](/docs/configuration), incluido un posible `LOCDEV_HOME`. Haz respaldo y revisa cada directorio antes de borrarlo manualmente. No elimines proyectos, instalaciones externas de PHP/Node ni directorios compartidos.
+Configuración, registro de proyectos, logs, runtimes gestionados y datos de la CA pueden quedar separados de los binarios. Consulta las rutas reales en [Configuración](/docs/configuration), incluido un posible `LOCDEV_HOME`. Haz respaldo y revisa cada directorio antes de borrarlo manualmente. La carpeta de datos también guarda las bases de datos de los servicios creados en LocDev. No elimines proyectos, instalaciones externas de PHP/Node ni directorios compartidos.
 
 Vuelve a abrir el navegador tras retirar la confianza TLS y revisa las preferencias de inicio del sistema. Para reinstalar, sigue [Instalación](/docs/installation); no supongas que los datos de otra versión sean compatibles.

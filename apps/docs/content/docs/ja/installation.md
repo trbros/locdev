@@ -20,6 +20,8 @@
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
+LocDev を削除するときは、[アンインストール](/docs/uninstalling)にある OS ごとのコマンドを使ってください。
+
 ### CLI のみ
 
 ターミナルだけで使う場合、各バージョンにはアプリを含まない `locdev` と `locdevd` の `locdev-<バージョン>-<ターゲット>.tar.gz` (Linux x86_64 / ARM64、macOS Apple Silicon / Intel) と `.zip` (Windows) があります。インストールスクリプトはお使いのプラットフォームのアーカイブをダウンロードし、バージョンの `SHA256SUMS` で SHA-256 を確認してから、管理者権限なしで 2 つのプログラムをユーザーのフォルダーにコピーします。

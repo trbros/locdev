@@ -749,7 +749,7 @@
 		"updatesQuestion": "How do I update or remove LocDev?",
 		"updatesAnswer": {
 			"p1": "In Settings → Updates the app finds the new version, checks its signature and installs it. The daemon and the CLI come along. A standalone CLI updates with the same install script, and GitHub releases carry the packages if you'd rather do it by hand.",
-			"p2": "To remove it, first undo the DNS and the CA trust with `locdev dns uninstall` and `locdev tls untrust` while the CLI is still there. Then use your system's uninstaller.",
+			"p2": "To remove it, first undo the DNS and the CA trust with `locdev dns uninstall` and `locdev tls untrust` while the CLI is still there. Then use your system's uninstaller: `sudo apt remove loc-dev` or `sudo dnf remove loc-dev` on Linux, the Trash on macOS, `winget uninstall --name LocDev --exact` on Windows.",
 			"p3": "Removing a site from LocDev doesn't delete the project's files."
 		},
 		"updatesAction": "Read the update guide",
