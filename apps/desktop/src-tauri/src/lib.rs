@@ -242,6 +242,25 @@ pub(crate) fn show_main(app: &AppHandle) {
     }
 }
 
+/// The window has a question (a server appeared): brings it up from the tray
+/// or the taskbar. One that is open somewhere only asks for attention, so
+/// that nothing is typed into it by accident.
+pub(crate) fn ask_in_window(app: &AppHandle) {
+    let Some(main) = app.get_webview_window("main") else {
+        return;
+    };
+    // Still starting: the splash shows the window when the UI is ready.
+    if app.get_webview_window("splash").is_some() {
+        return;
+    }
+    let hidden = !main.is_visible().unwrap_or(true) || main.is_minimized().unwrap_or(false);
+    if hidden {
+        show_main(app);
+    } else if !main.is_focused().unwrap_or(true) {
+        let _ = main.request_user_attention(Some(tauri::UserAttentionType::Informational));
+    }
+}
+
 /// Waits for the launch-time daemon start; the UI's first step.
 #[tauri::command]
 async fn daemon_boot(boot: State<'_, Boot>) -> Result<bool, CommandError> {

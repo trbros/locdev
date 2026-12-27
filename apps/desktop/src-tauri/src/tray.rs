@@ -261,15 +261,25 @@ async fn refresh_loop(app: AppHandle, tray: TrayIcon, notify: Arc<Notify>) {
     // Matches the menu `init` built.
     let mut shown = Snapshot::default();
     let mut icon = Icon::default();
+    let mut offered = Vec::new();
     loop {
         // Two steps: `Status` answers at once, while other requests wait for
         // the daemon's runtime detection (a second or two after it starts),
         // so the state is right before the site list arrives.
         if let Ok(paths) = Paths::resolve() {
             let counts = daemon_counts(&paths).await;
+            let offers = counts
+                .as_ref()
+                .map(|c| c.offers.clone())
+                .unwrap_or_default();
+            if offers.iter().any(|port| !offered.contains(port)) {
+                crate::ask_in_window(&app);
+            }
+            offered = offers;
             let mut next = Snapshot {
-                daemon: counts.map(|c| (c.running, c.total)),
+                daemon: counts.as_ref().map(|c| (c.running, c.total)),
                 unread: counts
+                    .as_ref()
                     .map(|c| (c.notifications, c.mail))
                     .unwrap_or_default(),
                 sites: shown.sites.clone(),
@@ -345,12 +355,13 @@ impl Icon {
     }
 }
 
-#[derive(Clone, Copy)]
 struct Counts {
     running: usize,
     total: usize,
     notifications: usize,
     mail: usize,
+    /// Ports of servers the app has a question about.
+    offers: Vec<u16>,
 }
 
 async fn daemon_counts(paths: &Paths) -> Option<Counts> {
@@ -360,6 +371,7 @@ async fn daemon_counts(paths: &Paths) -> Option<Counts> {
             total: status.projects,
             notifications: status.unread_notifications,
             mail: status.mail.unread,
+            offers: status.offers.iter().map(|o| o.port).collect(),
         }),
         _ => None,
     }

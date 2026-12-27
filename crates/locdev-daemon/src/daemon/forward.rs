@@ -1,14 +1,15 @@
 //! Ports of programs LocDev doesn't run, served at a `.test` address
 //! (`locdev forward`, Tools → Local ports). The names live in
 //! `config/forwards.toml`; what is open is read from the system, and from
-//! Docker's client when it's here. Nothing is started, stopped or asked of
-//! the programs themselves.
+//! Docker's client when it's here. Nothing is started or stopped. While an
+//! app is open, a web server that appears is offered an address: a port that
+//! stays open gets a `HEAD /`, to tell a web server from anything else.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use locdev_core::forward::{Forward, ForwardStatus, ForwardView, OpenPort, looks_web};
 use locdev_core::protocol::{Request, Response};
@@ -22,25 +23,61 @@ use super::{Daemon, validate_port};
 use crate::fsutil::write_atomic;
 
 const FORMAT: u32 = 1;
+/// How often open ports are looked at, while an app is.
+const LOOK: Duration = Duration::from_secs(3);
+/// An app asks for the status every few seconds; without one, nobody would
+/// see an offer.
+const APP_GONE: Duration = Duration::from_secs(30);
+/// Tries before a port that doesn't answer HTTP is left alone (a container
+/// opens its port before the server inside is ready).
+const TRIES: u8 = 8;
+/// The system hands out ports from here on by itself: test runs and helpers.
+const TEMPORARY: u16 = 32768;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct ForwardFile {
     version: u32,
+    #[serde(default = "yes")]
+    ask: bool,
+    /// What the user doesn't want to be asked about (see `Found::key`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    never: Vec<String>,
     #[serde(default, rename = "forward")]
     forwards: Vec<Forward>,
 }
 
+fn yes() -> bool {
+    true
+}
+
 pub struct ForwardState {
     file: PathBuf,
-    /// By name.
-    list: Mutex<Vec<Forward>>,
+    /// `forwards` by name.
+    saved: Mutex<ForwardFile>,
+    /// Web servers that appeared, with their keys.
+    found: Mutex<Vec<Found>>,
+    /// Keys skipped until the daemon restarts.
+    later: Mutex<HashSet<String>>,
+    /// When an app last asked for the status.
+    looked: Mutex<Option<Instant>>,
+}
+
+/// An open port, and what it stays known by when its program restarts.
+#[derive(Debug, Clone)]
+struct Found {
+    open: OpenPort,
+    /// `None` for what is never offered: system services, apps, LocDev's
+    /// sites started by hand.
+    key: Option<String>,
+    /// LocDev itself, one of its sites or services.
+    ours: bool,
 }
 
 impl ForwardState {
     pub fn load(file: PathBuf, routes: &Routes) -> Result<Self, AppError> {
         let config =
             |e: String| AppError::new(ErrorCode::Config, format!("{}: {e}", file.display()));
-        let list = match std::fs::read_to_string(&file) {
+        let saved = match std::fs::read_to_string(&file) {
             Ok(raw) => {
                 let parsed: ForwardFile =
                     toml::from_str(&raw).map_err(|e| config(e.to_string()))?;
@@ -50,41 +87,74 @@ impl ForwardState {
                         parsed.version
                     )));
                 }
-                parsed.forwards
+                parsed
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => ForwardFile {
+                version: FORMAT,
+                ask: true,
+                never: Vec::new(),
+                forwards: Vec::new(),
+            },
             Err(e) => return Err(e.into()),
         };
-        publish(routes, &list);
+        publish(routes, &saved.forwards);
         Ok(Self {
             file,
-            list: Mutex::new(list),
+            saved: Mutex::new(saved),
+            found: Mutex::default(),
+            later: Mutex::default(),
+            looked: Mutex::default(),
         })
     }
 
     pub fn port_of(&self, name: &str) -> Option<u16> {
-        let list = self.list.lock().unwrap();
-        list.iter().find(|f| f.name == name).map(|f| f.port)
+        let saved = self.saved.lock().unwrap();
+        let forward = saved.forwards.iter().find(|f| f.name == name);
+        forward.map(|f| f.port)
     }
 
-    /// Saves and publishes the list `change` makes of the current one.
+    /// What to ask the user about now. Being asked is also what keeps the
+    /// ports watched.
+    pub fn offers(&self) -> Vec<OpenPort> {
+        *self.looked.lock().unwrap() = Some(Instant::now());
+        let saved = self.saved.lock().unwrap();
+        if !saved.ask {
+            return Vec::new();
+        }
+        let later = self.later.lock().unwrap();
+        let found = self.found.lock().unwrap();
+        found
+            .iter()
+            .filter(|f| {
+                let skipped = |key: &String| later.contains(key) || saved.never.contains(key);
+                !f.key.as_ref().is_none_or(skipped)
+                    && !saved.forwards.iter().any(|s| s.port == f.open.port)
+            })
+            .map(|f| f.open.clone())
+            .collect()
+    }
+
+    /// Whether an app is there to show an offer.
+    fn watched(&self) -> bool {
+        let looked = *self.looked.lock().unwrap();
+        self.saved.lock().unwrap().ask && looked.is_some_and(|at| at.elapsed() < APP_GONE)
+    }
+
+    /// Saves and publishes what `change` makes of the current file.
     fn update(
         &self,
         routes: &Routes,
-        change: impl FnOnce(&mut Vec<Forward>),
+        change: impl FnOnce(&mut ForwardFile),
     ) -> Result<(), AppError> {
-        let mut list = self.list.lock().unwrap();
-        let mut next = list.clone();
+        let mut saved = self.saved.lock().unwrap();
+        let mut next = saved.clone();
         change(&mut next);
-        next.sort_by(|a, b| a.name.cmp(&b.name));
-        let raw = toml::to_string_pretty(&ForwardFile {
-            version: FORMAT,
-            forwards: next.clone(),
-        })
-        .map_err(|e| AppError::internal(e.to_string()))?;
+        next.version = FORMAT;
+        next.forwards.sort_by(|a, b| a.name.cmp(&b.name));
+        let raw = toml::to_string_pretty(&next).map_err(|e| AppError::internal(e.to_string()))?;
         write_atomic(&self.file, raw.as_bytes())?;
-        publish(routes, &next);
-        *list = next;
+        publish(routes, &next.forwards);
+        *saved = next;
         Ok(())
     }
 }
@@ -103,13 +173,104 @@ impl Daemon {
                         "no port is served as '{name}'"
                     )));
                 }
-                self.forwards
-                    .update(&self.routes, |list| list.retain(|f| f.name != name))?;
+                self.forwards.update(&self.routes, |file| {
+                    file.forwards.retain(|f| f.name != name)
+                })?;
                 info!(name, "forward removed");
+            }
+            Request::ForwardSkip { port, forever } => self.forward_skip(port, forever).await?,
+            Request::ForwardAsk { enabled } => {
+                self.forwards.update(&self.routes, |file| {
+                    file.ask = enabled;
+                    if enabled {
+                        file.never.clear();
+                    }
+                })?;
+                if enabled {
+                    self.forwards.later.lock().unwrap().clear();
+                }
             }
             _ => {}
         }
         Ok(Response::Forwards(self.forward_status().await))
+    }
+
+    async fn forward_skip(&self, port: u16, forever: bool) -> Result<(), AppError> {
+        // From the offer when there is one: the program may have stopped
+        // while the question was on screen.
+        let offered = {
+            let found = self.forwards.found.lock().unwrap();
+            found.iter().find(|f| f.open.port == port).cloned()
+        };
+        let found = match offered {
+            Some(found) => Some(found),
+            None => self
+                .open_ports()
+                .await
+                .into_iter()
+                .find(|f| f.open.port == port),
+        };
+        let Some(key) = found.and_then(|f| f.key) else {
+            return Ok(());
+        };
+        if forever {
+            self.forwards.update(&self.routes, |file| {
+                if !file.never.contains(&key) {
+                    file.never.push(key);
+                }
+            })
+        } else {
+            self.forwards.later.lock().unwrap().insert(key);
+            Ok(())
+        }
+    }
+
+    /// Finds the web servers that appear outside LocDev, for the app to offer
+    /// them an address.
+    pub async fn watch_ports(self: Arc<Self>) {
+        /// What is known of a port while it stays open.
+        #[derive(Clone, Copy)]
+        enum Port {
+            Unsure(u8),
+            Web,
+            Other,
+        }
+        let mut every = tokio::time::interval(LOOK);
+        every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut known: HashMap<(u16, String), Port> = HashMap::new();
+        loop {
+            every.tick().await;
+            if !self.forwards.watched() {
+                continue;
+            }
+            let mut open = self.open_ports().await;
+            open.retain(|f| f.open.web && f.open.port < TEMPORARY);
+            let mut now = HashMap::new();
+            let mut web = Vec::new();
+            for found in open {
+                let Some(key) = found.key.clone().filter(|_| !found.ours) else {
+                    continue;
+                };
+                let id = (found.open.port, key);
+                let state = match known.get(&id) {
+                    // One that is gone by the next look isn't worth a question.
+                    None => Port::Unsure(0),
+                    Some(Port::Unsure(tries)) => match speaks_http(found.open.port).await {
+                        Some(true) => Port::Web,
+                        Some(false) => Port::Other,
+                        None if *tries + 1 >= TRIES => Port::Other,
+                        None => Port::Unsure(tries + 1),
+                    },
+                    Some(state) => *state,
+                };
+                now.insert(id, state);
+                if matches!(state, Port::Web) {
+                    web.push(found);
+                }
+            }
+            known = now;
+            *self.forwards.found.lock().unwrap() = web;
+        }
     }
 
     async fn forward_set(&self, port: u16, name: Option<String>) -> Result<(), AppError> {
@@ -145,9 +306,9 @@ impl Daemon {
                 format!("a project named '{name}' already exists"),
             ));
         }
-        self.forwards.update(&self.routes, |list| {
-            list.retain(|f| f.name != name);
-            list.push(Forward {
+        self.forwards.update(&self.routes, |file| {
+            file.forwards.retain(|f| f.name != name);
+            file.forwards.push(Forward {
                 name: name.clone(),
                 port,
             });
@@ -175,6 +336,34 @@ impl Daemon {
     }
 
     async fn forward_status(&self) -> ForwardStatus {
+        let found = self.open_ports().await;
+        let saved = self.forwards.saved.lock().unwrap().clone();
+        let forwards = saved.forwards.into_iter().map(|forward| {
+            let open = found.iter().find(|f| f.open.port == forward.port);
+            let (url, https_url) = self.urls(&forward.name);
+            ForwardView {
+                domain: format!("{}.{}", forward.name, self.suffix()),
+                url,
+                https_url,
+                listening: open.is_some(),
+                source: open.and_then(|f| f.open.container.clone().or(f.open.process.clone())),
+                forward,
+            }
+        });
+        ForwardStatus {
+            forwards: forwards.collect(),
+            open: found
+                .into_iter()
+                .filter(|f| !f.ours)
+                .map(|f| f.open)
+                .collect(),
+            ask: saved.ask,
+            skipped: saved.never.len(),
+        }
+    }
+
+    /// What listens on this computer, LocDev's own ports marked.
+    async fn open_ports(&self) -> Vec<Found> {
         let (listeners, containers) =
             tokio::join!(tokio::task::spawn_blocking(ports::listeners), containers());
         let listeners = listeners.unwrap_or_default();
@@ -191,26 +380,6 @@ impl Daemon {
             }
         }
 
-        let forwards: Vec<Forward> = self.forwards.list.lock().unwrap().clone();
-        let mut views = Vec::new();
-        for forward in forwards {
-            let found = open.get(&forward.port);
-            let source = found.and_then(|(listener, container)| {
-                container
-                    .map(|c| c.name.clone())
-                    .or_else(|| listener.as_ref()?.name.clone())
-            });
-            let (url, https_url) = self.urls(&forward.name);
-            views.push(ForwardView {
-                domain: format!("{}.{}", forward.name, self.suffix()),
-                url,
-                https_url,
-                listening: found.is_some(),
-                source,
-                forward,
-            });
-        }
-
         let registry = self.registry.lock().await;
         let ours: Vec<u16> = registry
             .ports_in_use()
@@ -222,19 +391,29 @@ impl Daemon {
             )
             .chain(self.services.list().iter().map(|i| i.port))
             .collect();
-        let mut ports: Vec<OpenPort> = open
+        let home = user_home();
+        let mut ports: Vec<Found> = open
             .into_iter()
-            .filter(|(port, (listener, container))| {
+            .map(|(port, (listener, container))| {
                 let own_process = listener
                     .as_ref()
                     .is_some_and(|l| l.pid == Some(std::process::id()));
-                container.is_some() || !(own_process || ours.contains(port))
-            })
-            .map(|(port, (listener, container))| {
                 let process = listener.as_ref().and_then(|l| l.name.clone());
-                let folder = listener
-                    .and_then(|l| l.cwd)
-                    .and_then(|cwd| project_folder(&cwd, &self.paths.home, user_home().as_deref()));
+                // Linux says `shop (deleted)` for a folder that is gone.
+                let cwd = listener.and_then(|l| l.cwd).filter(|cwd| cwd.is_dir());
+                let folder = cwd
+                    .as_ref()
+                    .and_then(|cwd| project_folder(cwd, &self.paths.home, home.as_deref()));
+                let site = cwd
+                    .as_ref()
+                    .is_some_and(|cwd| registry.all().iter().any(|p| cwd.starts_with(&p.path)));
+                let key = match (container, &folder, &cwd) {
+                    (Some(container), ..) => Some(container.key(port)),
+                    (None, Some(_), Some(cwd)) if !site => {
+                        Some(format!("folder:{}:{port}", cwd.display()))
+                    }
+                    _ => None,
+                };
                 let wanted = match (container, folder) {
                     (Some(container), _) => container.suggested(&containers),
                     (None, Some(folder)) => folder,
@@ -243,7 +422,7 @@ impl Daemon {
                 let source = container
                     .map(|c| c.image.clone())
                     .or_else(|| process.clone());
-                OpenPort {
+                let open = OpenPort {
                     port,
                     suggested: self.unused_name(&wanted, port, |n| registry.get(n).is_ok()),
                     url: self
@@ -254,15 +433,52 @@ impl Daemon {
                     process,
                     container: container.map(|c| c.name.clone()),
                     image: container.map(|c| c.image.clone()),
+                };
+                Found {
+                    open,
+                    key,
+                    ours: container.is_none() && (own_process || ours.contains(&port)),
                 }
             })
             .collect();
-        ports.sort_by_key(|p| (!p.web, p.container.is_none(), p.port));
-        ForwardStatus {
-            forwards: views,
-            open: ports,
-        }
+        ports.sort_by_key(|f| (!f.open.web, f.open.container.is_none(), f.open.port));
+        ports
     }
+}
+
+/// Whether a web server for people answers on `port`; `None` when nothing
+/// understandable came back yet.
+async fn speaks_http(port: u16) -> Option<bool> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let ask = async {
+        let mut stream = match tokio::net::TcpStream::connect((Ipv4Addr::LOCALHOST, port)).await {
+            Ok(stream) => stream,
+            Err(_) => tokio::net::TcpStream::connect((Ipv6Addr::LOCALHOST, port))
+                .await
+                .ok()?,
+        };
+        let request =
+            format!("HEAD / HTTP/1.1\r\nHost: localhost:{port}\r\nConnection: close\r\n\r\n");
+        stream.write_all(request.as_bytes()).await.ok()?;
+        let mut head = Vec::new();
+        while head.len() < 12 {
+            if stream.read_buf(&mut head).await.ok()? == 0 {
+                break;
+            }
+        }
+        http_answer(&head)
+    };
+    tokio::time::timeout(Duration::from_secs(5), ask)
+        .await
+        .ok()?
+}
+
+/// `HTTP/1.1 200`. 400 is what HTTPS-only servers and debuggers say to a
+/// plain request, 426 a WebSocket server.
+fn http_answer(head: &[u8]) -> Option<bool> {
+    let status = head.strip_prefix(b"HTTP/1.")?.get(2..5)?;
+    let status: u16 = std::str::from_utf8(status).ok()?.parse().ok()?;
+    Some(!matches!(status, 400 | 426))
 }
 
 /// Whether something accepts connections on `port`, on either loopback.
@@ -312,6 +528,15 @@ struct Container {
 }
 
 impl Container {
+    /// The same after the container is created again: `docker run` makes up
+    /// a new name every time.
+    fn key(&self, port: u16) -> String {
+        match self.project.is_empty() {
+            true => format!("image:{}:{port}", self.image),
+            false => format!("compose:{}/{}:{port}", self.project, self.service),
+        }
+    }
+
     /// The Compose project alone when this is its only web server
     /// (`shop`), else with the service (`shop-admin`).
     fn suggested(&self, all: &[Container]) -> String {
@@ -438,6 +663,16 @@ mod tests {
             names,
             ["shop", "shop-db", "crm-api", "crm-admin", "eager_curie"]
         );
+    }
+
+    #[test]
+    fn tells_web_servers_apart() {
+        assert_eq!(http_answer(b"HTTP/1.1 200 OK\r\n"), Some(true));
+        assert_eq!(http_answer(b"HTTP/1.0 404 "), Some(true));
+        assert_eq!(http_answer(b"HTTP/1.1 400 Bad"), Some(false));
+        assert_eq!(http_answer(b"HTTP/1.1 426 Upg"), Some(false));
+        assert_eq!(http_answer(b"-ERR unknown"), None);
+        assert_eq!(http_answer(b""), None);
     }
 
     #[test]

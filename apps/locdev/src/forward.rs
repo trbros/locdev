@@ -33,6 +33,15 @@ enum ForwardCommand {
     /// Stop serving a port at <name>.test. What listens there keeps running.
     #[command(visible_alias = "rm")]
     Remove { name: String },
+    /// Whether the app asks when a web server appears outside LocDev. `on`
+    /// also asks again about the ones you chose never to be asked about.
+    Ask { state: Switch },
+}
+
+#[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
+enum Switch {
+    On,
+    Off,
 }
 
 pub async fn run(args: ForwardArgs, paths: &Paths, out: &Output) -> anyhow::Result<ExitCode> {
@@ -41,6 +50,15 @@ pub async fn run(args: ForwardArgs, paths: &Paths, out: &Output) -> anyhow::Resu
             let name = name.trim_end_matches(".test").to_string();
             daemon_call(paths, Request::ForwardRemove { name: name.clone() }).await?;
             out.message(&format!("{name}.test no longer goes to a port."));
+            return Ok(ExitCode::SUCCESS);
+        }
+        (Some(ForwardCommand::Ask { state }), _) => {
+            let enabled = state == Switch::On;
+            daemon_call(paths, Request::ForwardAsk { enabled }).await?;
+            out.message(match enabled {
+                true => "The app asks when a web server appears.",
+                false => "The app no longer asks when a web server appears.",
+            });
             return Ok(ExitCode::SUCCESS);
         }
         (_, Some(port)) => {

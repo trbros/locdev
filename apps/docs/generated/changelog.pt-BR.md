@@ -19,6 +19,10 @@ App 0.22.0 com daemon e CLI 0.21.0.
   o LocDev precisar rodá-lo. O número funciona sozinho (`https://8001.test`),
   e Ferramentas → Portas locais ou `locdev forward 8001 shop` dão um nome a
   ele. A lista de portas abertas mostra o nome de cada contêiner ou programa.
+- **O LocDev pergunta quando um servidor aparece**: quando um contêiner ou um
+  servidor em uma pasta de projeto começa a responder, o app abre e oferece um
+  endereço, uma vez por servidor. Para desligar, use Ferramentas → Portas
+  locais ou `locdev forward ask off`.
 
 ## [0.21.0] - 2026-12-25
 

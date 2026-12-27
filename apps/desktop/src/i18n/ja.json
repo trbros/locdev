@@ -2354,5 +2354,20 @@
   "Give it a name": "名前を付ける",
   "An address for a port": "ポートのアドレス",
   "What runs there isn't changed, and the address stays after it stops.": "そこで動いているものは変わりません。停止した後もアドレスは残ります。",
-  "Create address": "アドレスを作成"
+  "Create address": "アドレスを作成",
+  "{n} servers are running outside LocDev": "LocDev の外で {n} 個のサーバーが動いています",
+  "A server is running on port {port}": "ポート {port} でサーバーが動いています",
+  "Want to open it at a .test address with HTTPS? LocDev only points the address at the port: you keep starting and stopping it as you do today.": "HTTPS 付きの .test アドレスで開きますか? LocDev はアドレスをポートに向けるだけで、起動と停止は今までどおりです。",
+  "The address opens with http until this computer trusts LocDev's certificate, in Settings → HTTPS.": "このコンピューターが LocDev の証明書を信頼するまでは http で開きます (設定 → HTTPS)。",
+  "Never ask about this": "今後は確認しない",
+  "Not now": "今はしない",
+  "Name for port {port}": "ポート {port} の名前",
+  "Could not save the change": "変更を保存できませんでした",
+  "new servers": "新しいサーバー",
+  "Ask when a server appears": "サーバーが現れたら確認する",
+  "When a container or a server in one of your project folders starts answering, LocDev opens and asks if you want an address for it.": "コンテナやプロジェクトフォルダーのサーバーが応答し始めると、LocDev が開き、アドレスを付けるか確認します。",
+  "Ask about them again": "もう一度確認する",
+  "{n} server is never asked about.": "{n} 個のサーバーは確認しません。",
+  "{n} servers are never asked about.": "{n} 個のサーバーは確認しません。",
+  "Want to open them at .test addresses with HTTPS? LocDev only points each address at a port: you keep starting and stopping them as you do today.": "HTTPS 付きの .test アドレスで開きますか? LocDev は各アドレスをポートに向けるだけで、起動と停止は今までどおりです。"
 }

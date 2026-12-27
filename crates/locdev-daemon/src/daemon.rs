@@ -654,9 +654,11 @@ impl Daemon {
             | Request::TunnelStop { .. }
             | Request::TunnelLogs { .. } => self.tunnel_request(request).await,
 
-            Request::ForwardList | Request::ForwardSet { .. } | Request::ForwardRemove { .. } => {
-                self.forward_request(request).await
-            }
+            Request::ForwardList
+            | Request::ForwardSet { .. }
+            | Request::ForwardRemove { .. }
+            | Request::ForwardSkip { .. }
+            | Request::ForwardAsk { .. } => self.forward_request(request).await,
 
             Request::LanList | Request::LanStart { .. } | Request::LanStop { .. } => {
                 self.lan_request(request).await
@@ -1331,6 +1333,7 @@ impl Daemon {
             unread_notifications: self
                 .notifications
                 .unread_except(locdev_core::deps::NotificationCategory::Mail),
+            offers: self.forwards.offers(),
         }
     }
 

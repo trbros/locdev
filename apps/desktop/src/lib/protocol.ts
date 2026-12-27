@@ -344,12 +344,18 @@ export interface OpenPort {
 export interface ForwardStatus {
   forwards: ForwardView[];
   open: OpenPort[];
+  /** Whether the app asks about servers that appear. */
+  ask: boolean;
+  /** Servers it never asks about. */
+  skipped: number;
 }
 
 export type ForwardRequest =
   | { type: "forward_list" }
   | { type: "forward_set"; port: number; name?: string | null }
-  | { type: "forward_remove"; name: string };
+  | { type: "forward_remove"; name: string }
+  | { type: "forward_skip"; port: number; forever: boolean }
+  | { type: "forward_ask"; enabled: boolean };
 
 /** A site's README, as its overview shows it. */
 export interface Readme {
@@ -941,6 +947,8 @@ export interface DaemonStatus {
   mail?: MailboxStatus;
   /** Unread notifications, captured emails left out (those are `mail.unread`). */
   unread_notifications?: number;
+  /** Web servers that appeared outside LocDev: the app asks about each once. */
+  offers?: OpenPort[];
   version: string;
   protocol: number;
   pid: number;

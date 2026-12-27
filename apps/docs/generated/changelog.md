@@ -28,6 +28,9 @@ App 0.22.0 with daemon and CLI 0.21.0.
   LocDev running it. The number works by itself (`https://8001.test`), and
   Tools → Local ports or `locdev forward 8001 shop` give it a name. The list
   of open ports shows each container's or program's name.
+- **LocDev asks when a server appears**: when a container or a server in a
+  project folder starts answering, the app opens and offers it an address, once
+  per server. Tools → Local ports or `locdev forward ask off` turn it off.
 
 ## [0.21.0] - 2026-12-25
 

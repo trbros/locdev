@@ -11,6 +11,17 @@ const open: OpenPort[] = [
   { port: 5433, process: null, container: "billing-db-1", image: "postgres:17", suggested: "billing-db", web: false },
 ].map((p) => ({ ...p, url: `https://${p.port}.test` }));
 
+let ask = true;
+const later = new Set<number>();
+const never = new Set<number>();
+
+/** `?offer` starts with two servers to ask about; otherwise nothing interrupts. */
+export function offers(): OpenPort[] {
+  if (!ask || !new URLSearchParams(window.location.search).has("offer")) return [];
+  const taken = new Set(forwards.values());
+  return open.filter((o) => o.web && !taken.has(o.port) && !later.has(o.port) && !never.has(o.port));
+}
+
 const forwards = new Map<string, number>([["reports", 8025]]);
 
 export function handleForward(req: ForwardRequest, isSite: (name: string) => boolean): Response {
@@ -29,8 +40,18 @@ export function handleForward(req: ForwardRequest, isSite: (name: string) => boo
   if (req.type === "forward_remove" && !forwards.delete(req.name)) {
     throw new DaemonError("app", `no port is served as '${req.name}'`, "NOT_FOUND");
   }
+  if (req.type === "forward_skip") (req.forever ? never : later).add(req.port);
+  if (req.type === "forward_ask") {
+    ask = req.enabled;
+    if (ask) {
+      never.clear();
+      later.clear();
+    }
+  }
   return {
     type: "forwards",
+    ask,
+    skipped: never.size,
     forwards: [...forwards].sort().map(([name, port]) => {
       const found = open.find((o) => o.port === port);
       return {

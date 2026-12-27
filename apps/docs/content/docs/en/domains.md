@@ -67,6 +67,14 @@ locdev forward remove shop      # the program keeps running
 
 To turn the port numbers off, set `port_names = false` in `config.toml`'s [`[proxy]`](/docs/configuration).
 
+### LocDev asks when a server appears
+
+When a container or a server in one of your project folders starts answering, LocDev opens with a question: give it an address? The name is already filled in; you can change it, leave it for later or never be asked about that server again.
+
+![The question about two servers that appeared.](screenshot:server-offer)
+
+It asks once per server, while the app is open (in the tray counts). To tell a web server from anything else, it sends the port a `HEAD /` request until it answers. Databases, other apps and the temporary ports of test runs don't count. Turn it off in **Tools → Local ports** or with `locdev forward ask off`; `on` also asks again about the ones you had refused.
+
 ## Conflicts with other tools
 
 If another tool also claims `.test` (for example a `yerd-test.conf` or `valet.conf` in systemd-resolved), LocDev shows the file as a conflict, **but never edits it**. With two servers for the same domain, lookups can get slow or land on the wrong tool; remove the other tool's file if you no longer use it.

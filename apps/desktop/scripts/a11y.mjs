@@ -129,6 +129,12 @@ for (const theme of ["dark", "light"]) {
       }
     }
   }
+  // The question about servers that appeared.
+  await page.goto("http://localhost:1434/?lang=en&shots&offer");
+  await page.getByRole("dialog").waitFor({ timeout: 5000 });
+  await page.addScriptTag({ content: axeSource });
+  await page.waitForTimeout(400);
+  await audit(page, `${theme} server offer`);
   // Keyboard only (WCAG 2.4.7): every element Tab reaches must show focus.
   for (const [view, sub] of [
     ["dashboard"],

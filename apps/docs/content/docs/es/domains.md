@@ -67,6 +67,14 @@ locdev forward remove shop      # el programa sigue en marcha
 
 Para desactivar los números de puerto, usa `port_names = false` en el [`[proxy]`](/docs/configuration) de `config.toml`.
 
+### LocDev pregunta cuando aparece un servidor
+
+Cuando un contenedor o un servidor en una de tus carpetas de proyecto empieza a responder, LocDev se abre con una pregunta: ¿darle una dirección? El nombre ya viene escrito; puedes cambiarlo, dejarlo para después o pedir que no vuelva a preguntar por ese servidor.
+
+![La pregunta sobre dos servidores que aparecieron.](screenshot:server-offer)
+
+Pregunta una vez por servidor, con la app abierta (en la bandeja también cuenta). Para distinguir un servidor web de lo demás, envía al puerto una petición `HEAD /` hasta que responda. Las bases de datos, otras aplicaciones y los puertos temporales de las pruebas no cuentan. Desactívalo en **Herramientas → Puertos locales** o con `locdev forward ask off`; `on` también vuelve a preguntar por los que habías rechazado.
+
 ## Conflictos con otras herramientas
 
 Si otra herramienta también reclama `.test` (por ejemplo un `yerd-test.conf` o `valet.conf` en systemd-resolved), LocDev muestra el archivo como conflicto, **pero nunca lo edita**. Con dos servidores para el mismo dominio, las consultas pueden volverse lentas o llegar a la herramienta equivocada; elimina el archivo de la otra si ya no la usas.

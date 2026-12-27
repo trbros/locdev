@@ -792,6 +792,27 @@
           "notes": []
         },
         {
+          "usage": "locdev forward ask",
+          "name": "forward ask",
+          "about": "Whether the app asks when a web server appears outside LocDev. `on` also asks again about the ones you chose never to be asked about",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<state>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.21",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
           "usage": "locdev editor",
           "name": "editor",
           "about": "The code editor sites and files open in (VS Code, Cursor, Zed, JetBrains…)",

@@ -522,6 +522,10 @@ pub struct DaemonStatus {
     /// are `mail.unread`). The tray's dot reads both.
     #[serde(default)]
     pub unread_notifications: usize,
+    /// Web servers that appeared outside LocDev and have no address yet: the
+    /// app asks about each once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub offers: Vec<crate::forward::OpenPort>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

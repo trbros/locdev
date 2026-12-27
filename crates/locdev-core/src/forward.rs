@@ -56,6 +56,12 @@ pub struct ForwardStatus {
     pub forwards: Vec<ForwardView>,
     /// Without the ports of LocDev itself, its sites and its services.
     pub open: Vec<OpenPort>,
+    /// Whether the app asks about servers that appear.
+    #[serde(default)]
+    pub ask: bool,
+    /// Servers it never asks about, because the user said so.
+    #[serde(default)]
+    pub skipped: usize,
 }
 
 /// Ports browsers refuse to open because other protocols live there (the
