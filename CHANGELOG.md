@@ -31,7 +31,6 @@ App 0.22.0 with daemon and CLI 0.21.0.
 - **LocDev asks when a server appears**: when a container or a server in a
   project folder starts answering, the app opens and offers it an address, once
   per server. Tools → Local ports or `locdev forward ask off` turn it off.
-
 - **Get this computer ready**: the first `locdev start` and the Dashboard show
   what is left to set up (`.test`, HTTPS, ports 80 and 443), and
   `locdev doctor --fix` does it with you, asking before each change.

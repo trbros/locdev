@@ -59,7 +59,7 @@
 		"link1": "Ler a licença",
 		"q2": "Preciso de Docker?",
 		"a2": {
-			"p1": "Não. O LocDev roda os servidores como processos nativos do seu sistema, supervisionados por um daemon local. Não há contêiner nem máquina virtual.",
+			"p1": "Não. O LocDev roda os servidores como processos nativos do seu sistema, supervisionados por um daemon local. Não há contêiner nem máquina virtual. Se você já usa contêineres, continue com eles: o LocDev pode dar às portas deles um endereço .test com HTTPS.",
 			"p2": "Os runtimes do projeto continuam necessários. O LocDev usa o PHP e o Node.js que encontrar na máquina ou instala versões verificadas por site."
 		},
 		"link2": "Entender a arquitetura",
@@ -187,7 +187,7 @@
 			"address": {
 				"name": "Endereços",
 				"title": "Abra pelo nome, compartilhe quando quiser",
-				"body": "O proxy, o DNS e a CA rodam na sua máquina. Um túnel dá um endereço público a um site em execução, só pelo tempo que você quiser.",
+				"body": "O proxy, o DNS e a CA rodam na sua máquina. Um túnel dá um endereço público a um site em execução, só pelo tempo que você quiser. Um servidor que já roda em uma porta, como um contêiner do Docker, também pode ter um endereço .test.",
 				"alt": "Tela de túneis do LocDev"
 			},
 			"run": {

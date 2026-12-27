@@ -59,7 +59,7 @@
 		"link1": "Read the license",
 		"q2": "Do I need Docker?",
 		"a2": {
-			"p1": "No. LocDev runs servers as native processes on your system, supervised by a local daemon. There are no containers or virtual machines.",
+			"p1": "No. LocDev runs servers as native processes on your system, supervised by a local daemon. There are no containers or virtual machines. If you already use containers, keep them: LocDev can give their ports a .test address with HTTPS.",
 			"p2": "Your project's runtimes are still needed. LocDev uses the PHP and Node.js it finds on the machine, or installs verified versions per site."
 		},
 		"link2": "Understand the architecture",
@@ -187,7 +187,7 @@
 			"address": {
 				"name": "Addresses",
 				"title": "Open by name, share when you want",
-				"body": "The proxy, DNS and CA run on your machine. A tunnel gives a running site a public address, only for as long as you want.",
+				"body": "The proxy, DNS and CA run on your machine. A tunnel gives a running site a public address, only for as long as you want. A server already running on a port, such as a Docker container, can have a .test address too.",
 				"alt": "LocDev tunnels screen"
 			},
 			"run": {

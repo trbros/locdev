@@ -37,7 +37,7 @@ locdev reload acme
 
 ## Ports and the proxy
 
-Doctor distinguishes project server ports from proxy ports. If 80/443 are occupied, the default configuration allows fallback to 7080/7443. Use the port actually reported by the app; a URL without an explicit port may reach another server.
+Doctor distinguishes project server ports from proxy ports. If 80/443 are occupied, the default configuration allows fallback to 7080/7443. Use the port actually reported by the app; a URL without an explicit port may reach another server. Doctor names the program that holds port 80 or 443.
 
 Review [Configuration](/docs/configuration) before changing ports. Stop another server only when you know who owns it; do not terminate unknown processes or apply privileges automatically.
 

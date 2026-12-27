@@ -23,7 +23,6 @@ App 0.22.0 com daemon e CLI 0.21.0.
   servidor em uma pasta de projeto começa a responder, o app abre e oferece um
   endereço, uma vez por servidor. Para desligar, use Ferramentas → Portas
   locais ou `locdev forward ask off`.
-
 - **Prepare este computador**: o primeiro `locdev start` e o Dashboard mostram o
   que falta configurar (`.test`, HTTPS, portas 80 e 443), e o
   `locdev doctor --fix` faz isso com você, perguntando antes de cada alteração.

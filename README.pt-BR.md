@@ -66,7 +66,7 @@ Abra a URL exibida por `locdev domain blog`. O app desktop oferece as mesmas ope
 
 | Área | Recursos |
 | --- | --- |
-| [Sites e frameworks](https://locdev.app/pt-BR/docs/sites) | Detecção de frameworks, cadastro de projetos, diretórios monitorados, abas de sites, domínios, subdomínios, comandos personalizados, logs e editor de código preferido. O próprio LocDev serve sites HTML estáticos. |
+| [Sites e frameworks](https://locdev.app/pt-BR/docs/sites) | Detecção de frameworks, cadastro de projetos, diretórios monitorados, abas de sites, domínios, subdomínios, comandos personalizados, logs e editor de código preferido. O próprio LocDev serve sites HTML estáticos. Um contêiner do Docker ou qualquer outro servidor que já roda em uma porta também pode ter um endereço `.test`. |
 | [Runtimes e PHP](https://locdev.app/pt-BR/docs/runtimes) | Node.js e PHP por site, detecção de versões instaladas, padrões, versões fixadas por projeto e scripts para o terminal. Integrações com npm, pnpm, Yarn, Bun e Composer. Configurações do PHP com diff, backup e validação; diagnóstico de extensões obrigatórias e recomendadas. |
 | [Novos projetos e instaladores](https://locdev.app/pt-BR/docs/new-project) | Instaladores oficiais dos frameworks quando disponíveis, com prévia do comando e terminal interativo. Opções de starter kit do Laravel, escolha de runtime, banco opcional e cadastro do site. Arquivos iniciais mínimos para stacks sem gerador adequado. |
 | [Serviços e bancos](https://locdev.app/pt-BR/docs/services) | Instâncias de PostgreSQL, MariaDB/MySQL, MongoDB, Redis e Valkey com dados, portas, logs e backups a frio separados. Downloads verificados quando a fonte publica checksums; integração com gerenciadores de pacotes do sistema para outras instalações. |
