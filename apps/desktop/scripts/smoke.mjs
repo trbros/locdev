@@ -455,6 +455,22 @@ await step("subdomains: add a rule, turn the wildcard off, test a host", async (
   await page.getByRole("button", { name: "Test", exact: true }).click();
   await page.getByText("(rule api)").waitFor({ timeout: 3000 });
 });
+await step("subdomains the app answers: rules, the files to review, written", async () => {
+  // A Laravel site routes by host itself.
+  await page.getByText("Laravel routes by host").waitFor({ timeout: 3000 });
+  await page.locator("aside li button", { hasText: "blog" }).click();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const section = page.getByRole("region", { name: "Subdomains answered by the app" });
+  await section.getByLabel("App subdomain").fill("*");
+  await section.getByLabel("Path in the app").fill("/tenants/:subdomain");
+  await section.getByRole("button", { name: "Add", exact: true }).click();
+  await section.getByRole("button", { name: "Review the files" }).click();
+  await page.getByText("2 files of the subdomains package").waitFor({ timeout: 3000 });
+  await page.getByText("No production domain yet").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Write the files" }).click();
+  await section.getByText("connected", { exact: true }).waitFor({ timeout: 3000 });
+  await page.locator("aside li button", { hasText: "acme-shop" }).click();
+});
 await step("mailbox: list, sandboxed HTML, debug, test send; site mail toggle", async () => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Mailbox" }).click();
   await heading("Mailbox");

@@ -2,6 +2,7 @@ import { Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Section } from "@/components/page";
+import { SubdomainTransport } from "@/components/subdomain-transport";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -170,6 +171,7 @@ export function SubdomainsSection({ site }: { site: ProjectView }) {
         )}
       </p>
       <HostTester site={site} />
+      <SubdomainTransport site={site} />
     </Section>
   );
 }

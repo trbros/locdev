@@ -1397,6 +1397,106 @@
           ]
         },
         {
+          "usage": "locdev subdomain setup",
+          "name": "subdomain setup",
+          "about": "Make the app answer its subdomains with its own routes, here and in production",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--route",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "A subdomain and its path: `admin=/admin`, `*=/tenants/:subdomain`",
+              "default": null
+            },
+            {
+              "name": "--remove",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Take a subdomain out of the rules",
+              "default": null
+            },
+            {
+              "name": "--domain",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "The site's domain in production (`shop.com`)",
+              "default": null
+            },
+            {
+              "name": "--ignore",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "A path that stays as it is on every subdomain (`/webhooks`)",
+              "default": null
+            },
+            {
+              "name": "--dry-run",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Only show what would change",
+              "default": null
+            },
+            {
+              "name": "-y, --yes",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Write without asking",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev subdomain setup --route admin=/admin --domain shop.com",
+            "locdev subdomain setup shop --route '*=/tenants/:subdomain' --dry-run"
+          ],
+          "notes": [
+            "For frameworks that only route by path (Next.js, Nuxt, SvelteKit, Astro, Express, Django, Flask, FastAPI…): the code goes into the project and works the same after a deploy, with no LocDev there.",
+            "Shows every file before writing and asks (or --yes). A middleware you already have is never replaced: you get the lines to add."
+          ]
+        },
+        {
+          "usage": "locdev subdomain check",
+          "name": "subdomain check",
+          "about": "Whether the app answers its subdomains, and what is missing",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev subdomain check shop --json"
+          ],
+          "notes": [
+            "Exits non-zero when the project's subdomain rules aren't connected to the app."
+          ]
+        },
+        {
           "usage": "locdev route",
           "name": "route",
           "about": "How a hostname is resolved (DNS), routed (proxy) and served over HTTPS",
