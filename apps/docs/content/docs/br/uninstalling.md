@@ -88,7 +88,7 @@ rm ~/.local/bin/locdev ~/.local/bin/locdevd
 ```powershell
 # Windows
 locdev unlink
-Remove-Item -Recurse "$env:LOCALAPPDATA\LocDev\cli"
+Remove-Item "$env:LOCALAPPDATA\LocDev\cli\locdev.exe", "$env:LOCALAPPDATA\LocDev\cli\locdevd.exe"
 ```
 
 > [!NOTE]
