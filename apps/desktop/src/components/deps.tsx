@@ -1,6 +1,8 @@
 import { ArrowUpCircle, ChevronRight, RefreshCw, Search, ShieldAlert, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 
+import { AddPackages } from "@/components/add-packages";
+import { JobProgress } from "@/components/job-progress";
 import { Section } from "@/components/page";
 import { Led, type Tone } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -101,17 +103,21 @@ export function DepsTab({ site }: { site: ProjectView }) {
   }
   if (!report || report.files.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {tx("No {package_json} or {composer_json} in this site's folder, so there are no dependencies to show.", {
-          package_json: <span className="font-mono">package.json</span>,
-          composer_json: <span className="font-mono">composer.json</span>,
-        })}
-      </p>
+      <>
+        <AddPackages site={site} />
+        <p className="text-sm text-muted-foreground">
+          {tx("No {package_json} or {composer_json} in this site's folder, so there are no dependencies to show.", {
+            package_json: <span className="font-mono">package.json</span>,
+            composer_json: <span className="font-mono">composer.json</span>,
+          })}
+        </p>
+      </>
     );
   }
 
   return (
     <>
+      <AddPackages site={site} />
       <div className="flex flex-wrap items-center gap-3 text-[12.5px]">
         <span className="font-mono text-muted-foreground">
           {report.files.join(" · ")}
@@ -552,37 +558,7 @@ function UpdateDialog({
             </div>
           </>
         ) : (
-          <>
-            <div className="flex items-center gap-2 font-mono text-[12.5px]">
-              <Led
-                tone={
-                  job.data?.status === "completed"
-                    ? "live"
-                    : job.data?.status === "failed"
-                      ? "fail"
-                      : done
-                        ? "warn"
-                        : "info"
-                }
-                live={!done}
-              />
-              {job.data?.status ?? t("queued")}
-              {job.data?.progress && ` · ${job.data.progress.label}`}
-            </div>
-            <pre
-              className="max-h-72 overflow-auto rounded-md bg-well px-3 py-2 font-mono text-[11.5px] leading-relaxed"
-              data-selectable
-            >
-              {(job.data?.log ?? []).join("\n") || "waiting…"}
-            </pre>
-            {job.data?.result && <p className="text-sm text-phosphor">{job.data.result}</p>}
-            {job.data?.error && <p className="text-sm text-destructive">{job.data.error}</p>}
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={close}>
-                {done ? t("Close") : t("Hide (it keeps running)")}
-              </Button>
-            </div>
-          </>
+          <JobProgress job={job.data} onClose={close} />
         )}
       </DialogContent>
     </Dialog>

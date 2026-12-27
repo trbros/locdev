@@ -27,6 +27,12 @@ export async function pickFolder(title = t("Choose a project folder")): Promise<
   return typeof selected === "string" ? selected : null;
 }
 
+/** Files to send somewhere; empty when cancelled. In the browser preview, a made-up one. */
+export async function pickFiles(title = t("Choose files")): Promise<string[]> {
+  if (!isTauri()) return ["/home/ana/Pictures/new-photo.png"];
+  return (await open({ multiple: true, title })) ?? [];
+}
+
 export async function copyText(text: string, label = t("Copied to clipboard")) {
   try {
     await navigator.clipboard.writeText(text);

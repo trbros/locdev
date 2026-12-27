@@ -175,6 +175,26 @@ await step("site dependencies: filter, select, plan", async () => {
     .waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
 });
+await step("new packages: search, blocked malware, review, install", async () => {
+  const section = page.getByRole("region", { name: "Install packages" });
+  await section.getByLabel("Search for a package").fill("zod");
+  await section.getByRole("button", { name: "Search", exact: true }).click();
+  await section.getByRole("checkbox", { name: "Select zodd" }).click();
+  await section.getByRole("button", { name: "Review 1 package" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Reported as malware").waitFor({ timeout: 3000 });
+  if (await dialog.getByRole("button", { name: "Install", exact: true }).isEnabled())
+    throw new Error("malware can be installed");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await section.getByRole("checkbox", { name: "Select zodd" }).click();
+  await section.getByRole("checkbox", { name: "Select zod", exact: true }).click();
+  await section.getByRole("button", { name: "Review 1 package" }).click();
+  await dialog.getByText("signed record (provenance)").waitFor({ timeout: 3000 });
+  await dialog.getByText("npm install --ignore-scripts zod@^4.3.0").waitFor({ timeout: 3000 });
+  await dialog.getByRole("button", { name: "Install", exact: true }).click();
+  await dialog.getByText("installed zod 4.3.0").waitFor({ timeout: 5000 });
+  await dialog.locator("pre + p + div").getByRole("button", { name: "Close" }).click();
+});
 await step("site git: stage, commit, discard needs the phrase", async () => {
   await page.getByRole("tab", { name: "Git", exact: true }).click();
   await page.getByRole("button", { name: "Stage resources/js/cart.ts" }).click();
@@ -495,6 +515,40 @@ await step("mailbox: list, sandboxed HTML, debug, test send; site mail toggle", 
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("switch", { name: "Send mail to the Mailbox" }).waitFor({ timeout: 3000 });
   await page.getByText("sets: MAIL_MAILER=smtp").waitFor({ timeout: 3000 });
+});
+await step("storage: files, preview, signed link, account, setup code", async () => {
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("button", { name: "Storage", exact: true }).click();
+  await heading("Storage");
+  const files = page.getByRole("region", { name: "Files" });
+  await files.getByRole("button", { name: "uploads/" }).click();
+  await files.getByRole("button", { name: /mug-orange/ }).click();
+  await page.getByRole("img", { name: "uploads/mug-orange.svg" }).waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Send files" }).click();
+  await files.getByRole("button", { name: /new-photo/ }).waitFor({ timeout: 3000 });
+  await page.getByText("Recent requests").first().click();
+  await page.getByText("SignatureDoesNotMatch").waitFor({ timeout: 3000 });
+  // An account at a real service, and the site on it.
+  await page.getByRole("tab", { name: "Accounts" }).click();
+  await page.getByRole("button", { name: "Add an account" }).click();
+  await page.getByLabel("Name in LocDev").fill("my-aws");
+  await page.getByLabel("Region").fill("us-east-1");
+  await page.getByLabel("Access key ID").fill("AKIAEXAMPLE");
+  await page.getByLabel("Secret access key").fill("not-a-real-secret");
+  await page.getByRole("button", { name: "Save the account" }).click();
+  await page.getByRole("list", { name: "Accounts" }).getByText("my-aws").waitFor({ timeout: 3000 });
+  if (await page.getByText("not-a-real-secret").count()) throw new Error("the secret key is on screen");
+  await page.getByRole("tab", { name: "Files" }).click();
+  await page.getByRole("navigation", { name: "Sites" }).getByRole("button", { name: "acme-shop" }).click();
+  await page.getByRole("combobox", { name: "Where files go" }).click();
+  await page.getByRole("option", { name: "my-aws" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("The site is running with other settings.").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Upload code…" }).click();
+  await page.getByRole("dialog").getByText("app/api/uploads/route.ts").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Write the files" }).click();
+  await page.getByText("Files written").first().waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
 });
 await step("email studio: edit a block live, add one, undo, review the diff, save, send a test", async () => {
   await press("Control+2");

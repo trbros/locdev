@@ -1,5 +1,6 @@
 import {
   Activity,
+  Archive,
   ArrowDownToLine,
   Bug,
   Keyboard,
@@ -105,6 +106,12 @@ export const TOOLS: SubDef[] = [
     label: t("Mailbox"),
     description: t("E-mail your sites send, captured here instead of delivered"),
     icon: Inbox,
+  },
+  {
+    id: "storage",
+    label: t("Storage"),
+    description: t("The files your sites upload, kept here or sent to S3, R2 and other services"),
+    icon: Archive,
   },
   {
     id: "ports",
