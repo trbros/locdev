@@ -47,8 +47,10 @@ pub fn analyze(inputs: &Inputs) -> DeployReport {
         .iter()
         .map(|p| fit::fit(p, &profile, id.as_deref()))
         .collect();
+    let mut checks = checks::run(inputs.root, &profile, &files);
+    checks.extend(checks::subdomains(inputs.root, inputs.stack));
     DeployReport {
-        checks: checks::run(inputs.root, &profile, &files),
+        checks,
         providers: fit::rank(fits),
         reviewed: providers::REVIEWED.into(),
         profile,

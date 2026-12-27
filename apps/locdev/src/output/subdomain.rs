@@ -2,6 +2,7 @@
 
 use locdev_core::model::ProjectView;
 use locdev_core::subdomains::{HostExplain, SubdomainTarget};
+use locdev_core::transport::{TransportPlan, TransportState, TransportSupport};
 
 use super::{Output, Style};
 
@@ -35,6 +36,130 @@ impl Output {
         }
         if p.subdomains.rules.is_empty() {
             println!("{}", self.paint(Style::Dim, "No rules. `locdev subdomain add api --port 9000` sends one subdomain elsewhere."));
+        }
+    }
+
+    /// The transport's state and, with `changes`, what setup would write.
+    pub fn transport(&self, domain: &str, plan: &TransportPlan, changes: bool) {
+        if self.json {
+            self.print_json(plan);
+            return;
+        }
+        let state = match (plan.support, plan.state) {
+            (TransportSupport::Native, _) => {
+                self.paint(Style::Green, "routes by host itself, nothing to add")
+            }
+            (TransportSupport::Unsupported, _) => {
+                self.paint(Style::Yellow, "can't route its own subdomains")
+            }
+            (_, TransportState::Ready) => self.paint(Style::Green, "answers its subdomains"),
+            (_, TransportState::Partial) => self.paint(Style::Yellow, "not finished"),
+            (_, TransportState::None) => self.paint(Style::Dim, "not set up"),
+        };
+        println!("{}: {state}", self.paint(Style::Bold, &plan.framework));
+        if let Some(note) = &plan.note {
+            println!("  {note}");
+        }
+        if let (Some(docs), TransportSupport::Native) = (&plan.docs, plan.support) {
+            println!("  {}", self.paint(Style::Dim, docs));
+        }
+        self.transport_routes(domain, plan);
+        if changes {
+            for file in &plan.files {
+                match &file.diff {
+                    None if file.library => {
+                        println!("  {} {}", self.paint(Style::Green, "new "), file.path)
+                    }
+                    None => {
+                        println!("  {} {}", self.paint(Style::Green, "new "), file.path);
+                        for line in file.content.lines() {
+                            println!("         {}", self.paint(Style::Dim, line));
+                        }
+                    }
+                    Some(diff) => {
+                        println!("  {} {}", self.paint(Style::Yellow, "edit"), file.path);
+                        for line in diff.lines() {
+                            println!("         {}", self.paint(Style::Dim, line));
+                        }
+                    }
+                }
+            }
+        }
+        self.transport_todo(plan);
+        let fits = !matches!(
+            plan.support,
+            TransportSupport::Native | TransportSupport::Unsupported
+        );
+        if plan.config.routes.is_empty() && fits {
+            let routes: Vec<String> = plan
+                .suggested
+                .iter()
+                .map(|(sub, path)| format!("--route {sub}={path}"))
+                .collect();
+            println!(
+                "  Try `locdev subdomain setup {}`.",
+                if routes.is_empty() {
+                    "--route admin=/admin".into()
+                } else {
+                    routes.join(" ")
+                }
+            );
+        }
+    }
+
+    fn transport_routes(&self, domain: &str, plan: &TransportPlan) {
+        for (pattern, path) in &plan.config.routes {
+            println!("  {:<32} {path}", format!("{pattern}.{domain}"));
+        }
+        if !plan.config.domains.is_empty() {
+            let domains = plan.config.domains.join(", ");
+            println!("  {:<32} {domains}", "in production");
+        }
+    }
+
+    /// What is left for the user, and what to know.
+    fn transport_todo(&self, plan: &TransportPlan) {
+        for step in &plan.steps {
+            let file = step
+                .file
+                .as_deref()
+                .map(|f| format!("{f}: "))
+                .unwrap_or_default();
+            println!(
+                "  {} {file}{}",
+                self.paint(Style::Yellow, "todo"),
+                step.text
+            );
+            for line in step.code.iter().flat_map(|c| c.lines()) {
+                println!("         {line}");
+            }
+        }
+        for warning in &plan.warnings {
+            println!("  {} {warning}", self.paint(Style::Yellow, "note"));
+        }
+    }
+
+    pub fn transport_written(&self, domain: &str, plan: &TransportPlan) {
+        if self.json {
+            self.print_json(plan);
+            return;
+        }
+        if plan.state == TransportState::Ready {
+            println!(
+                "{} Commit the files: production uses them too.",
+                self.paint(Style::Green, "Written.")
+            );
+        } else {
+            println!(
+                "{} One edit is left:",
+                self.paint(Style::Yellow, "Written.")
+            );
+            self.transport_todo(plan);
+        }
+        if let Some(sub) = plan.config.routes.keys().find(|p| !p.contains('*')) {
+            println!(
+                "Try http://{sub}.{domain} (restart the dev server if it doesn't notice the files)."
+            );
         }
     }
 

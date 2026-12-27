@@ -1,6 +1,7 @@
 //! `locdev subdomain …` and `locdev route <host>`: which subdomains reach a
 //! site, and how one hostname is resolved, routed and certified.
 
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
 use anyhow::bail;
@@ -8,6 +9,7 @@ use clap::Subcommand;
 use locdev_core::paths::Paths;
 use locdev_core::protocol::{Request, Response};
 use locdev_core::subdomains::{SubdomainRule, SubdomainTarget, Subdomains};
+use locdev_core::transport::{TransportPlan, TransportState, TransportSupport};
 
 use crate::output::Output;
 use crate::{daemon_call, site};
@@ -41,6 +43,30 @@ pub(crate) enum SubdomainCommand {
         state: String,
         site: Option<String>,
     },
+    /// Make the app answer its subdomains with its own routes, here and in production.
+    Setup {
+        site: Option<String>,
+        /// A subdomain and its path: `admin=/admin`, `*=/tenants/:subdomain`.
+        #[arg(long = "route", value_name = "SUBDOMAIN=PATH")]
+        routes: Vec<String>,
+        /// Take a subdomain out of the rules.
+        #[arg(long = "remove", value_name = "SUBDOMAIN")]
+        removed: Vec<String>,
+        /// The site's domain in production (`shop.com`).
+        #[arg(long = "domain", value_name = "DOMAIN")]
+        domains: Vec<String>,
+        /// A path that stays as it is on every subdomain (`/webhooks`).
+        #[arg(long = "ignore", value_name = "PATH")]
+        ignored: Vec<String>,
+        /// Only show what would change.
+        #[arg(long)]
+        dry_run: bool,
+        /// Write without asking.
+        #[arg(long, short)]
+        yes: bool,
+    },
+    /// Whether the app answers its subdomains, and what is missing.
+    Check { site: Option<String> },
 }
 
 async fn save(
@@ -56,6 +82,13 @@ async fn save(
     };
     out.subdomains(&project);
     Ok(())
+}
+
+async fn transport(paths: &Paths, request: Request) -> anyhow::Result<TransportPlan> {
+    let Response::SubdomainTransport(plan) = daemon_call(paths, request).await? else {
+        bail!("unexpected response from daemon");
+    };
+    Ok(plan)
 }
 
 pub async fn run(
@@ -107,6 +140,90 @@ pub async fn run(
             let mut subdomains = view.project.subdomains.clone();
             subdomains.wildcard = state == "on";
             save(paths, view.project.name, subdomains, out).await?;
+        }
+        SubdomainCommand::Check { site } => {
+            let view = site::resolve(paths, site).await?;
+            let request = Request::SubdomainTransport {
+                name: view.project.name.clone(),
+                config: None,
+            };
+            let plan = transport(paths, request).await?;
+            out.transport(&view.project.domain, &plan, false);
+            let ok =
+                plan.support == TransportSupport::Native || plan.state == TransportState::Ready;
+            return Ok(if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            });
+        }
+        SubdomainCommand::Setup {
+            site,
+            routes,
+            removed,
+            domains,
+            ignored,
+            dry_run,
+            yes,
+        } => {
+            let view = site::resolve(paths, site).await?;
+            let name = view.project.name.clone();
+            let request = |config| Request::SubdomainTransport {
+                name: name.clone(),
+                config,
+            };
+            let current = transport(paths, request(None)).await?;
+            let mut config = current.config.clone();
+            for route in &routes {
+                let Some((pattern, path)) = route.split_once('=') else {
+                    bail!("`{route}` isn't a rule: use `admin=/admin`");
+                };
+                config
+                    .routes
+                    .insert(pattern.trim().to_ascii_lowercase(), path.into());
+            }
+            for pattern in &removed {
+                if config
+                    .routes
+                    .remove(&pattern.to_ascii_lowercase())
+                    .is_none()
+                {
+                    bail!("the project has no rule for `{pattern}`");
+                }
+            }
+            config.domains.extend(domains);
+            config.ignore.extend(ignored);
+            if config.routes.is_empty() {
+                out.transport(&view.project.domain, &current, true);
+                return Ok(ExitCode::SUCCESS);
+            }
+            let plan = transport(paths, request(Some(config.clone()))).await?;
+            // One JSON document: the plan, or what was written.
+            if !out.is_json() || dry_run || plan.files.is_empty() {
+                out.transport(&view.project.domain, &plan, true);
+            }
+            if dry_run || plan.files.is_empty() {
+                return Ok(ExitCode::SUCCESS);
+            }
+            if !yes {
+                if !std::io::stdin().is_terminal() {
+                    bail!("run it on a terminal to confirm, or pass --yes");
+                }
+                eprint!("Write {} file(s)? [y/N] ", plan.files.len());
+                let mut answer = String::new();
+                std::io::stdin().read_line(&mut answer)?;
+                if !matches!(answer.trim(), "y" | "Y" | "yes") {
+                    eprintln!("Nothing written.");
+                    return Ok(ExitCode::SUCCESS);
+                }
+            }
+            let apply = Request::SubdomainTransportApply {
+                name: name.clone(),
+                config,
+                hash: plan.hash,
+            };
+            let done = transport(paths, apply).await?;
+            out.transport_written(&view.project.domain, &done);
         }
     }
     Ok(ExitCode::SUCCESS)

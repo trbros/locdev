@@ -111,14 +111,26 @@ fn shadowed(rules: &Subdomains, config: &TransportConfig) -> Vec<String> {
     out
 }
 
+fn file(path: String, before: Option<&str>, content: String, library: bool) -> TransportFile {
+    let diff = before.map(|before| {
+        similar::TextDiff::from_lines(before, &content)
+            .unified_diff()
+            .context_radius(3)
+            .to_string()
+    });
+    TransportFile {
+        path,
+        content,
+        diff,
+        library,
+    }
+}
+
 fn hash(files: &[TransportFile]) -> String {
     let mut hasher = Sha256::new();
     for file in files {
-        for part in [
-            file.path.as_str(),
-            file.before.as_deref().unwrap_or("\u{0}new"),
-            file.after.as_str(),
-        ] {
+        let diff = file.diff.as_deref().unwrap_or("new");
+        for part in [file.path.as_str(), diff, file.content.as_str()] {
             hasher.update((part.len() as u64).to_le_bytes());
             hasher.update(part.as_bytes());
         }
@@ -152,12 +164,7 @@ pub fn plan(inputs: &Inputs, wanted: Option<&TransportConfig>) -> Result<Transpo
             let before = frameworks::read(inputs.root, &path);
             missing |= library && before.is_none();
             if before.as_deref().is_none_or(|b| !same(b, after)) {
-                files.push(TransportFile {
-                    path,
-                    before,
-                    after: after.into(),
-                    library,
-                });
+                files.push(file(path, before.as_deref(), after.into(), library));
             }
         };
         for (name, text) in wiring.library.iter().copied().flatten() {
@@ -169,7 +176,7 @@ pub fn plan(inputs: &Inputs, wanted: Option<&TransportConfig>) -> Result<Transpo
         if saved.as_ref() != Some(&config) {
             add(CONFIG, &config::text(&config), false);
         }
-        if files.iter().any(|f| f.before.is_some()) && !ours(inputs.root, folder) {
+        if files.iter().any(|f| f.diff.is_some()) && !ours(inputs.root, folder) {
             return Err(format!(
                 "the project already has a `{folder}` folder that isn't LocDev's; LocDev doesn't overwrite it"
             ));
@@ -179,12 +186,7 @@ pub fn plan(inputs: &Inputs, wanted: Option<&TransportConfig>) -> Result<Transpo
             wiring
                 .edits
                 .into_iter()
-                .map(|(path, before, after)| TransportFile {
-                    path,
-                    before,
-                    after,
-                    library: false,
-                }),
+                .map(|(path, before, after)| file(path, before.as_deref(), after, false)),
         );
     }
 
@@ -241,12 +243,12 @@ fn write(root: &Path, file: &TransportFile) -> Result<(), String> {
     }
     let mut options = std::fs::OpenOptions::new();
     options.write(true);
-    match file.before {
+    match file.diff {
         Some(_) => options.truncate(true),
         None => options.create_new(true),
     };
     let mut out = options.open(&path).map_err(error)?;
-    out.write_all(file.after.as_bytes())
+    out.write_all(file.content.as_bytes())
         .and_then(|_| out.sync_all())
         .map_err(error)
 }

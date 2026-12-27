@@ -10,6 +10,7 @@ locdev-core.workspace = true
 locdev-deps = { path = "../locdev-deps" }
 locdev-env = { path = "../locdev-env" }
 locdev-git = { path = "../locdev-git" }
+locdev-subdomains.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
