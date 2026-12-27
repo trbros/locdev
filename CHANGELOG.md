@@ -17,6 +17,22 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [0.23.0] - 2026-12-27
+
+App 0.23.0 with daemon and CLI 0.22.0.
+
+### Added
+
+- **Subdomains for frameworks that don't have them**: Next.js, Nuxt, SvelteKit,
+  Astro, Express, Fastify, NestJS, Django, Flask, FastAPI, PHP and others can
+  answer `admin.shop.test/users` with their own `/admin/users`, and
+  `acme.shop.test` with `/tenants/acme`. LocDev adds a small piece of code to
+  the project, after showing it, and it works the same in production, without
+  LocDev or any dependency. In Site → Settings → subdomains, or
+  `locdev subdomain setup`.
+- **Subdomains in the deploy checks**: the Deploy tab says when they aren't
+  connected to the app or have no production domain.
+
 ## [0.22.0] - 2026-12-27
 
 App 0.22.0 with daemon and CLI 0.21.0.

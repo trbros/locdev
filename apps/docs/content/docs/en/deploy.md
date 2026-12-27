@@ -46,6 +46,7 @@ Checks that don't depend on the platform:
 - **Git:** uncommitted changes, which a deploy from Git doesn't take.
 - **Laravel:** a local `APP_DEBUG=true`, as a reminder to turn it off in production.
 - **SQLite:** as the main database, the file is lost on platforms without a persistent disk.
+- **Subdomains:** if the project has [subdomain rules](/docs/subdomains), whether the app uses them (`fail` when not) and whether they have a production domain.
 
 ## Generated files
 
