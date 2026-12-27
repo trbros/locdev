@@ -749,7 +749,7 @@
 		"updatesQuestion": "Como atualizo ou removo o LocDev?",
 		"updatesAnswer": {
 			"p1": "Em Configurações → Atualizações o app encontra a versão nova, confere a assinatura e instala. O daemon e a CLI vêm junto. Uma CLI instalada sozinha se atualiza com o mesmo script da instalação, e as releases do GitHub trazem os pacotes para fazer isso à mão.",
-			"p2": "Para remover, desfaça primeiro o DNS e a confiança da CA com `locdev dns uninstall` e `locdev tls untrust`, enquanto a CLI ainda existe. Depois use o desinstalador do sistema.",
+			"p2": "Para remover, desfaça primeiro o DNS e a confiança da CA com `locdev dns uninstall` e `locdev tls untrust`, enquanto a CLI ainda existe. Depois use o desinstalador do sistema: `sudo apt remove loc-dev` ou `sudo dnf remove loc-dev` no Linux, o Lixo no macOS, `winget uninstall --name LocDev --exact` no Windows.",
 			"p3": "Tirar um site do LocDev não apaga os arquivos do projeto."
 		},
 		"updatesAction": "Ver os guias de atualização",

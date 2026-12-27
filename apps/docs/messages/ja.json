@@ -749,7 +749,7 @@
 		"updatesQuestion": "更新やアンインストールの手順は？",
 		"updatesAnswer": {
 			"p1": "「設定 → アップデート」で新しいバージョンを探し、署名を確認してインストールします。デーモンとCLIも一緒に更新されます。CLIだけを入れた場合は同じインストールスクリプトで更新でき、手動で行うためのパッケージはGitHubのリリースにあります。",
-			"p2": "削除するときは、CLIが残っているうちに `locdev dns uninstall` と `locdev tls untrust` でDNSとCAの信頼を元に戻し、その後OSのアンインストーラーを使います。",
+			"p2": "削除するときは、CLIが残っているうちに `locdev dns uninstall` と `locdev tls untrust` でDNSとCAの信頼を元に戻し、その後OSのアンインストーラーを使います。Linuxは `sudo apt remove loc-dev` または `sudo dnf remove loc-dev`、macOSはゴミ箱、Windowsは `winget uninstall --name LocDev --exact` です。",
 			"p3": "LocDevからサイトを外しても、プロジェクトのファイルは削除されません。"
 		},
 		"updatesAction": "更新ガイドを読む",

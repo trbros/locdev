@@ -11,7 +11,11 @@ const read = (locale, slug) =>
 	);
 const commands = (source) =>
 	[...source.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap((match) =>
-		match[1].trim().split("\n"),
+		match[1]
+			.trim()
+			.split("\n")
+			.map((line) => line.replace(/(^|\s+)#.*$/, ""))
+			.filter(Boolean),
 	);
 const supported = new Set([
 	"locdev version",
@@ -34,6 +38,16 @@ const supported = new Set([
 	"locdev dns uninstall",
 	"locdev tls untrust",
 	"locdev update",
+]);
+
+// How each system removes what the installers put there. The packages are
+// called `loc-dev`: Tauri makes the name from the product's, "LocDev".
+const removal = new Set([
+	"sudo apt remove loc-dev",
+	"sudo dnf remove loc-dev",
+	"sudo zypper remove loc-dev",
+	"rm -r /Applications/LocDev.app",
+	"rm ~/.local/bin/locdev ~/.local/bin/locdevd",
 ]);
 
 // Each allowed recipe must also be a real command in the CLI catalog, so a
@@ -59,10 +73,25 @@ test("maintenance recipes use audited CLI commands and preserve review prompts",
 		for (const slug of guides) {
 			const source = read(locale, slug);
 			for (const command of commands(source))
-				assert.ok(supported.has(command), `${locale}/${slug}: ${command}`);
+				assert.ok(
+					supported.has(command) ||
+						(slug === "uninstalling" && removal.has(command)),
+					`${locale}/${slug}: ${command}`,
+				);
 			assert.ok(!source.includes("--yes"));
 			assert.ok(!source.includes("rm -rf"));
 		}
+});
+test("uninstalling has the command of every system in every language", () => {
+	for (const locale of languages) {
+		const source = read(locale, "uninstalling");
+		for (const command of [
+			...removal,
+			"winget uninstall --name LocDev --exact",
+			"locdev unlink",
+		])
+			assert.ok(source.includes(command), `${locale}: ${command}`);
+	}
 });
 test("full removal documents system cleanup before stopping and removing the daemon", () => {
 	for (const locale of languages) {
@@ -86,7 +115,8 @@ test("new documentation links resolve and use the same English slugs in every la
 	for (const locale of languages)
 		for (const slug of guides) {
 			const source = read(locale, slug);
-			assert.equal((source.match(/^# /gm) ?? []).length, 1);
+			const prose = source.replace(/^```[\s\S]*?^```/gm, "");
+			assert.equal((prose.match(/^# /gm) ?? []).length, 1);
 			for (const match of source.matchAll(/\]\((\/[^)]+)\)/g)) {
 				const path = match[1].split("#")[0];
 				if (path.startsWith("/docs/"))

@@ -1,6 +1,6 @@
 # LocDev のアンインストール
 
-登録済みプロジェクト、ログイン時の起動、アプリ全体のどれを削除するか決めてください。アプリの削除とプロジェクトのソースコードの削除は別です。ローカルデータを変更する前にバックアップしてください。
+登録済みプロジェクト、ログイン時の起動、アプリ全体のどれを削除するか決めてください。アプリの削除とプロジェクトのソースコードの削除は別です。すべてを一度に行うコマンドはありません。準備をしてから、[OS ごとのコマンド](#停止してハイナリを削除)を実行してください。ローカルデータを変更する前にバックアップしてください。
 
 ## プロジェクトだけを登録解除
 
@@ -47,10 +47,55 @@ locdev tls untrust
 locdev stop
 ```
 
-デーモンと残りのプロジェクトが停止します。元の導入方法に対応するアンインストーラーまたはパッケージマネージャーを使用してください。手動展開した CLI は、選んだフォルダーの `locdev` と `locdevd` だけを削除し、`PATH` の登録も確認します。
+デーモンと残りのプロジェクトが停止します。続いて、インストールしたときと同じ方法でプログラムを削除します。
+
+### Linux
+
+```bash
+sudo apt remove loc-dev      # .deb (Debian, Ubuntu, Mint)
+sudo dnf remove loc-dev      # .rpm (Fedora, RHEL)
+sudo zypper remove loc-dev   # .rpm (openSUSE)
+```
+
+パッケージ名はハイフン付きの `loc-dev`、コマンドは `locdev` です。`.AppImage` の場合は、ダウンロードしたファイルを削除します。
+
+### macOS
+
+「アプリケーション」の LocDev をゴミ箱に入れるか、ターミナルで次を実行します。
+
+```bash
+rm -r /Applications/LocDev.app
+```
+
+### Windows
+
+**設定 → アプリ → インストールされているアプリ → LocDev → アンインストール**、または PowerShell で次を実行します。
+
+```powershell
+locdev unlink                            # ユーザーの Path から LocDev を外す
+winget uninstall --name LocDev --exact   # .exe または .msi インストーラー
+```
+
+### CLI のみ
+
+インストールスクリプトで入れた CLI の場合です。`LOCDEV_INSTALL_DIR` で別のフォルダーを選んだ場合は、そのフォルダーに読み替えてください。
+
+```bash
+# Linux と macOS
+rm ~/.local/bin/locdev ~/.local/bin/locdevd
+```
+
+```powershell
+# Windows
+locdev unlink
+Remove-Item -Recurse "$env:LOCALAPPDATA\LocDev\cli"
+```
+
+> [!NOTE]
+> `.dmg` と `.AppImage` では、**locdev をターミナルに追加** ボタンが `~/.local/bin/locdev` を作成します。アプリを削除する前に、**設定 → このアプリについて** の同じボタンで削除してください。
 
 ## 残すデータを判断
 
-設定、プロジェクト登録、ログ、管理対象ランタイム、CA のデータはバイナリと別に残る場合があります。[設定](/docs/configuration)で実際の保存先と `LOCDEV_HOME` を確認してください。手動削除の前にバックアップし、各フォルダーを確認します。プロジェクト、外部で導入した PHP・Node、共有ディレクトリは削除しないでください。
+設定、プロジェクト登録、ログ、管理対象ランタイム、CA のデータはバイナリと別に残る場合があります。[設定](/docs/configuration)で実際の保存先と `LOCDEV_HOME` を確認してください。手動削除の前にバックアップし、各フォルダーを確認します。データフォルダーには、LocDev で作成したサービスのデータベースも入っています。プロジェクト、外部で導入した PHP・Node、共有ディレクトリは削除しないでください。
 
 TLS の信頼を解除した後はブラウザーを開き直し、OS の自動起動設定も確認します。再導入は[インストール](/docs/installation)を参照し、異なるバージョンのデータが使えるとは仮定しないでください。
