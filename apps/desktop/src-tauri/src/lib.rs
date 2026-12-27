@@ -42,9 +42,11 @@ impl From<IpcError> for CommandError {
             IpcError::Io(_) | IpcError::Closed => Self::DaemonDown {
                 message: error.to_string(),
             },
-            IpcError::IncompatibleProtocol { .. } => Self::Incompatible {
-                message: error.to_string(),
-            },
+            IpcError::IncompatibleProtocol { .. } | IpcError::UnknownRequest => {
+                Self::Incompatible {
+                    message: error.to_string(),
+                }
+            }
             IpcError::App(AppError { code, message }) => Self::App { code, message },
             other => Self::Other {
                 message: other.to_string(),

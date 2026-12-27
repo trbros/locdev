@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 
 import { mockBackend } from "./mock";
 import { DaemonError, type DaemonErrorKind } from "./errors";
+import { t } from "./i18n";
 import type {
   AppInfo,
   AppUpdate,
@@ -56,7 +57,11 @@ function toDaemonError(error: unknown): DaemonError {
   if (error instanceof DaemonError) return error;
   if (error && typeof error === "object" && "kind" in error) {
     const e = error as { kind: DaemonErrorKind; message: string; code?: ErrorCode };
-    return new DaemonError(e.kind, e.message, e.code);
+    const message =
+      e.kind === "incompatible"
+        ? t("The daemon running is from another version of LocDev. Restart it in Settings → Updates.")
+        : e.message;
+    return new DaemonError(e.kind, message, e.code);
   }
   return new DaemonError("other", String(error));
 }

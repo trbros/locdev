@@ -46,6 +46,9 @@ App 0.22.0 with daemon and CLI 0.21.0.
 
 ### Fixed
 
+- After installing a new version over LocDev, the old daemon kept running and new
+  features failed with a long "unknown request" message. The app now says so on
+  any page, with a button that restarts it.
 - Doctor warned about a missing PHP, Composer, Node.js or npm even when LocDev
   had installed it.
 - The terminal UI dropped the backslashes of a Windows path in quotes.

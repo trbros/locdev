@@ -27,6 +27,10 @@ const MAX_FRAME: usize = 8 * 1024 * 1024;
 /// How long a client has to read the answer to its shutdown request.
 const GOODBYE: Duration = Duration::from_secs(1);
 
+/// How a daemon starts its answer to a request it can't read. Clients look for
+/// it, and older daemons already say it: don't change it.
+const UNKNOWN_REQUEST: &str = "unknown request: ";
+
 #[derive(Debug, thiserror::Error)]
 pub enum IpcError {
     #[error("i/o error: {0}")]
@@ -37,6 +41,12 @@ pub enum IpcError {
     Closed,
     #[error("daemon speaks protocol {daemon}, this client speaks {client}")]
     IncompatibleProtocol { daemon: u32, client: u32 },
+    /// Installing a package over LocDev leaves the daemon of the version
+    /// before running, and it doesn't know the requests of this one.
+    #[error(
+        "the running daemon is from another version of LocDev and doesn't know this request; restart it with `locdev restart`"
+    )]
+    UnknownRequest,
     #[error("timed out waiting for the daemon")]
     Timeout,
     #[error(transparent)]
@@ -113,7 +123,7 @@ where
                     handler(request).await
                 }
                 Err(error) => {
-                    Response::Error(AppError::invalid(format!("unknown request: {error}")))
+                    Response::Error(AppError::invalid(format!("{UNKNOWN_REQUEST}{error}")))
                 }
             }
         };
@@ -155,7 +165,16 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Client<S> {
             });
         }
 
-        Ok(envelope.body.into_result()?)
+        match envelope.body.into_result() {
+            // The rest of the message lists every request that daemon knows.
+            Err(error)
+                if error.code == ErrorCode::InvalidInput
+                    && error.message.starts_with(UNKNOWN_REQUEST) =>
+            {
+                Err(IpcError::UnknownRequest)
+            }
+            result => Ok(result?),
+        }
     }
 }
 
@@ -270,6 +289,23 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[tokio::test]
+    async fn a_request_an_older_daemon_lacks_says_to_restart_it() {
+        let (client, mut server) = tokio::io::duplex(8192);
+        tokio::spawn(async move {
+            let mut framed = framed(&mut server);
+            let _: Option<Envelope<serde_json::Value>> = recv(&mut framed).await.unwrap();
+            let message = "unknown request: unknown variant `lan_start`, expected one of `status`";
+            send(&mut framed, Response::Error(AppError::invalid(message)))
+                .await
+                .unwrap();
+        });
+
+        let error = Client::new(client).call(Request::Status).await.unwrap_err();
+        assert!(matches!(error, IpcError::UnknownRequest));
+        assert!(error.to_string().contains("locdev restart"));
     }
 
     #[tokio::test]
