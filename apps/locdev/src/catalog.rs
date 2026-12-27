@@ -673,6 +673,22 @@ const META: &[Meta] = &[
     },
     Meta {
         examples: &[
+            "locdev subdomain setup --route admin=/admin --domain shop.com",
+            "locdev subdomain setup shop --route '*=/tenants/:subdomain' --dry-run",
+        ],
+        notes: &[
+            "For frameworks that only route by path (Next.js, Nuxt, SvelteKit, Astro, Express, Django, Flask, FastAPI…): the code goes into the project and works the same after a deploy, with no LocDev there.",
+            "Shows every file before writing and asks (or --yes). A middleware you already have is never replaced: you get the lines to add.",
+        ],
+        ..meta("subdomain setup", "sites", "0.22")
+    },
+    Meta {
+        examples: &["locdev subdomain check shop --json"],
+        notes: &["Exits non-zero when the project's subdomain rules aren't connected to the app."],
+        ..meta("subdomain check", "sites", "0.22")
+    },
+    Meta {
+        examples: &[
             "locdev route api.shop.test",
             "locdev route acme.tenants.shop.test --json",
         ],

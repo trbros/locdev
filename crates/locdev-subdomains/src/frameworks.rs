@@ -619,7 +619,7 @@ pub fn wiring(inputs: &Inputs) -> Wiring {
     let dep = |name: &str| deps.contains(&format!("\"{name}\""));
     match id(inputs) {
         "laravel" => native(
-            "Laravel routes by host: `Route::domain('admin.'.config('app.domain'))->group(…)`, with `{tenant}` for a variable one.",
+            "Laravel routes by host: `Route::domain('admin.'.config('app.domain'))->group(…)`, which also takes a variable subdomain.",
             "https://laravel.com/docs/routing#route-group-subdomain-routing",
         ),
         "rails" => native(
@@ -651,7 +651,7 @@ pub fn wiring(inputs: &Inputs) -> Wiring {
                 .is_some_and(|c| c.contains("symfony/framework-bundle")) =>
         {
             native(
-                "Symfony routes by host: `#[Route('/', host: 'admin.shop.com')]`, with `{tenant}` for a variable one.",
+                "Symfony routes by host: `#[Route('/', host: 'admin.shop.com')]`, which also takes a variable subdomain.",
                 "https://symfony.com/doc/current/routing.html#sub-domain-routing",
             )
         }

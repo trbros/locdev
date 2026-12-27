@@ -22,6 +22,7 @@ locdev-db.workspace = true
 locdev-mail.workspace = true
 locdev-email.workspace = true
 locdev-deploy.workspace = true
+locdev-subdomains.workspace = true
 locdev-actions = { path = "../locdev-actions" }
 locdev-git = { path = "../locdev-git" }
 locdev-github = { path = "../locdev-github" }

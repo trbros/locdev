@@ -70,6 +70,24 @@ jobs:
     runs-on: macos-latest
     steps: *rust
 
+  # The code LocDev adds to projects: the same cases in every language.
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/subdomains
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test
+        working-directory: packages/subdomains/js
+      - run: python3 -m unittest
+        working-directory: packages/subdomains/python
+      - run: php php/test.php
+
   desktop:
     name: Desktop app
     runs-on: ubuntu-latest

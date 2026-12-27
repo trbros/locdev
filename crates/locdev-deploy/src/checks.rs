@@ -4,6 +4,8 @@
 use std::path::Path;
 
 use locdev_core::deploy::{CheckLevel, DeployProfile, ReadinessCheck};
+use locdev_core::model::Stack;
+use locdev_core::transport::TransportState;
 
 use crate::profile::Files;
 
@@ -19,6 +21,32 @@ fn check(
         title: title.into(),
         detail: detail.into(),
     }
+}
+
+/// Subdomains the app routes by itself (`subdomains/config.json`).
+pub fn subdomains(root: &Path, stack: &Stack) -> Option<ReadinessCheck> {
+    let (level, title, detail) = match locdev_subdomains::status(root, stack)? {
+        Err(e) => (CheckLevel::Fail, "The subdomain rules can't be used", e),
+        Ok(plan) if plan.state != TransportState::Ready => (
+            CheckLevel::Fail,
+            "The subdomains aren't connected to the app",
+            "Its rules are in the project and nothing calls them; `locdev subdomain setup` shows what's missing.".into(),
+        ),
+        Ok(plan) if plan.config.domains.is_empty() => (
+            CheckLevel::Warn,
+            "The subdomains have no production domain",
+            "They work here and would stop once deployed; add it with `locdev subdomain setup --domain shop.com`.".into(),
+        ),
+        Ok(plan) => (
+            CheckLevel::Ok,
+            "The subdomains are ready",
+            format!(
+                "They also need a wildcard DNS record and certificate (`*.{}`) on the host.",
+                plan.config.domains[0]
+            ),
+        ),
+    };
+    Some(check("subdomains", level, title, detail))
 }
 
 pub fn run(root: &Path, profile: &DeployProfile, files: &Files) -> Vec<ReadinessCheck> {

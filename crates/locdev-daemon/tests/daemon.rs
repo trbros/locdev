@@ -4536,3 +4536,76 @@ async fn offers_an_address_to_a_server_that_appears() {
     daemon.call(ask(false)).await.unwrap();
     assert!(offers(&daemon).await.is_empty());
 }
+
+/// The files come from the reviewed plan, and the deploy checks see them.
+#[tokio::test]
+async fn subdomain_transport_is_planned_reviewed_and_written() {
+    use locdev_core::transport::{TransportConfig, TransportState};
+
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("app/admin")).unwrap();
+    std::fs::write(
+        dir.path().join("package.json"),
+        r#"{"dependencies":{"next":"16.1.0"},"scripts":{"dev":"next dev"}}"#,
+    )
+    .unwrap();
+    daemon
+        .call(Request::AddProject {
+            path: dir.path().to_path_buf(),
+            name: Some("shop".into()),
+            command: None,
+            port: None,
+            auto_start: false,
+        })
+        .await
+        .unwrap();
+
+    let ask = |config| Request::SubdomainTransport {
+        name: "shop".into(),
+        config,
+    };
+    let Response::SubdomainTransport(empty) = daemon.call(ask(None)).await.unwrap() else {
+        panic!()
+    };
+    assert_eq!(empty.state, TransportState::None);
+    assert_eq!(empty.suggested["admin"], "/admin");
+
+    let config = TransportConfig {
+        routes: empty.suggested,
+        ..Default::default()
+    };
+    let Response::SubdomainTransport(plan) = daemon.call(ask(Some(config.clone()))).await.unwrap()
+    else {
+        panic!()
+    };
+    let apply = |hash: String| Request::SubdomainTransportApply {
+        name: "shop".into(),
+        config: config.clone(),
+        hash,
+    };
+    let stale = daemon.call(apply("other".into())).await.unwrap_err();
+    assert!(
+        matches!(stale, IpcError::App(ref e) if e.message.contains("review it again")),
+        "{stale:?}"
+    );
+    assert!(!dir.path().join("proxy.js").exists());
+
+    let Response::SubdomainTransport(done) = daemon.call(apply(plan.hash)).await.unwrap() else {
+        panic!()
+    };
+    assert_eq!((done.state, done.files.len()), (TransportState::Ready, 0));
+    assert!(dir.path().join("proxy.js").exists());
+
+    let Response::DeployReport(report) = daemon
+        .call(Request::DeployAnalysis {
+            name: "shop".into(),
+        })
+        .await
+        .unwrap()
+    else {
+        panic!()
+    };
+    let check = report.checks.iter().find(|c| c.id == "subdomains").unwrap();
+    assert!(check.title.contains("no production domain"), "{check:?}");
+}

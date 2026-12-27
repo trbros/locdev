@@ -8,6 +8,7 @@ license.workspace = true
 locdev-core.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
+similar = "3"
 
 [dev-dependencies]
 tempfile.workspace = true

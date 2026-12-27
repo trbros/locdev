@@ -460,6 +460,19 @@ pub enum Request {
         name: String,
         subdomains: crate::subdomains::Subdomains,
     },
+    /// Whether the app answers its subdomains, and what would make it: for
+    /// `config`, or the rules the project has. Nothing is written.
+    SubdomainTransport {
+        name: String,
+        #[serde(default)]
+        config: Option<crate::transport::TransportConfig>,
+    },
+    /// Writes that plan if it still has `hash` (what was reviewed).
+    SubdomainTransportApply {
+        name: String,
+        config: crate::transport::TransportConfig,
+        hash: String,
+    },
     /// How a hostname is resolved, routed and covered by a certificate.
     ExplainHost {
         host: String,
@@ -1470,6 +1483,7 @@ pub enum Response {
     RequestMetrics(crate::metrics::RequestMetrics),
     Tinker(crate::model::TinkerOutput),
     HostExplain(crate::subdomains::HostExplain),
+    SubdomainTransport(crate::transport::TransportPlan),
     EmailCatalog(crate::email::EmailCatalog),
     EmailDoc(Box<crate::email::EmailDoc>),
     EmailStat {

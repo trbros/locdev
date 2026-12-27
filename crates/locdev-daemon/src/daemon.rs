@@ -57,6 +57,7 @@ mod services;
 mod stacks;
 mod terminal;
 mod tinker;
+mod transport;
 mod tunnels;
 mod updates;
 mod work;
@@ -1317,6 +1318,9 @@ impl Daemon {
                 Ok(Response::Project {
                     project: self.view(&project),
                 })
+            }
+            Request::SubdomainTransport { .. } | Request::SubdomainTransportApply { .. } => {
+                self.transport_request(request).await
             }
             Request::ExplainHost { host } => {
                 Ok(Response::HostExplain(self.explain_host(&host).await))

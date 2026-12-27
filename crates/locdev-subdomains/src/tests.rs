@@ -106,10 +106,18 @@ fn a_middleware_of_the_project_is_left_alone() {
     assert_eq!((ready.state, ready.steps.len()), (TransportState::Ready, 0));
 }
 
+/// Framework, its files, the one that gets the transport and what is in it.
+type Case = (
+    &'static str,
+    &'static [(&'static str, &'static str)],
+    &'static str,
+    &'static str,
+);
+
 #[test]
 fn every_automatic_framework_ends_ready() {
-    let django = "import os\n\nfrom django.core.wsgi import get_wsgi_application\n\napplication = get_wsgi_application()\n";
-    let cases: &[(&str, &[(&str, &str)], &str, &str)] = &[
+    const DJANGO: &str = "import os\n\nfrom django.core.wsgi import get_wsgi_application\n\napplication = get_wsgi_application()\n";
+    let cases: &[Case] = &[
         (
             "sveltekit",
             &[("src/app.html", "")],
@@ -145,7 +153,7 @@ fn every_automatic_framework_ends_ready() {
         ),
         (
             "django",
-            &[("shop/wsgi.py", django)],
+            &[("shop/wsgi.py", DJANGO)],
             "shop/wsgi.py",
             "import WSGI\nimport os\n\nfrom django.core.wsgi import get_wsgi_application\n\napplication = WSGI(get_wsgi_application())\n",
         ),

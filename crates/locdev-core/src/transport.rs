@@ -51,10 +51,11 @@ pub enum TransportState {
 pub struct TransportFile {
     /// Relative to the project, with `/`.
     pub path: String,
-    /// The current text; `None` for a new file.
+    /// The whole text it would have.
+    pub content: String,
+    /// What changes in a file that exists; `None` for a new one.
     #[serde(default)]
-    pub before: Option<String>,
-    pub after: String,
+    pub diff: Option<String>,
     /// The package's own code, the same in every project.
     #[serde(default)]
     pub library: bool,
