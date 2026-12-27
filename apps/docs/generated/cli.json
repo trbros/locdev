@@ -3604,6 +3604,115 @@
           ]
         },
         {
+          "usage": "locdev deps search",
+          "name": "deps search",
+          "about": "Look for new packages in the language's official registry",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<query>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--registry",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "npm, packagist, pypi, rubygems, crates, nuget or go (default: the project's)",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev deps search zod",
+            "locdev deps search guzzle --registry packagist"
+          ],
+          "notes": [
+            "Asks the official registry only. PyPI and Go have no search: there, only a package's exact name is found."
+          ]
+        },
+        {
+          "usage": "locdev deps add",
+          "name": "deps add",
+          "about": "Install new packages, after showing where they come from",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<packages>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "Names, with a version when it isn't the newest (`zod@4.1.0`)",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--registry",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "npm, packagist, pypi, rubygems, crates, nuget or go (default: the project's)",
+              "default": null
+            },
+            {
+              "name": "--dev",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Only for development",
+              "default": null
+            },
+            {
+              "name": "--scripts",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Let the package manager run install scripts (off by default)",
+              "default": null
+            },
+            {
+              "name": "-y, --yes",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Don't ask for confirmation",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev deps add zod",
+            "locdev deps add vitest --dev",
+            "locdev deps add zod@4.1.0 --yes"
+          ],
+          "notes": [
+            "Shows what the registry says about each package and the exact commands, then asks. Packages reported as malware are never installed, and install scripts are skipped unless --scripts."
+          ]
+        },
+        {
           "usage": "locdev deps update",
           "name": "deps update",
           "about": "Update packages with the site's package manager, after showing the plan",
@@ -4661,6 +4770,428 @@
       "id": "services",
       "label": "Databases and caches",
       "commands": [
+        {
+          "usage": "locdev storage",
+          "name": "storage",
+          "about": "File uploads: LocDev's S3-compatible storage, or a real service (Amazon S3, Cloudflare R2…)",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage status",
+          "name": "storage status",
+          "about": "The local storage, your accounts and what each site gets",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage connect",
+          "name": "storage connect",
+          "about": "Save an account of a real service; the secret key is read from stdin into the vault",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<id>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "A name for it: `r2`, `client-aws`…",
+              "default": null
+            },
+            {
+              "name": "--provider",
+              "positional": false,
+              "required": true,
+              "takes_value": true,
+              "help": "aws, r2, spaces, b2, wasabi, supabase or custom",
+              "default": null
+            },
+            {
+              "name": "--key-id",
+              "positional": false,
+              "required": true,
+              "takes_value": true,
+              "help": "The access key ID (not the secret)",
+              "default": null
+            },
+            {
+              "name": "--region",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "The bucket's region (`us-east-1`); not needed for R2",
+              "default": ""
+            },
+            {
+              "name": "--account",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Cloudflare's account ID, or Supabase's project reference",
+              "default": ""
+            },
+            {
+              "name": "--endpoint",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "The address of another S3-compatible service",
+              "default": ""
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage connect r2 --provider r2 --account 0123abcd --key-id KEY_ID < secret.txt",
+            "locdev storage connect aws --provider aws --region us-east-1 --key-id KEY_ID"
+          ],
+          "notes": [
+            "Only to use a real service: LocDev's own storage needs no account. The secret key is read from stdin, so it doesn't stay in the shell's history, and is kept encrypted in the vault."
+          ]
+        },
+        {
+          "usage": "locdev storage disconnect",
+          "name": "storage disconnect",
+          "about": "Forget an account and its secret key",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<id>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage test",
+          "name": "storage test",
+          "about": "Check that an account opens a bucket",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<id>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--bucket",
+              "positional": false,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage test r2 --bucket photos"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage use",
+          "name": "storage use",
+          "about": "Choose where a site's uploads go: `local`, `off` or an account's name",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<target>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--bucket",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Default: the site's name",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage use local shop",
+            "locdev storage use r2 shop --bucket photos",
+            "locdev storage use off shop"
+          ],
+          "notes": [
+            "Sets the AWS_* variables of the site's processes, without writing to the project's files. Restart the site to apply it."
+          ]
+        },
+        {
+          "usage": "locdev storage files",
+          "name": "storage files",
+          "about": "The files in the site's bucket",
+          "details": null,
+          "aliases": [
+            "ls"
+          ],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--prefix",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "A folder (`uploads/`)",
+              "default": ""
+            },
+            {
+              "name": "--next",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "The next page, as the last one printed it",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage files shop --prefix uploads/"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage put",
+          "name": "storage put",
+          "about": "Send a file of this computer to the site's bucket",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<file>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--as",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Its name in the bucket (default: the file's)",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage put photo.png shop --as uploads/photo.png"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage remove",
+          "name": "storage remove",
+          "about": "Delete files from the site's bucket",
+          "details": null,
+          "aliases": [
+            "rm"
+          ],
+          "args": [
+            {
+              "name": "<keys>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "-y, --yes",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Don't ask for confirmation",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage link",
+          "name": "storage link",
+          "about": "A signed link to a file, the kind your site makes",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<key>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--minutes",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "How long it works (up to 7 days: 10080)",
+              "default": "60"
+            },
+            {
+              "name": "--download",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "The browser downloads it instead of showing it",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage link uploads/photo.png --site shop --minutes 10"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage requests",
+          "name": "storage requests",
+          "about": "What the local storage answered to the site, with why it refused",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev storage setup",
+          "name": "storage setup",
+          "about": "Add upload code for the site's framework and its official SDK, after showing both",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--dry-run",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Only show what would change",
+              "default": null
+            },
+            {
+              "name": "--no-install",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Don't install the packages",
+              "default": null
+            },
+            {
+              "name": "-y, --yes",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Write and install without asking",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev storage setup shop --dry-run",
+            "locdev storage setup shop"
+          ],
+          "notes": [
+            "Shows every file and the official packages before writing or installing, and asks (or --yes). A route you already have is never replaced: you get the code to add."
+          ]
+        },
         {
           "usage": "locdev service",
           "name": "service",

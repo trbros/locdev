@@ -3079,6 +3079,7 @@ version = "0.22.0"
 dependencies = [
  "anyhow",
  "argon2",
+ "base64 0.22.1",
  "futures-util",
  "if-addrs",
  "keyring",
@@ -3102,6 +3103,7 @@ dependencies = [
  "locdev-runtimes",
  "locdev-scaffold",
  "locdev-services",
+ "locdev-storage",
  "locdev-subdomains",
  "locdev-tls",
  "locdev-tunnel",
@@ -3257,6 +3259,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "locdev-inject"
+version = "0.22.0"
+dependencies = [
+ "locdev-core",
+ "sha2 0.11.3",
+ "similar",
+ "tempfile",
+]
+
+[[package]]
 name = "locdev-ipc"
 version = "0.22.0"
 dependencies = [
@@ -3367,13 +3379,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "locdev-storage"
+version = "0.22.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "http-body-util",
+ "httpdate",
+ "hyper",
+ "hyper-util",
+ "locdev-core",
+ "locdev-inject",
+ "md-5",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "ureq",
+]
+
+[[package]]
 name = "locdev-subdomains"
 version = "0.22.0"
 dependencies = [
  "locdev-core",
+ "locdev-inject",
  "serde_json",
- "sha2 0.11.3",
- "similar",
  "tempfile",
 ]
 

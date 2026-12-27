@@ -172,7 +172,7 @@ impl Daemon {
     }
 
     /// The project's own variables, as its framework reads them (.env, then .env.local).
-    fn project_env_values(project: &Project) -> BTreeMap<String, String> {
+    pub(super) fn project_env_values(project: &Project) -> BTreeMap<String, String> {
         let mut out = BTreeMap::new();
         for file in [".env", ".env.local"] {
             if let Ok(bytes) = std::fs::read(project.path.join(file))

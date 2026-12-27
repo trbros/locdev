@@ -46,6 +46,7 @@ mod git;
 mod github;
 mod lan;
 mod mail;
+mod packages;
 mod park;
 mod phpini;
 mod procs;
@@ -55,6 +56,7 @@ mod scaffold;
 mod servers;
 mod services;
 mod stacks;
+mod storage;
 mod terminal;
 mod tinker;
 mod transport;
@@ -97,6 +99,7 @@ pub struct Daemon {
     dns: std::sync::Mutex<DnsStatus>,
     dns_server: OnceLock<Arc<DnsServer>>,
     pub mail: mail::MailState,
+    pub storage: storage::StorageState,
     authority: Option<Arc<Authority>>,
     pub runtimes: Arc<Runtimes>,
     tls: std::sync::Mutex<TlsStatus>,
@@ -174,6 +177,8 @@ impl Daemon {
         let settings = SettingsFile::load(&paths.config_dir.join("settings.toml"))?;
         let jobs = Jobs::load(&state.join("jobs.json"))?;
         let notifications = Arc::new(Notifications::load(&state.join("notifications.json"))?);
+        let storage = storage::StorageState::load(&paths.config_dir)
+            .map_err(|e| AppError::new(ErrorCode::Config, e))?;
         let registry_cache = deps::RegistryCache::load(&state.join("registry-cache.json"));
 
         let security = Security::load(&paths.config_dir.join("security.toml"))?;
@@ -249,6 +254,7 @@ impl Daemon {
             dns: std::sync::Mutex::new(DnsStatus::default()),
             dns_server: OnceLock::new(),
             mail: mail::MailState::default(),
+            storage,
             authority,
             tls: std::sync::Mutex::new(tls),
             runtimes,
@@ -888,6 +894,23 @@ impl Daemon {
                 Ok(Response::Job { job })
             }
 
+            Request::PackageSearch { .. }
+            | Request::PackagePlan { .. }
+            | Request::PackageInstall { .. } => self.package_request(request).await,
+            Request::StorageStatus
+            | Request::StorageConnect { .. }
+            | Request::StorageDisconnect { .. }
+            | Request::StorageTest { .. }
+            | Request::StorageUse { .. }
+            | Request::StorageFiles { .. }
+            | Request::StorageRead { .. }
+            | Request::StorageUpload { .. }
+            | Request::StorageDelete { .. }
+            | Request::StorageLink { .. }
+            | Request::StorageRequests { .. }
+            | Request::StorageSetup { .. }
+            | Request::StorageSetupApply { .. } => self.storage_request(request).await,
+
             Request::ListJobs { project } => Ok(Response::Jobs {
                 jobs: self.jobs.list(project.as_deref()),
             }),
@@ -1488,6 +1511,7 @@ impl Daemon {
         self.commit(&registry)?;
         self.supervisor.forget(name);
         self.env_forget(name);
+        self.storage_forget(name);
         self.park_forget_site(&removed);
         info!(project = %name, "project removed");
         Ok(())

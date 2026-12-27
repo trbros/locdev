@@ -12,6 +12,7 @@ use locdev_core::deps::{
     AuditInterval, DepStatus, EnvConflictPolicy, Job, JobStatus, NotificationCategory, Settings,
     UpdateKind,
 };
+use locdev_core::packages::{PackageCheck, PackageSearch, PackageSpec, Registry, SignalLevel};
 use locdev_core::paths::Paths;
 use locdev_core::protocol::{JobAction, Request, Response};
 
@@ -34,6 +35,35 @@ pub(crate) enum DepsCommand {
     },
     /// Check, then show packages with known vulnerabilities.
     Audit { site: Option<String> },
+    /// Look for new packages in the language's official registry.
+    Search {
+        query: String,
+        #[arg(long)]
+        site: Option<String>,
+        /// npm, packagist, pypi, rubygems, crates, nuget or go (default: the project's).
+        #[arg(long)]
+        registry: Option<Registry>,
+    },
+    /// Install new packages, after showing where they come from.
+    Add {
+        /// Names, with a version when it isn't the newest (`zod@4.1.0`).
+        #[arg(required = true)]
+        packages: Vec<String>,
+        #[arg(long)]
+        site: Option<String>,
+        /// npm, packagist, pypi, rubygems, crates, nuget or go (default: the project's).
+        #[arg(long)]
+        registry: Option<Registry>,
+        /// Only for development.
+        #[arg(long)]
+        dev: bool,
+        /// Let the package manager run install scripts (off by default).
+        #[arg(long)]
+        scripts: bool,
+        /// Don't ask for confirmation.
+        #[arg(short, long)]
+        yes: bool,
+    },
     /// Update packages with the site's package manager, after showing the plan.
     Update {
         /// Package names.
@@ -144,6 +174,30 @@ pub async fn deps(command: DepsCommand, paths: &Paths, out: &Output) -> anyhow::
                 return Ok(ExitCode::FAILURE);
             }
         }
+        DepsCommand::Search {
+            query,
+            site,
+            registry,
+        } => {
+            let name = site::resolve(paths, site).await?.project.name;
+            out.package_search(&search(paths, &name, registry, query).await?);
+        }
+        DepsCommand::Add {
+            packages,
+            site,
+            registry,
+            dev,
+            scripts,
+            yes,
+        } => {
+            let name = site::resolve(paths, site).await?.project.name;
+            let registry = match registry {
+                Some(registry) => registry,
+                None => search(paths, &name, None, String::new()).await?.registry,
+            };
+            let packages = packages.iter().map(|p| spec(p)).collect();
+            return add(paths, out, &name, registry, packages, dev, scripts, yes).await;
+        }
         DepsCommand::Update {
             packages,
             site,
@@ -190,6 +244,99 @@ pub async fn deps(command: DepsCommand, paths: &Paths, out: &Output) -> anyhow::
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+async fn search(
+    paths: &Paths,
+    name: &str,
+    registry: Option<Registry>,
+    query: String,
+) -> anyhow::Result<PackageSearch> {
+    let request = Request::PackageSearch {
+        name: name.into(),
+        registry,
+        query,
+    };
+    match daemon_call(paths, request).await? {
+        Response::PackageSearch(found) => Ok(found),
+        other => bail!("unexpected response from daemon: {other:?}"),
+    }
+}
+
+/// `name@version`; the `@` of an npm scope isn't one.
+fn spec(text: &str) -> PackageSpec {
+    match text.rsplit_once('@') {
+        Some((name, version)) if !name.is_empty() => PackageSpec {
+            name: name.into(),
+            version: Some(version.into()),
+            exact: true,
+        },
+        _ => PackageSpec {
+            name: text.into(),
+            version: None,
+            exact: false,
+        },
+    }
+}
+
+/// Shows what installing would do, asks, and installs those versions.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn add(
+    paths: &Paths,
+    out: &Output,
+    name: &str,
+    registry: Registry,
+    packages: Vec<PackageSpec>,
+    dev: bool,
+    run_scripts: bool,
+    yes: bool,
+) -> anyhow::Result<ExitCode> {
+    let request = Request::PackagePlan {
+        name: name.into(),
+        registry,
+        packages,
+        dev,
+        run_scripts,
+    };
+    let Response::PackagePlan(plan) = daemon_call(paths, request).await? else {
+        bail!("unexpected response from daemon");
+    };
+    // One JSON document: the plan, or the job that ran it.
+    if !out.is_json() || !yes {
+        out.install_plan(&plan);
+    }
+    let blocked = |p: &PackageCheck| p.signals.iter().any(|s| s.level == SignalLevel::Blocked);
+    if let Some(package) = plan.packages.iter().find(|p| blocked(p)) {
+        bail!("LocDev doesn't install {}", package.name);
+    }
+    if !yes {
+        confirm("Run these commands?")?;
+    }
+    let request = Request::PackageInstall {
+        name: name.into(),
+        registry,
+        packages: plan
+            .packages
+            .into_iter()
+            .map(|p| PackageSpec {
+                name: p.name,
+                version: Some(p.version),
+                exact: p.exact,
+            })
+            .collect(),
+        dev,
+        run_scripts,
+    };
+    let Response::Job { job } = daemon_call(paths, request).await? else {
+        bail!("unexpected response from daemon");
+    };
+    let job = wait(paths, job.id, out).await?;
+    out.job(&job);
+    Ok(if job.status == JobStatus::Completed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }
 
 async fn list(paths: &Paths, name: &str) -> anyhow::Result<locdev_core::deps::DepsReport> {

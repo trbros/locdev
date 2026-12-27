@@ -4,7 +4,7 @@ use locdev_core::mail::{MailDetail, MailSetup, MailSummary, MailWiring, MailboxS
 
 use super::{Output, Style, truncate};
 
-fn when(ms: u64) -> String {
+pub(super) fn when(ms: u64) -> String {
     let secs = (ms / 1000) as i64;
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // Civil date from days since 1970 (Howard Hinnant's algorithm), UTC.
@@ -24,7 +24,7 @@ fn when(ms: u64) -> String {
     )
 }
 
-fn size(bytes: u64) -> String {
+pub(super) fn size(bytes: u64) -> String {
     if bytes < 1024 {
         format!("{bytes} B")
     } else if bytes < 1024 * 1024 {

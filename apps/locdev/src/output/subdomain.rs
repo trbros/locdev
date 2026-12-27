@@ -65,25 +65,7 @@ impl Output {
         }
         self.transport_routes(domain, plan);
         if changes {
-            for file in &plan.files {
-                match &file.diff {
-                    None if file.library => {
-                        println!("  {} {}", self.paint(Style::Green, "new "), file.path)
-                    }
-                    None => {
-                        println!("  {} {}", self.paint(Style::Green, "new "), file.path);
-                        for line in file.content.lines() {
-                            println!("         {}", self.paint(Style::Dim, line));
-                        }
-                    }
-                    Some(diff) => {
-                        println!("  {} {}", self.paint(Style::Yellow, "edit"), file.path);
-                        for line in diff.lines() {
-                            println!("         {}", self.paint(Style::Dim, line));
-                        }
-                    }
-                }
-            }
+            self.code_files(&plan.files);
         }
         self.transport_todo(plan);
         let fits = !matches!(
@@ -119,21 +101,7 @@ impl Output {
 
     /// What is left for the user, and what to know.
     fn transport_todo(&self, plan: &TransportPlan) {
-        for step in &plan.steps {
-            let file = step
-                .file
-                .as_deref()
-                .map(|f| format!("{f}: "))
-                .unwrap_or_default();
-            println!(
-                "  {} {file}{}",
-                self.paint(Style::Yellow, "todo"),
-                step.text
-            );
-            for line in step.code.iter().flat_map(|c| c.lines()) {
-                println!("         {line}");
-            }
-        }
+        self.code_steps(&plan.steps);
         for warning in &plan.warnings {
             println!("  {} {warning}", self.paint(Style::Yellow, "note"));
         }

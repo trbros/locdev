@@ -91,6 +91,7 @@ impl Daemon {
         let outcome = match job.kind {
             JobKind::DepsAudit => self.audit(&job, &token).await,
             JobKind::DepsUpdate => self.update(&job, &token).await,
+            JobKind::DepsInstall => self.add_packages(&job, &token).await,
             JobKind::RuntimeInstall => self.install(&job).await,
             JobKind::GithubRuns => match self.job_project(&job).await {
                 Some(project) => match self.github_check_runs(&project).await {
@@ -544,16 +545,6 @@ impl Daemon {
         if plan.commands.is_empty() {
             return Outcome::Completed("nothing to update".into());
         }
-        let env = match self.runtimes.env_for(&project) {
-            Ok(env) => env,
-            Err(error) => return fail(error.message),
-        };
-        let path_var = env
-            .iter()
-            .find(|(k, _)| k == "PATH")
-            .map(|(_, v)| v.clone())
-            .or_else(|| std::env::var("PATH").ok())
-            .unwrap_or_default();
         let before = snapshot(&project.path, &plan.files);
         let path = project.path.clone();
         let local_before = tokio::task::spawn_blocking(move || local::read(&path))
@@ -579,6 +570,44 @@ impl Daemon {
             .collect();
         let commands = locdev_deps::update::commands(manager, berry, &picks, input.run_scripts);
 
+        if let Err(outcome) = self.run_all(job, token, &project, &commands).await {
+            return outcome;
+        }
+
+        Outcome::Completed(format!(
+            "updated {}; {}",
+            plan.changes
+                .iter()
+                .map(|c| format!("{} {}", c.name, c.to))
+                .collect::<Vec<_>>()
+                .join(", "),
+            changed(&project.path, &plan.files, &before),
+        ))
+    }
+
+    /// Runs a package manager's commands in the project, with its runtimes.
+    pub(super) async fn run_all(
+        &self,
+        job: &Job,
+        token: &CancellationToken,
+        project: &Project,
+        commands: &[locdev_deps::update::Command],
+    ) -> Result<(), Outcome> {
+        let fail = |error: String| Outcome::Failed {
+            error,
+            retry: false,
+            after_ms: None,
+        };
+        let env = match self.runtimes.env_for(project) {
+            Ok(env) => env,
+            Err(error) => return Err(fail(error.message)),
+        };
+        let path_var = env
+            .iter()
+            .find(|(k, _)| k == "PATH")
+            .map(|(_, v)| v.clone())
+            .or_else(|| std::env::var("PATH").ok())
+            .unwrap_or_default();
         for (i, command) in commands.iter().enumerate() {
             self.jobs.progress(
                 job.id,
@@ -601,39 +630,15 @@ impl Daemon {
             )
             .await;
             if let Err(error) = result {
-                return if token.is_cancelled() {
+                return Err(if token.is_cancelled() {
                     Outcome::Cancelled
                 } else {
                     fail(error)
-                };
+                });
             }
         }
 
-        let after = snapshot(&project.path, &plan.files);
-        let changed: Vec<&String> = plan
-            .files
-            .iter()
-            .zip(before.iter().zip(after.iter()))
-            .filter(|(_, (b, a))| b != a)
-            .map(|(f, _)| f)
-            .collect();
-        Outcome::Completed(format!(
-            "updated {}; changed {}",
-            plan.changes
-                .iter()
-                .map(|c| format!("{} {}", c.name, c.to))
-                .collect::<Vec<_>>()
-                .join(", "),
-            if changed.is_empty() {
-                "no files".to_string()
-            } else {
-                changed
-                    .iter()
-                    .map(|s| s.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            }
-        ))
+        Ok(())
     }
 
     async fn install(&self, job: &Job) -> Outcome {
@@ -670,7 +675,7 @@ impl Daemon {
         }
     }
 
-    async fn job_project(&self, job: &Job) -> Option<Project> {
+    pub(super) async fn job_project(&self, job: &Job) -> Option<Project> {
         let name = job.project.as_deref()?;
         self.registry.lock().await.get(name).ok().cloned()
     }
@@ -798,11 +803,26 @@ fn fnv(text: &str) -> String {
 }
 
 /// Contents of `files`, to tell which ones a command changed.
-fn snapshot(root: &Path, files: &[String]) -> Vec<Option<Vec<u8>>> {
+pub(super) fn snapshot(root: &Path, files: &[String]) -> Vec<Option<Vec<u8>>> {
     files
         .iter()
         .map(|f| std::fs::read(root.join(f)).ok())
         .collect()
+}
+
+/// The files that differ from `before`, for a job's result.
+pub(super) fn changed(root: &Path, files: &[String], before: &[Option<Vec<u8>>]) -> String {
+    let after = snapshot(root, files);
+    let changed: Vec<&str> = files
+        .iter()
+        .zip(before.iter().zip(after.iter()))
+        .filter(|(_, (b, a))| b != a)
+        .map(|(f, _)| f.as_str())
+        .collect();
+    match changed.is_empty() {
+        true => "changed no files".into(),
+        false => format!("changed {}", changed.join(", ")),
+    }
 }
 
 /// Runs one command without a shell, streaming its output to `log`.

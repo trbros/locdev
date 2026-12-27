@@ -62,6 +62,7 @@ impl Daemon {
         env: &mut Vec<(String, String)>,
     ) {
         env.extend(self.mail_env(project));
+        env.extend(self.storage_env(project));
         // LocDev's PHP settings first, so a prepend file set there is the one
         // the shim chains (the shim's folder comes last and wins).
         self.php_ini_env(project, env);

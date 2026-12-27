@@ -22,6 +22,7 @@ mod scaffold;
 mod services;
 mod site;
 mod stack;
+mod storage;
 mod subdomain;
 mod tls;
 mod tui;
@@ -292,6 +293,9 @@ enum Command {
     /// Email Studio: a site's email templates and components, previews and test sends.
     #[command(subcommand)]
     Email(email::EmailCommand),
+    /// File uploads: LocDev's S3-compatible storage, or a real service (Amazon S3, Cloudflare R2…).
+    #[command(subcommand)]
+    Storage(storage::StorageCommand),
     /// The Mailbox: e-mail your sites send, captured locally (nothing is delivered).
     #[command(subcommand)]
     Mail(mail::MailCommand),
@@ -746,6 +750,7 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Db(command) => return db::run(command, &paths, out).await,
         Command::Config(command) => return config::run(command, &paths, out).await,
         Command::Deploy(command) => return deploy::run(command, &paths, out).await,
+        Command::Storage(command) => return storage::run(command, &paths, out).await,
         Command::Mail(command) => return mail::run(command, &paths, out).await,
         Command::New(args) => return email::new(args, &paths, out).await,
         Command::Tools(command) => return scaffold::tools(command, &paths, out).await,
