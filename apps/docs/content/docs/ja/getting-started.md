@@ -11,12 +11,32 @@ locdev status
 
 ```text
 ● daemon running  pid 41628 · up 3s
-  version   0.6.0 (protocol 2)
+  version   0.21.0 (protocol 2)
   projects  0 registered, 0 running
   proxy     127.0.0.1:80 · *.localhost
   dns       127.0.0.1:10053 · *.test not resolving
   https     127.0.0.1:443 · CA not trusted (locdev tls trust)
 ```
+
+初回は `locdev start` がコンピューターもチェックし、残っている設定を表示します。
+
+```text
+First time here. To get this computer ready:
+
+i Local CA           not trusted yet, so browsers warn on https://
+                     → locdev tls trust
+i .test resolver     not set up yet; http://<site>.localhost works meanwhile
+                     → locdev dns install
+i Sites from Herd    4 folders in /Users/ana/Herd; LocDev can serve them where they are, without changing the files
+                     → locdev park /Users/ana/Herd
+```
+
+`locdev doctor --fix` は、変更のたびに確認しながらこれらを順に進めます。アプリでは、同じ手順がダッシュボードにあります。
+
+![最初のステップ: 完了したもの、残っているもの、それぞれのボタン。](screenshot:first-steps)
+
+> [!TIP]
+> Laragon、Herd、Valet、XAMPP を使っていましたか? LocDev はそのプロジェクトを見つけて、今の場所のまま配信します: [移り方](/docs/parked-folders#laragonherdvaletxampp-から移る)。
 
 ## 2. プロジェクトを登録する
 
@@ -49,7 +69,7 @@ locdev tls trust     # システムとブラウザーがローカル CA を信�
 locdev doctor
 ```
 
-`doctor` は使用中のポート、未設定のリゾルバー、信頼されていない CA、足りないツールを、それぞれ解決するコマンドとともに示します。
+`doctor` はポート (と使用中のプログラム)、フォルダーの権限、`.test` ドメイン、HTTPS、ランタイムをチェックし、それぞれ解決するコマンドを示します。`locdev doctor --fix` は、確認しながらそのコマンドを実行します。[トラブルシューティング](/docs/doctor)を参照してください。
 
 ## 次のステップ
 

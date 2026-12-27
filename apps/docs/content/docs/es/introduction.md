@@ -17,11 +17,11 @@ Ninguna regla vive solo en la interfaz. Si la aplicación puede hacer algo, la C
 ## Qué hace
 
 - **Sitios:** detección de 47 stacks (Laravel, Next.js, Django, Rails, Vite, Spring, .NET, Go…), servidores de desarrollo supervisados con logs, procesos auxiliares (colas, programador, WebSockets) e inicio junto con LocDev. Consulta [Sitios](/docs/sites) y [Frameworks](/docs/frameworks).
-- **Red:** proxy HTTP/HTTPS por nombre de host con WebSockets, DNS propio para `*.test`, [subdominios y comodines](/docs/subdomains) y una CA local con restricción de nombres.
+- **Red:** proxy HTTP/HTTPS por nombre de host con WebSockets, DNS propio para `*.test`, [subdominios y comodines](/docs/subdomains), [una dirección para lo que ya corre en un puerto](/docs/domains#lo-que-ya-corre-en-un-puerto) (también contenedores de Docker) y una CA local con restricción de nombres.
 - **Runtimes:** versiones de Node.js, PHP y gestores de paquetes por sitio, descargadas con verificación SHA-256 ([Runtimes](/docs/runtimes)).
 - **Entorno y servicios:** [variables compartidas y secretos](/docs/environment) inyectados en los procesos, e instancias de PostgreSQL, MySQL, MariaDB, MongoDB, Redis y Valkey ([Servicios](/docs/services)).
 - **Herramientas:** [Database Manager](/docs/database), [Mailbox](/docs/mailbox), [Email Studio](/docs/email-studio), [Config Files](/docs/config-files), el [asistente de despliegue](/docs/deploy), [dependencias](/docs/dependencies), [Git y GitHub](/docs/git) y [GitHub Actions](/docs/actions).
-- **Diagnóstico:** el [Doctor](/docs/doctor) señala cada problema con su solución.
+- **Diagnóstico:** el [Doctor](/docs/doctor) comprueba puertos, permisos, el dominio `.test`, HTTPS y runtimes, y `locdev doctor --fix` resuelve lo que puede, preguntando antes.
 
 Lo que cambió en cada versión está en el [Changelog](/changelog).
 

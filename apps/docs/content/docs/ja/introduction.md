@@ -17,11 +17,11 @@ LocDev は 3 つの部分でできていて、すべて同じ言葉で通信し�
 ## できること
 
 - **サイト:** 47 のスタック (Laravel、Next.js、Django、Rails、Vite、Spring、.NET、Go…) の検出、ログ付きで監視される開発サーバー、補助プロセス (キュー、スケジューラー、WebSocket)、LocDev と一緒の起動。[サイト](/docs/sites)と[フレームワーク](/docs/frameworks)を参照してください。
-- **ネットワーク:** WebSocket に対応したホスト名ベースの HTTP/HTTPS プロキシ、`*.test` 用の独自 DNS、[サブドメインとワイルドカード](/docs/subdomains)、名前制約付きのローカル CA。
+- **ネットワーク:** WebSocket に対応したホスト名ベースの HTTP/HTTPS プロキシ、`*.test` 用の独自 DNS、[サブドメインとワイルドカード](/docs/subdomains)、[すでにポートで動いているもののアドレス](/docs/domains#すてにホートて動いているもの) (Docker コンテナも対象)、名前制約付きのローカル CA。
 - **ランタイム:** サイトごとの Node.js、PHP、パッケージマネージャーのバージョン。SHA-256 で検証してダウンロードします ([ランタイム](/docs/runtimes))。
 - **環境とサービス:** プロセスに注入される[共有変数とシークレット](/docs/environment)、PostgreSQL、MySQL、MariaDB、MongoDB、Redis、Valkey のインスタンス ([サービス](/docs/services))。
 - **ツール:** [Database Manager](/docs/database)、[Mailbox](/docs/mailbox)、[Email Studio](/docs/email-studio)、[Config Files](/docs/config-files)、[デプロイアシスタント](/docs/deploy)、[依存関係](/docs/dependencies)、[Git と GitHub](/docs/git)、[GitHub Actions](/docs/actions)。
-- **診断:** [Doctor](/docs/doctor) が問題ごとに対処法を示します。
+- **診断:** [Doctor](/docs/doctor) がポート、権限、`.test` ドメイン、HTTPS、ランタイムをチェックし、`locdev doctor --fix` が確認のうえで直せるものを直します。
 
 各バージョンの変更点は[変更履歴](/changelog)にあります。
 

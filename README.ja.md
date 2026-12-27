@@ -81,7 +81,7 @@ locdev doctor
 | [Debug Center](https://locdev.app/ja/docs/debug-center) | プロセスの失敗、例外、エラーログ、プロキシの 5xx 応答、PHP ダンプを問題別にまとめ、考えられる原因を表示。認識できるシークレットは保存前に伏せ字にし、保存期間を設定できます。 |
 | [メトリクスと Tinker](https://locdev.app/ja/docs/metrics) | プロキシのリクエスト数、ステータス分類、レイテンシーのパーセンタイル、上位パス、直近のリクエストをメモリーに保持。Laravel Tinker のコード実行と対話コンソールはサイトの PHP と環境を使います。 |
 | [デスクトップ体験](https://locdev.app/ja/docs/app) | 英語、ブラジルポルトガル語、スペイン語、日本語に対応。ライト・ダークテーマ、変更可能なショートカット、コマンドパレット、トレイ、バックグラウンドジョブ、通知、更新、アクセシビリティ検証。 |
-| [診断と自動化](https://locdev.app/ja/docs/doctor) | Doctor がランタイム、プロキシ、DNS、TLS、連携の問題を確認します。任意のログイン時起動、オフラインモード、ジョブのキャンセルと再試行、自動化ごとの設定を利用できます。 |
+| [診断と自動化](https://locdev.app/ja/docs/doctor) | Doctor がポート、権限、`.test` ドメイン、HTTPS、ランタイムをチェックします。`locdev doctor --fix` は直せるものを直し、Laragon、Herd、Valet、XAMPP のサイトも引き継ぎます。任意のログイン時起動、オフラインモード、ジョブのキャンセルと再試行、自動化ごとの設定を利用できます。 |
 
 <a id="documentation"></a>
 

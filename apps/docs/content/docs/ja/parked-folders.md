@@ -55,6 +55,29 @@ locdev park ~/Clients --depth 2 --exclude 'archive-*'
 - 監視フォルダーの中にあるフォルダー、または監視フォルダーを含むフォルダー (各プロジェクトは一つの経路からしか見つけられません)
 - ドライブのルート
 
+## Laragon・Herd・Valet・XAMPP から移る
+
+LocDev はこれらのツールがサイトを置くフォルダーを探し、ダッシュボード、`locdev doctor`、`locdev doctor --fix` で提案します。承認しても、フォルダーの監視を始めるだけです。ファイルは今の場所のままで、ほかのツールの設定も変わりません。
+
+| ツール     | LocDev が探すフォルダー                                              |
+| ---------- | -------------------------------------------------------------------- |
+| Laragon    | `C:\laragon\www`                                                     |
+| Herd       | `~/Herd` と Herd に追加したフォルダー                                |
+| Valet      | Valet に追加したフォルダー                                           |
+| XAMPP      | `C:\xampp\htdocs`、`/opt/lampp/htdocs`、`/Applications/XAMPP/htdocs` |
+| WampServer | `C:\wamp64\www`                                                      |
+| MAMP       | `C:\MAMP\htdocs`、`/Applications/MAMP/htdocs`                        |
+
+別の場所にある場合は、自分でフォルダーを指定します: `locdev park "D:\laragon\www"`。
+
+どちらのツールもポート 80 と 443、`.test` ドメインを使いますが、同時に使えるのは 1 つのプログラムだけです。切り替えるには:
+
+1. もう一方のツールを停止し、自動起動を無効にします。
+2. `locdev restart` を実行し、LocDev がポート 80 と 443 を使えるようにします。
+3. `locdev doctor --fix` を実行し、`.test`、HTTPS、フォルダーを承認します。
+
+データベースは移動しません。元のツールからエクスポートし、LocDev の[サービス](/docs/services)にインポートしてください。切り替えるまで、サイトは `http://name.localhost:7080` で開けます。
+
 ## ルール
 
 ![フォルダーを監視](screenshot:park-folder)

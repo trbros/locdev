@@ -81,7 +81,7 @@ Abre la URL que muestra `locdev domain blog`. La aplicación de escritorio ofrec
 | [Debug Center](https://locdev.app/es/docs/debug-center) | Fallos de procesos, excepciones, logs de error, respuestas 5xx del proxy y dumps PHP, agrupados por problema con causas probables. Los secretos reconocibles se ocultan antes de almacenarlos; la retención es configurable. |
 | [Métricas y Tinker](https://locdev.app/es/docs/metrics) | Conteo de peticiones del proxy, clases de estado, percentiles de latencia, rutas más visitadas y peticiones recientes, solo en memoria. Fragmentos y consola interactiva de Laravel Tinker con el PHP y entorno del sitio. |
 | [Experiencia de escritorio](https://locdev.app/es/docs/app) | Inglés, portugués de Brasil, español y japonés; temas claro/oscuro, atajos configurables, paleta de comandos, bandeja, tareas en segundo plano, notificaciones, actualizaciones y comprobaciones de accesibilidad. |
-| [Diagnóstico y automatización](https://locdev.app/es/docs/doctor) | Doctor comprueba runtimes, proxy, DNS, TLS e integraciones. Inicio de sesión opcional, modo sin conexión, cancelación y reintento de tareas y ajustes por automatización. |
+| [Diagnóstico y automatización](https://locdev.app/es/docs/doctor) | Doctor comprueba puertos, permisos, el dominio `.test`, HTTPS y runtimes; `locdev doctor --fix` resuelve lo que puede y trae los sitios de Laragon, Herd, Valet o XAMPP. Inicio de sesión opcional, modo sin conexión, cancelación y reintento de tareas y ajustes por automatización. |
 
 <a id="documentation"></a>
 

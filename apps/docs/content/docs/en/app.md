@@ -16,15 +16,21 @@ The sidebar has two modes, **expanded** (icons and names) and **collapsed** (ico
 
 Only **Tools** has a submenu in the sidebar. Other subpages live inside their page: tabs in Runtimes and in each site, side navigation in Settings. Every page shows its path (breadcrumbs) and back/forward buttons (`Alt` `←` / `Alt` `→`, or the mouse side buttons).
 
-| Page          | What it has                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard     | Environment state, active environments, alerts (failed sites, Doctor, runtimes) and recent activity                                                                             |
-| Sites         | The site list and each site's detail: Overview, Server, Dependencies, Environment, Config, Email Studio, Deploy, Git, GitHub (with a GitHub remote) and Settings                |
-| Runtimes      | Overview (what each site uses and why), Node.js, PHP and package managers                                                                                                       |
-| Services      | Installs and instances of databases and caches ([Services](/docs/services))                                                                                                     |
-| Tools         | [New project and Installers](/docs/new-project), Processes & logs, [Database](/docs/database), [Mailbox](/docs/mailbox), [Actions builder](/docs/actions), Command line, Doctor |
-| Notifications | Pending, history and preferences ([details](/docs/dependencies))                                                                                                                |
-| Settings      | Overview, Daemon, Proxy, DNS, Parked folders, HTTPS, Automations, Frameworks, Environment, Security, Integrations, Updates, Appearance, Shortcuts and About                     |
+| Page          | What it has                                                                                                                                                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard     | Environment state, [first steps](#first-steps), active environments, alerts (failed sites, Doctor, runtimes) and recent activity                                                                                                                                            |
+| Sites         | The site list and each site's detail: Overview, Server, Dependencies, Environment, Config, Email Studio, Deploy, Git, GitHub (with a GitHub remote) and Settings                                                                                                            |
+| Runtimes      | Overview (what each site uses and why), Node.js, PHP and package managers                                                                                                                                                                                                   |
+| Services      | Installs and instances of databases and caches ([Services](/docs/services))                                                                                                                                                                                                 |
+| Tools         | [New project and Installers](/docs/new-project), Processes & logs, [Database](/docs/database), [Mailbox](/docs/mailbox), [Local ports](/docs/domains#something-already-running-on-a-port), [Tunnels](/docs/tunnels), [Actions builder](/docs/actions), Command line, Doctor |
+| Notifications | Pending, history and preferences ([details](/docs/dependencies))                                                                                                                                                                                                            |
+| Settings      | Overview, Daemon, Proxy, DNS, Parked folders, HTTPS, Automations, Frameworks, Environment, Security, Integrations, Updates, Appearance, Shortcuts and About                                                                                                                 |
+
+### First steps
+
+While something is left to set up, the Dashboard shows **Get this computer ready**: `.test` addresses, HTTPS without warnings, ports 80 and 443, and the sites of another tool found on the computer. Each step has its button. The card goes away when everything is done, or with its **×**.
+
+![The first steps: what is ready, what is left and the button for each.](screenshot:first-steps)
 
 ## Title bar
 
@@ -83,6 +89,8 @@ The main shortcuts: `Ctrl` `K` (palette), `Ctrl` `N` (add a site), `Ctrl` `1` �
 In **Tools → Doctor**.
 
 ![Each check has its detail and, when there's something to do, the command that fixes it (click to copy).](screenshot:doctor)
+
+Checks the ports, permissions, the `.test` domain, HTTPS and the runtimes. **Set up** and **Add these sites** solve a check without leaving the app; `.test` and HTTPS show what will change and ask first. See [Troubleshooting](/docs/doctor).
 
 ## Settings
 

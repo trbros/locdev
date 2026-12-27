@@ -16,15 +16,21 @@ La barra lateral tiene dos modos, **expandida** (iconos y nombres) y **contraíd
 
 Solo **Herramientas** tiene submenú en la barra lateral. Las demás subpáginas están dentro de su página: pestañas en Runtimes y en cada sitio, navegación lateral en Configuración. Cada página muestra su ruta (_breadcrumbs_) y botones de atrás/adelante (`Alt` `←` / `Alt` `→`, o los botones laterales del ratón).
 
-| Página         | Qué tiene                                                                                                                                                                              |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard      | Estado del entorno, entornos activos, alertas (sitios con fallos, Doctor, runtimes) y actividad reciente                                                                               |
-| Sitios         | La lista de sitios y el detalle de cada uno: Resumen, Servidor, Dependencias, Entorno, Config, Email Studio, Deploy, Git, GitHub (con remoto en GitHub) y Configuración                |
-| Runtimes       | Resumen (qué usa cada sitio y por qué), Node.js, PHP y gestores de paquetes                                                                                                            |
-| Services       | Instalaciones e instancias de bases de datos y cachés ([Servicios](/docs/services))                                                                                                    |
-| Herramientas   | [Nuevo proyecto e Instaladores](/docs/new-project), Procesos y logs, [Database](/docs/database), [Mailbox](/docs/mailbox), [Actions builder](/docs/actions), Línea de comandos, Doctor |
-| Notificaciones | Pendientes, historial y preferencias ([detalles](/docs/dependencies))                                                                                                                  |
-| Configuración  | Resumen, Daemon, Proxy, DNS, Carpetas monitoreadas, HTTPS, Automatizaciones, Frameworks, Entorno, Seguridad, Integraciones, Actualizaciones, Apariencia, Atajos y Acerca de            |
+| Página         | Qué tiene                                                                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard      | Estado del entorno, [primeros pasos](#primeros-pasos), entornos activos, alertas (sitios con fallos, Doctor, runtimes) y actividad reciente                                                                                                                                     |
+| Sitios         | La lista de sitios y el detalle de cada uno: Resumen, Servidor, Dependencias, Entorno, Config, Email Studio, Deploy, Git, GitHub (con remoto en GitHub) y Configuración                                                                                                         |
+| Runtimes       | Resumen (qué usa cada sitio y por qué), Node.js, PHP y gestores de paquetes                                                                                                                                                                                                     |
+| Services       | Instalaciones e instancias de bases de datos y cachés ([Servicios](/docs/services))                                                                                                                                                                                             |
+| Herramientas   | [Nuevo proyecto e Instaladores](/docs/new-project), Procesos y logs, [Database](/docs/database), [Mailbox](/docs/mailbox), [Puertos locales](/docs/domains#lo-que-ya-corre-en-un-puerto), [Túneles](/docs/tunnels), [Actions builder](/docs/actions), Línea de comandos, Doctor |
+| Notificaciones | Pendientes, historial y preferencias ([detalles](/docs/dependencies))                                                                                                                                                                                                           |
+| Configuración  | Resumen, Daemon, Proxy, DNS, Carpetas monitoreadas, HTTPS, Automatizaciones, Frameworks, Entorno, Seguridad, Integraciones, Actualizaciones, Apariencia, Atajos y Acerca de                                                                                                     |
+
+### Primeros pasos
+
+Mientras quede algo por configurar, el Dashboard muestra **Prepara este equipo**: direcciones `.test`, HTTPS sin advertencias, puertos 80 y 443 y los sitios de otra herramienta encontrada en el equipo. Cada paso tiene su botón. La tarjeta desaparece cuando todo está listo, o con su **×**.
+
+![Los primeros pasos: qué está listo, qué falta y el botón de cada uno.](screenshot:first-steps)
 
 ## Barra de título
 
@@ -83,6 +89,8 @@ Los atajos principales: `Ctrl` `K` (paleta), `Ctrl` `N` (añadir un sitio), `Ctr
 En **Herramientas → Doctor**.
 
 ![Cada comprobación trae su detalle y, cuando hay algo que hacer, el comando que lo resuelve (clic para copiar).](screenshot:doctor)
+
+Comprueba los puertos, los permisos, el dominio `.test`, el HTTPS y los runtimes. **Configurar** y **Añadir estos sitios** resuelven una comprobación sin salir de la app; `.test` y HTTPS muestran qué va a cambiar y preguntan antes. Consulta [Solución de problemas](/docs/doctor).
 
 ## Configuración
 
