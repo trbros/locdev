@@ -32,6 +32,13 @@ const nextConfig: NextConfig = {
 		// The social image of pages shared before each page had its own.
 		{ source: "/og.svg", destination: "/og/en/home.png", permanent: true },
 	],
+	// Each article also in Markdown, at its own address plus `.md`.
+	rewrites: async () => [
+		{
+			source: "/:locale/docs/:file([a-z0-9-]+\\.md)",
+			destination: "/docs-markdown/:locale/:file",
+		},
+	],
 	env: {
 		NEXT_PUBLIC_APP_VERSION:
 			process.env.NEXT_PUBLIC_APP_VERSION?.trim() || releaseVersion(),

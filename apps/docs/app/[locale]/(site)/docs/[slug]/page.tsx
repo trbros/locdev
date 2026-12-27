@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: Params) {
 		description: labels.descriptions[slug],
 		image: `docs-${slug}`,
 		type: "article",
+		markdown: true,
 	});
 }
 
