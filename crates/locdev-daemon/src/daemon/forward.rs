@@ -332,7 +332,7 @@ impl Daemon {
         if !taken(&wanted) {
             return wanted;
         }
-        slugify(&format!("{}-{port}", &wanted[..wanted.len().min(57)]))
+        with_port(&wanted, port)
     }
 
     async fn forward_status(&self) -> ForwardStatus {
@@ -442,7 +442,25 @@ impl Daemon {
             })
             .collect();
         ports.sort_by_key(|f| (!f.open.web, f.open.container.is_none(), f.open.port));
+        distinct_names(ports.iter_mut().filter(|f| !f.ours).map(|f| &mut f.open));
         ports
+    }
+}
+
+/// `name-8001`, for a name another port has.
+fn with_port(name: &str, port: u16) -> String {
+    slugify(&format!("{}-{port}", &name[..name.len().min(57)]))
+}
+
+/// Two servers of one folder, or two ports of one container, want the same
+/// name. The first keeps it: giving it to both would leave only the last one.
+fn distinct_names<'a>(ports: impl Iterator<Item = &'a mut OpenPort>) {
+    let mut given = HashSet::new();
+    for open in ports {
+        if given.contains(&open.suggested) {
+            open.suggested = with_port(&open.suggested, open.port);
+        }
+        given.insert(open.suggested.clone());
     }
 }
 
@@ -663,6 +681,32 @@ mod tests {
             names,
             ["shop", "shop-db", "crm-api", "crm-admin", "eager_curie"]
         );
+    }
+
+    #[test]
+    fn servers_of_one_project_get_different_names() {
+        let open = |port, name: &str| OpenPort {
+            port,
+            suggested: name.into(),
+            url: None,
+            web: true,
+            process: None,
+            container: None,
+            image: None,
+        };
+        let long = "a".repeat(63);
+        let mut ports = [
+            open(5173, "shop"),
+            open(5174, "shop"),
+            open(8001, "crm"),
+            open(9001, &long),
+            open(9002, &long),
+        ];
+        distinct_names(ports.iter_mut());
+        let names = ports.map(|p| p.suggested);
+        assert_eq!(names[..3], ["shop", "shop-5174", "crm"]);
+        assert_eq!(names[3], long);
+        assert_eq!(names[4], format!("{}-9002", "a".repeat(57)));
     }
 
     #[test]

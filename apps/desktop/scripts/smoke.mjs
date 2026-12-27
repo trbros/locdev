@@ -590,6 +590,9 @@ await step("a server that appears: asks once, names both, not now", async () => 
   await other.goto("http://localhost:1431/?lang=en&offer");
   const dialog = other.getByRole("dialog");
   await dialog.getByText("2 servers are running outside LocDev").waitFor({ timeout: 5000 });
+  await dialog.getByLabel("Name for port 5173").fill("Billing ");
+  await dialog.getByRole("button", { name: "Create address" }).click();
+  await dialog.getByText("Another server above already has this name.").waitFor({ timeout: 3000 });
   await dialog.getByRole("checkbox", { name: "playground" }).click();
   await dialog.getByLabel("Name for port 8001").fill("acme-shop");
   await dialog.getByRole("button", { name: "Create address" }).click();
