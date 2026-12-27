@@ -80,6 +80,8 @@ test("maintenance recipes use audited CLI commands and preserve review prompts",
 				);
 			assert.ok(!source.includes("--yes"));
 			assert.ok(!source.includes("rm -rf"));
+			// The install folder can be one the person shares with other tools.
+			assert.ok(!source.includes("-Recurse"));
 		}
 });
 test("uninstalling has the command of every system in every language", () => {
