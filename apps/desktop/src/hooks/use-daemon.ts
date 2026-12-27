@@ -367,24 +367,26 @@ export function useSystemPlan(change: SystemChange | null) {
 export function useSystemApply() {
   const checkDns = useCheckDns();
   const checkTls = useCheckTls();
+  const client = useQueryClient();
 
   return useMutation({
+    onSettled: () => client.invalidateQueries({ queryKey: keys.doctor }),
     mutationFn: async ({ target, action }: SystemChange) => {
       await backend.systemApply(target, action);
       if (target === "dns") {
         const dns = await checkDns.mutateAsync();
         return action === "uninstall"
-          ? { ok: true, message: "*.test is no longer routed to LocDev" }
+          ? { ok: true, message: t("*.test is no longer routed to LocDev") }
           : dns.routing === "locdev"
-            ? { ok: true, message: "*.test now resolves through LocDev" }
-            : { ok: false, message: "Installed, but *.test doesn't reach LocDev yet" };
+            ? { ok: true, message: t("*.test now resolves through LocDev") }
+            : { ok: false, message: t("Installed, but *.test doesn't reach LocDev yet") };
       }
       const tls = await checkTls.mutateAsync();
       return action === "uninstall"
         ? { ok: true, message: t("The LocDev CA is no longer trusted") }
         : tls.trusted
           ? { ok: true, message: t("The LocDev CA is trusted; sites now open over HTTPS") }
-          : { ok: false, message: "Installed, but the system doesn't report the CA as trusted yet" };
+          : { ok: false, message: t("Installed, but the system doesn't report the CA as trusted yet") };
     },
     onSuccess: ({ ok, message }) =>
       ok ? toast.success(message) : toast.warning(message, { description: t("Open Doctor to see why.") }),

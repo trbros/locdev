@@ -568,6 +568,23 @@ await step("local ports: name a container's port, refuse a site's name, remove",
   await page.getByRole("button", { name: "Remove billing.test" }).click();
   await page.getByText("billing.test no longer goes to a port").waitFor({ timeout: 3000 });
 });
+await step("first steps: DNS set up from the card, sites of another tool brought over, hidden", async () => {
+  const other = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await other.goto("http://localhost:1431/?lang=en&setup");
+  const card = other.getByRole("region", { name: "Get this computer ready" });
+  await card.getByText("0 of 4 done").waitFor({ timeout: 5000 });
+  await card.getByRole("button", { name: "Set up" }).first().click();
+  await other.getByRole("dialog").getByRole("button", { name: "Authorize" }).click();
+  await card.getByText("1 of 4 done").waitFor({ timeout: 5000 });
+  await card.getByRole("button", { name: "Add these sites" }).click();
+  await card.getByText("1 of 3 done").waitFor({ timeout: 5000 });
+  await card.getByRole("button", { name: "See which" }).click();
+  await other.getByText("in use by nginx, maybe Herd's", { exact: false }).waitFor({ timeout: 3000 });
+  await other.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Dashboard" }).click();
+  await card.getByRole("button", { name: "Hide these steps" }).click();
+  await card.waitFor({ state: "detached", timeout: 2000 });
+  await other.close();
+});
 await step("a server that appears: asks once, names both, not now", async () => {
   const other = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await other.goto("http://localhost:1431/?lang=en&offer");

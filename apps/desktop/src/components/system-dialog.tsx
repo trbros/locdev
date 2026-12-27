@@ -16,7 +16,7 @@ import type { Script } from "@/lib/protocol";
 import { t } from "@/lib/i18n";
 
 const TITLES: Record<string, string> = {
-  "dns:install": "Route *.test to LocDev",
+  "dns:install": t("Route *.test to LocDev"),
   "dns:uninstall": t("Remove LocDev's DNS changes"),
   "tls:install": t("Trust the LocDev certificate authority"),
   "tls:uninstall": t("Stop trusting the LocDev certificate authority"),
