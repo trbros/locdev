@@ -83,6 +83,7 @@ export function buildMetadata({
 	image,
 	type = "website",
 	bareTitle = false,
+	markdown = false,
 }: {
 	locale: string;
 	path: string;
@@ -93,6 +94,8 @@ export function buildMetadata({
 	type?: "website" | "article";
 	/** The title already carries the product's name. */
 	bareTitle?: boolean;
+	/** The page also exists in Markdown, at the same address plus `.md`. */
+	markdown?: boolean;
 }): Metadata {
 	const url = absoluteUrl(path, locale);
 	const images = [
@@ -107,7 +110,11 @@ export function buildMetadata({
 	return {
 		title: bareTitle || title.includes("LocDev") ? { absolute: title } : title,
 		description,
-		alternates: { canonical: url, languages: languageAlternates(path) },
+		alternates: {
+			canonical: url,
+			languages: languageAlternates(path),
+			...(markdown ? { types: { "text/markdown": `${url}.md` } } : {}),
+		},
 		openGraph: {
 			type,
 			url,
