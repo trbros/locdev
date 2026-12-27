@@ -1,5 +1,6 @@
 //! Environment health checks, shown by `locdev doctor` and the desktop app.
 
+use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::path::PathBuf;
@@ -12,7 +13,16 @@ use locdev_core::model::{
 use locdev_core::paths::Paths;
 use tokio::net::TcpStream;
 
+use crate::other_tools::{OtherTool, quoted};
+
 const PROBE_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// What the daemon already knows about this computer.
+pub struct Machine<'a> {
+    pub others: &'a [OtherTool],
+    /// Versions LocDev installed, by `Tool::bin`.
+    pub managed: HashMap<&'static str, String>,
+}
 
 pub async fn run(
     paths: &Paths,
@@ -20,9 +30,11 @@ pub async fn run(
     proxy: &ProxyStatus,
     dns: &DnsStatus,
     tls: &TlsStatus,
+    machine: &Machine<'_>,
 ) -> Vec<Check> {
     let mut checks = vec![
-        config_writable(paths),
+        folders_writable(paths),
+        project_access(projects),
         project_paths(projects),
         proxy_check(proxy),
     ];
@@ -36,7 +48,7 @@ pub async fn run(
                 "used by the LocDev proxy",
             ));
         } else {
-            checks.push(privileged_port(port, label).await);
+            checks.push(privileged_port(port, label, machine.others).await);
         }
     }
 
@@ -45,34 +57,51 @@ pub async fn run(
     checks.push(resolver_check(dns, proxy));
 
     for tool in TOOLS {
-        checks.push(tool_check(tool, projects));
+        checks.push(tool_check(tool, projects, machine.managed.get(tool.bin)));
     }
 
     checks
 }
 
-fn config_writable(paths: &Paths) -> Check {
-    let probe = paths.config_dir.join(".doctor-probe");
-    let result = std::fs::write(&probe, b"ok").and_then(|()| std::fs::remove_file(&probe));
+/// The folders LocDev writes to. One run with `sudo` is enough to leave some
+/// of them to the administrator.
+fn folders_writable(paths: &Paths) -> Check {
+    const LABEL: &str = "LocDev folders";
+    let folders = [
+        &paths.config_dir,
+        &paths.data_dir,
+        &paths.log_dir,
+        &paths.runtime_dir,
+    ];
+    let denied: Vec<(&PathBuf, std::io::Error)> = folders
+        .into_iter()
+        .filter_map(|dir| {
+            let probe = dir.join(".doctor-probe");
+            let result = std::fs::write(&probe, b"ok").and_then(|()| std::fs::remove_file(&probe));
+            Some((dir, result.err()?))
+        })
+        .collect();
 
-    match result {
-        Ok(()) => Check::new(
+    let Some((dir, error)) = denied.first() else {
+        return Check::new(
             "config",
-            "Configuration folder",
+            LABEL,
             CheckLevel::Ok,
-            paths.config_dir.display().to_string(),
-        ),
-        Err(e) => Check::new(
-            "config",
-            "Configuration folder",
-            CheckLevel::Error,
-            format!("{} is not writable: {e}", paths.config_dir.display()),
-        )
-        .with_remedy(format!(
-            "check the permissions of {}",
-            paths.config_dir.display()
-        )),
-    }
+            format!("writable ({})", paths.config_dir.display()),
+        );
+    };
+    let list: Vec<String> = denied.iter().map(|(dir, _)| quoted(dir)).collect();
+    Check::new(
+        "config",
+        LABEL,
+        CheckLevel::Error,
+        format!("not writable: {} ({error})", list.join(", ")),
+    )
+    .with_remedy(if cfg!(windows) {
+        format!("icacls {} /grant \"%USERNAME%:(OI)(CI)F\" /T", quoted(dir))
+    } else {
+        format!("sudo chown -R \"$(id -un)\" {}", list.join(" "))
+    })
 }
 
 fn project_paths(projects: &[Project]) -> Check {
@@ -100,7 +129,44 @@ fn project_paths(projects: &[Project]) -> Check {
     }
 }
 
-async fn privileged_port(port: u16, label: &str) -> Check {
+/// Folders the daemon can't open: another user's, or (macOS) one the system
+/// keeps from apps until they are allowed.
+fn project_access(projects: &[Project]) -> Check {
+    const LABEL: &str = "Project permissions";
+    let denied: Vec<&Project> = projects
+        .iter()
+        .filter(|p| {
+            std::fs::read_dir(&p.path).is_err_and(|e| e.kind() == ErrorKind::PermissionDenied)
+        })
+        .collect();
+    if denied.is_empty() {
+        return Check::new(
+            "project-access",
+            LABEL,
+            CheckLevel::Ok,
+            "LocDev can read every project folder",
+        );
+    }
+    let names: Vec<&str> = denied.iter().map(|p| p.name.as_str()).collect();
+    let check = Check::new(
+        "project-access",
+        LABEL,
+        CheckLevel::Error,
+        format!("LocDev isn't allowed to read: {}", names.join(", ")),
+    );
+    check.with_remedy(if cfg!(target_os = "macos") {
+        "allow LocDev in System Settings → Privacy & Security → Files and Folders".to_string()
+    } else if cfg!(windows) {
+        format!(
+            "icacls {} /grant \"%USERNAME%:(OI)(CI)F\" /T",
+            quoted(&denied[0].path)
+        )
+    } else {
+        format!("sudo chown -R \"$(id -un)\" {}", quoted(&denied[0].path))
+    })
+}
+
+async fn privileged_port(port: u16, label: &str, others: &[OtherTool]) -> Check {
     let id = format!("port-{port}");
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
 
@@ -108,17 +174,12 @@ async fn privileged_port(port: u16, label: &str) -> Check {
         .await
         .is_ok_and(|r| r.is_ok());
     if in_use {
-        return Check::new(
-            &id,
-            label,
-            CheckLevel::Warn,
-            "in use by another program; the LocDev proxy will need it",
-        )
-        .with_remedy(if cfg!(windows) {
-            format!("netstat -ano | findstr :{port}")
-        } else {
-            format!("sudo lsof -iTCP:{port} -sTCP:LISTEN")
-        });
+        let owner = tokio::task::spawn_blocking(move || locdev_platform::ports::owner(port))
+            .await
+            .ok()
+            .flatten();
+        let (detail, remedy) = in_use_by(port, owner.as_ref().map(|o| o.name.as_str()), others);
+        return Check::new(&id, label, CheckLevel::Warn, detail).with_remedy(remedy);
     }
 
     match TcpListener::bind(addr) {
@@ -131,6 +192,47 @@ async fn privileged_port(port: u16, label: &str) -> Check {
         ),
         Err(e) => Check::new(&id, label, CheckLevel::Warn, e.to_string()),
     }
+}
+
+/// Who holds the port, in the user's words, and how to get it back.
+fn in_use_by(port: u16, owner: Option<&str>, others: &[OtherTool]) -> (String, String) {
+    let Some(owner) = owner else {
+        // Another user's process: only an administrator can see it.
+        return (
+            "in use by another program; the LocDev proxy will need it".into(),
+            if cfg!(windows) {
+                format!("netstat -ano | findstr :{port}")
+            } else {
+                format!("sudo lsof -iTCP:{port} -sTCP:LISTEN")
+            },
+        );
+    };
+    let lower = owner.to_ascii_lowercase();
+    let program = lower.trim_end_matches(".exe");
+    let tools: Vec<&str> = others.iter().map(|o| o.name).collect();
+    let name = match program {
+        "httpd" | "apache2" | "apache" => "Apache",
+        "nginx" => "nginx",
+        "caddy" => "Caddy",
+        "traefik" => "Traefik",
+        "system" if cfg!(windows) => {
+            return (
+                "in use by Windows' own web server (IIS)".into(),
+                "iisreset /stop".into(),
+            );
+        }
+        name if name.contains("docker") => "a Docker container",
+        _ => owner,
+    };
+    // Those tools run their own Apache or nginx.
+    let from = match (name, tools.is_empty()) {
+        ("Apache" | "nginx" | "Caddy", false) => format!(", maybe {}'s", tools.join(" or ")),
+        _ => String::new(),
+    };
+    (
+        format!("in use by {name}{from}; stop it and restart LocDev to serve sites on port {port}"),
+        "locdev restart".into(),
+    )
 }
 
 fn tls_checks(tls: &TlsStatus) -> Vec<Check> {
@@ -369,8 +471,8 @@ fn proxy_check(proxy: &ProxyStatus) -> Check {
     }
 }
 
-struct Tool {
-    bin: &'static str,
+pub struct Tool {
+    pub bin: &'static str,
     label: &'static str,
     needed_by: &'static [ProjectKind],
 }
@@ -382,7 +484,7 @@ const PHP_KINDS: &[ProjectKind] = &[
 ];
 const NODE_KINDS: &[ProjectKind] = &[ProjectKind::Next, ProjectKind::Node];
 
-const TOOLS: &[Tool] = &[
+pub const TOOLS: &[Tool] = &[
     Tool {
         bin: "php",
         label: "PHP",
@@ -405,30 +507,31 @@ const TOOLS: &[Tool] = &[
     },
 ];
 
-fn tool_check(tool: &Tool, projects: &[Project]) -> Check {
+fn tool_check(tool: &Tool, projects: &[Project], managed: Option<&String>) -> Check {
     let id = format!("tool-{}", tool.bin);
 
+    if let Some(version) = managed {
+        let detail = format!("{version}, installed by LocDev");
+        return Check::new(&id, tool.label, CheckLevel::Ok, detail);
+    }
     if let Some(path) = which(tool.bin) {
         return Check::new(&id, tool.label, CheckLevel::Ok, path.display().to_string());
     }
 
-    let needed = projects.iter().any(|p| tool.needed_by.contains(&p.kind));
-    if needed {
-        Check::new(
+    match projects.iter().find(|p| tool.needed_by.contains(&p.kind)) {
+        Some(site) => Check::new(
             &id,
             tool.label,
             CheckLevel::Warn,
-            format!(
-                "not found on PATH, but registered projects need {}",
-                tool.label
-            ),
+            format!("not installed, and {} needs it", site.domain),
         )
-        .with_remedy(format!(
-            "install {} (managed runtimes arrive in v0.2)",
-            tool.label
-        ))
-    } else {
-        Check::new(&id, tool.label, CheckLevel::Info, "not found on PATH")
+        .with_remedy(format!("locdev runtime install --site {}", site.name)),
+        None => Check::new(
+            &id,
+            tool.label,
+            CheckLevel::Info,
+            "not installed; LocDev can download it (`locdev runtime`)",
+        ),
     }
 }
 
@@ -565,4 +668,57 @@ pub fn runtime_checks(
         );
     }
     checks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn says_who_holds_a_port() {
+        let herd = [OtherTool {
+            name: "Herd",
+            sites: Vec::new(),
+        }];
+        let (detail, remedy) = in_use_by(80, Some("nginx.exe"), &herd);
+        assert!(
+            detail.starts_with("in use by nginx, maybe Herd's;"),
+            "{detail}"
+        );
+        assert_eq!(remedy, "locdev restart");
+        let (detail, _) = in_use_by(443, Some("com.docker.backend"), &herd);
+        assert!(
+            detail.starts_with("in use by a Docker container;"),
+            "{detail}"
+        );
+        let (detail, _) = in_use_by(80, Some("node"), &[]);
+        assert!(detail.starts_with("in use by node;"), "{detail}");
+        let (detail, remedy) = in_use_by(80, None, &herd);
+        assert!(detail.contains("another program"));
+        assert!(remedy.contains(":80"));
+    }
+
+    #[test]
+    fn a_runtime_from_locdev_counts() {
+        let tool = &TOOLS[0];
+        let check = tool_check(tool, &[], Some(&"8.4.1".to_string()));
+        assert_eq!(check.level, CheckLevel::Ok);
+        assert_eq!(check.detail, "8.4.1, installed by LocDev");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn finds_folders_it_cannot_write() {
+        let home = tempfile::tempdir().unwrap();
+        let paths = Paths::under(home.path().to_path_buf());
+        paths.ensure().unwrap();
+        assert_eq!(folders_writable(&paths).level, CheckLevel::Ok);
+        // A file in the way fails for every user, root too.
+        std::fs::remove_dir(&paths.log_dir).unwrap();
+        std::fs::write(&paths.log_dir, b"").unwrap();
+        let check = folders_writable(&paths);
+        assert_eq!(check.level, CheckLevel::Error);
+        assert!(check.detail.contains("logs"), "{}", check.detail);
+        assert!(check.remedy.unwrap().starts_with("sudo chown -R"));
+    }
 }

@@ -60,17 +60,29 @@
         {
           "usage": "locdev doctor",
           "name": "doctor",
-          "about": "Check the environment for problems",
+          "about": "Check ports, permissions, the .test domain, HTTPS and runtimes, and say how to fix each problem",
           "details": null,
           "aliases": [],
-          "args": [],
+          "args": [
+            {
+              "name": "--fix",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Go through what can be set up or fixed, asking before each change",
+              "default": null
+            }
+          ],
           "since": "0.1",
           "privileged": false,
           "examples": [
             "locdev doctor",
+            "locdev doctor --fix",
             "locdev doctor --json"
           ],
-          "notes": []
+          "notes": [
+            "Runs by itself the first time `locdev start` is used on a computer. Also finds the sites of Laragon, Herd, Valet, XAMPP, WampServer and MAMP, which `locdev park` serves where they are."
+          ]
         },
         {
           "usage": "locdev start",

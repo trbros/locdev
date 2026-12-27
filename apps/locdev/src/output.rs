@@ -476,7 +476,58 @@ impl Output {
             self.print_json(checks);
             return;
         }
+        self.check_list(checks);
 
+        let count = |level| checks.iter().filter(|c| c.level == level).count();
+        let attention = count(CheckLevel::Error) + count(CheckLevel::Warn);
+        let ready = checks
+            .iter()
+            .any(|c| c.id == "resolver" && c.level == CheckLevel::Ok)
+            && checks
+                .iter()
+                .any(|c| c.id == "ca" && c.level == CheckLevel::Ok);
+        println!();
+        match (attention, ready) {
+            (0, true) => println!(
+                "{}",
+                self.paint(
+                    Style::Green,
+                    "Everything is ready: sites open at https://<name>.test."
+                )
+            ),
+            (0, false) => println!(
+                "No problems. `locdev doctor --fix` finishes the setup, asking before each change."
+            ),
+            (n, _) => println!(
+                "{n} to look at. `locdev doctor --fix` goes through what LocDev can fix, asking before each change."
+            ),
+        }
+    }
+
+    /// The first time LocDev runs here: what is ready, and what is left.
+    pub fn first_run(&self, checks: &[Check]) {
+        if self.json {
+            return;
+        }
+        let left: Vec<Check> = checks
+            .iter()
+            // A tool that isn't installed only matters once a site needs it.
+            .filter(|c| c.level != CheckLevel::Ok && c.remedy.is_some())
+            .cloned()
+            .collect();
+        println!();
+        if left.is_empty() {
+            println!("This computer is ready. Add a project with `locdev add <folder>`.");
+            return;
+        }
+        println!("First time here. To get this computer ready:\n");
+        self.check_list(&left);
+        println!(
+            "\n`locdev doctor --fix` does it with you, asking before each change; `locdev doctor` shows every check."
+        );
+    }
+
+    fn check_list(&self, checks: &[Check]) {
         let width = checks.iter().map(|c| c.label.len()).max().unwrap_or(0);
         for check in checks {
             let mark = match check.level {

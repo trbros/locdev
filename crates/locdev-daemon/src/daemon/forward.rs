@@ -496,7 +496,7 @@ pub(super) async fn answers(port: u16) -> bool {
         .unwrap_or(false)
 }
 
-fn user_home() -> Option<PathBuf> {
+pub(super) fn user_home() -> Option<PathBuf> {
     std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
 }
 

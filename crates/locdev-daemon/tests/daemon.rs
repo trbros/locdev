@@ -386,6 +386,15 @@ async fn helper_dev_server_needs_consent() {
     assert_eq!(project.process.state, ProcessState::Stopped);
     assert_eq!(project.dev_process.unwrap().state, ProcessState::Stopped);
 
+    let Response::Doctor { checks } = daemon.call(Request::Doctor).await.unwrap() else {
+        panic!();
+    };
+    for id in ["config", "project-access", "projects"] {
+        let check = checks.iter().find(|c| c.id == id);
+        let check = check.unwrap_or_else(|| panic!("missing {id}: {checks:?}"));
+        assert_eq!(check.level, locdev_core::model::CheckLevel::Ok, "{check:?}");
+    }
+
     // HTTPS diagnosis and the HTTPS-only switch.
     let Response::Doctor { checks } = daemon
         .call(Request::CheckSiteHttps {
