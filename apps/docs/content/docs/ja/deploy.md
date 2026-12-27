@@ -46,6 +46,7 @@ Vercel、Netlify、Cloudflare Workers、Railway、Render、Fly.io、Laravel Forg
 - **Git:** コミットされていない変更。Git からのデプロイには含まれません。
 - **Laravel:** ローカルの `APP_DEBUG=true`。本番でオフにするためのリマインダーです。
 - **SQLite:** メインのデータベースにしていると、永続ディスクのないプラットフォームではファイルが失われます。
+- **サブドメイン:** プロジェクトに[サブドメインのルール](/docs/subdomains)がある場合、アプリがそれを使っているか(使っていなければ `fail`)、本番ドメインがあるか。
 
 ## 生成するファイル
 

@@ -8,6 +8,22 @@ El daemon/CLI y la aplicación de escritorio tienen versiones separadas: los cam
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Secciones: Añadido, Modificado, Corregido, Seguridad y Cambios incompatibles. Los instaladores dependen de las [releases publicadas](https://github.com/trbros/locdev/releases). [Documentación completa](https://locdev.app/es/docs).
 
+## [0.23.0] - 2026-12-27
+
+App 0.23.0 con daemon y CLI 0.22.0.
+
+### Añadido
+
+- **Subdominios para frameworks que no los tienen**: Next.js, Nuxt, SvelteKit,
+  Astro, Express, Fastify, NestJS, Django, Flask, FastAPI, PHP y otros pueden
+  responder a `admin.shop.test/users` con su propia ruta `/admin/users`, y a
+  `acme.shop.test` con `/tenants/acme`. LocDev añade un pequeño código al
+  proyecto, después de mostrarlo, y funciona igual en producción, sin LocDev ni
+  dependencias. En Sitio → Configuración → subdominios, o
+  `locdev subdomain setup`.
+- **Subdominios en las comprobaciones de deploy**: la pestaña Deploy avisa
+  cuando no están conectados a la app o no tienen dominio de producción.
+
 ## [0.22.0] - 2026-12-27
 
 App 0.22.0 con daemon y CLI 0.21.0.

@@ -46,6 +46,7 @@ Comprobaciones que no dependen de la plataforma:
 - **Git:** cambios sin commit, que un deploy desde Git no lleva.
 - **Laravel:** `APP_DEBUG=true` local, para recordar desactivarlo en producción.
 - **SQLite:** como base principal, el archivo se pierde en plataformas sin disco persistente.
+- **Subdominios:** si el proyecto tiene [reglas de subdominio](/docs/subdomains), si la app las usa (`fail` cuando no) y si tienen un dominio de producción.
 
 ## Archivos generados
 
