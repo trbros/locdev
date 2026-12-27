@@ -41,6 +41,7 @@ mod email;
 mod env;
 mod extensions;
 mod folders;
+mod forward;
 mod git;
 mod github;
 mod lan;
@@ -85,6 +86,7 @@ pub struct Daemon {
     park: park::ParkState,
     tunnels: tunnels::TunnelsState,
     lan: lan::LanState,
+    forwards: forward::ForwardState,
     updates: updates::UpdatesState,
     editors: editors::EditorsState,
     debug: debug::DebugState,
@@ -126,6 +128,9 @@ impl Daemon {
         }
         let routes = Arc::new(Routes::default());
         sync_routes(&routes, &registry);
+        routes.set_port_names(config.proxy.port_names);
+        let forwards =
+            forward::ForwardState::load(paths.config_dir.join("forwards.toml"), &routes)?;
 
         let mut tls = TlsStatus {
             enabled: config.tls.enabled,
@@ -206,6 +211,7 @@ impl Daemon {
             park,
             tunnels: Default::default(),
             lan: Default::default(),
+            forwards,
             updates: Default::default(),
             editors: Default::default(),
             debug: debug::DebugState::load(&paths.data_dir.join("observe")),
@@ -330,6 +336,9 @@ impl Daemon {
         if error.is_some() {
             tls.error = error;
         }
+        let http = self.proxy.lock().unwrap().port;
+        self.routes
+            .set_own_ports(http.into_iter().chain(port).collect());
     }
 
     /// Re-checks whether the OS and browsers trust the CA. Reads trust
@@ -644,6 +653,10 @@ impl Daemon {
             | Request::TunnelStart { .. }
             | Request::TunnelStop { .. }
             | Request::TunnelLogs { .. } => self.tunnel_request(request).await,
+
+            Request::ForwardList | Request::ForwardSet { .. } | Request::ForwardRemove { .. } => {
+                self.forward_request(request).await
+            }
 
             Request::LanList | Request::LanStart { .. } | Request::LanStop { .. } => {
                 self.lan_request(request).await
@@ -1355,7 +1368,15 @@ impl Daemon {
                 route.sub = sub.to_string();
                 let project = self.registry.lock().await.get(name).ok().cloned();
                 match project {
-                    None => route.problem = Some(format!("no site is named {name}")),
+                    None => match self.routes.get(name).and_then(|r| r.port) {
+                        Some(port) => {
+                            route.site = Some(name.to_string());
+                            route.target = format!("port {port} of this computer");
+                            route.port = Some(port);
+                            route.reachable = Some(forward::answers(port).await);
+                        }
+                        None => route.problem = Some(format!("no site is named {name}")),
+                    },
                     Some(project) => {
                         route.site = Some(project.name.clone());
                         let table = route_of(&project);
@@ -1474,6 +1495,12 @@ impl Daemon {
     ) -> Result<Project, AppError> {
         let detection = locdev_frameworks::detect(&self.catalog(), &path);
         let name = project_name(name.as_deref().unwrap_or(&detection.name))?;
+        if let Some(port) = self.forwards.port_of(&name) {
+            return Err(AppError::new(
+                ErrorCode::AlreadyExists,
+                format!("'{name}' already serves port {port} (`locdev forward remove {name}`)"),
+            ));
+        }
         // A detected helper (Vite next to Laravel) is recorded, waiting for
         // the user's decision; nothing runs until then.
         let dev_server = detection.stack.dev_server.clone();
@@ -1523,31 +1550,27 @@ impl Daemon {
             })
     }
 
-    fn proxied_url(&self, project: &Project, scheme: &str, port: Option<u16>) -> Option<String> {
-        project.port?;
-        let port = port?;
-        let default = if scheme == "https" { 443 } else { 80 };
-        let port = if port == default {
-            String::new()
-        } else {
-            format!(":{port}")
+    /// The address to open (HTTPS once browsers accept it without
+    /// warnings) and the HTTPS one, for a name the proxy serves.
+    fn urls(&self, name: &str) -> (Option<String>, Option<String>) {
+        let url = |scheme: &str, port: Option<u16>, default: u16| {
+            let port = match port? {
+                port if port == default => String::new(),
+                port => format!(":{port}"),
+            };
+            Some(format!("{scheme}://{name}.{}{port}", self.suffix()))
         };
-        Some(format!(
-            "{scheme}://{}.{}{port}",
-            project.name,
-            self.suffix()
-        ))
+        let tls = self.tls_status();
+        let http = url("http", self.proxy.lock().unwrap().port, 80);
+        let https = url("https", tls.port, 443);
+        let best = https.clone().filter(|_| tls.trusted).or(http);
+        (best, https)
     }
 
     fn view(&self, project: &Project) -> ProjectView {
-        let http = self.proxied_url(project, "http", self.proxy.lock().unwrap().port);
-        let tls = self.tls_status();
-        let https = self.proxied_url(project, "https", tls.port);
-        // Prefer HTTPS once browsers will accept it without warnings.
-        let url = if tls.trusted && https.is_some() {
-            https.clone()
-        } else {
-            http
+        let (url, https) = match project.port {
+            Some(_) => self.urls(&project.name),
+            None => (None, None),
         };
 
         let dev = project.dev_server.as_ref();
@@ -1610,6 +1633,7 @@ pub(crate) fn route_of(p: &locdev_core::model::Project) -> Route {
         secure: p.secure,
         subdomains,
         exclusive: !p.subdomains.wildcard,
+        outside: false,
     }
 }
 

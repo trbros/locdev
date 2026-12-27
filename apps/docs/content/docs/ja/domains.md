@@ -38,6 +38,35 @@ locdev dns uninstall
 
 `*.test` が解決できない間は、サイトの URL に `.localhost` が使われます。Chrome、Firefox、Safari、Edge は自分で `.localhost` をローカルマシンに解決します。プロキシは両方のサフィックスに対応しているので、`blog.test` と `blog.localhost` は同じサイトに届きます。
 
+## すでにポートで動いているもの
+
+Docker コンテナ、ターミナルで起動したサーバーなど、ポートで Web ページを返すプログラムなら何でも、LocDev がその前に HTTPS 付きの `.test` アドレスを置きます。起動方法は今までどおりです。
+
+**ポート番号がそのままアドレスになります。** `*.test` を設定してあれば、`https://8001.test` でポート 8001 のものが開きます。追加の操作は不要です。
+
+**名前を付けると覚えやすくなります。** **ツール → ローカルポート**、またはターミナルで設定します。
+
+```bash
+locdev forward                  # このコンピューターで開いているポート
+locdev forward 8001 shop        # https://shop.test → ポート 8001
+locdev forward 8001             # コンテナまたはフォルダーから名前を付ける
+locdev forward remove shop      # プログラムは動き続ける
+```
+
+![ローカルポート: 設定したアドレスと、このコンピューターで開いているポート。](screenshot:ports)
+
+- LocDev がプログラムを起動、停止、変更することはありません。プログラムが止まってもアドレスは残り、再び動けばまた使えます。
+- コンテナは Docker での名前で表示されます。Compose ではポートの公開が必要です (`ports: ["8001:80"]`)。
+- WebSocket とすべてのサブドメイン (`api.shop.test`) も同じポートに届きます。
+- Vite と webpack の開発サーバーは、知らない名前を拒否します。その場合、LocDev は許可されている `shop.localhost` として送り直します。
+- ポートは通常の HTTP で応答する必要があります。HTTPS だけで応答するサーバーは使えません。
+- 1024 未満のポートと、ブラウザーがブロックするポート (6000 など) は、名前を付けた場合だけ使えます。
+
+> [!TIP]
+> WordPress (`WP_HOME`) や Laravel (`APP_URL`) のように、自分のアドレスを設定に持ち、リンクに使うアプリがあります。`https://shop.test` に変更してください。それでも `http://` のリンクになる場合は、アプリがプロキシを信頼するように設定します (`X-Forwarded-Proto`)。
+
+ポート番号のアドレスを無効にするには、`config.toml` の [`[proxy]`](/docs/configuration) で `port_names = false` にします。
+
 ## ほかのツールとの競合
 
 ほかのツールも `.test` を使っている場合 (たとえば systemd-resolved の `yerd-test.conf` や `valet.conf`)、LocDev はそのファイルを競合として表示しますが、**編集はしません**。同じドメインに 2 つのサーバーがあると、問い合わせが遅くなったり、別のツールに届いたりします。使っていないツールなら、そのファイルを削除してください。
@@ -51,7 +80,7 @@ locdev dns uninstall
 - `not resolving`: まだ設定されていない。
 
 > [!NOTE]
-> Vite はデフォルトで未知のホストをブロックします。LocDev が起動するプロセスでは、`vite.config` を変えずに、変数 `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` でサイトの名前 (`blog.test` と `.blog.test`) を許可します。LocDev の外で Vite を動かす場合は `server: { allowedHosts: [".test"] }` を追加してください。`.localhost` は常に許可されています。
+> Vite はデフォルトで未知のホストをブロックします。LocDev が起動するプロセスでは、`vite.config` を変えずに、変数 `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` でサイトの名前 (`blog.test` と `.blog.test`) を許可します。LocDev の外で Vite を動かす場合は、そのポートに[アドレス](#すでにポートで動いているもの)を付けるか、`server: { allowedHosts: [".test"] }` を追加してください。`.localhost` は常に許可されています。
 
 ## Windows
 

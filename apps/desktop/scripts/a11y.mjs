@@ -39,6 +39,7 @@ const ROUTES = [
     "debug",
     "database",
     "mailbox",
+    "ports",
     "tunnels",
     "actions",
     "cli",

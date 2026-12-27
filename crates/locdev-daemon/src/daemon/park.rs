@@ -575,7 +575,9 @@ impl Daemon {
                     projects.push(item);
                     continue;
                 }
-                let name = free_name(found, root, &|n| registry.get(n).is_ok());
+                let name = free_name(found, root, &|n| {
+                    registry.get(n).is_ok() || self.forwards.port_of(n).is_some()
+                });
                 match name {
                     Err(note) => {
                         item.state = ParkedState::Failed;

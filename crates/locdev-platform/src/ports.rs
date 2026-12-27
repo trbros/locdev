@@ -2,7 +2,9 @@
 //! failure and to recognise processes a previous daemon left behind. Read
 //! only; nothing here signals or changes a process.
 
-use std::collections::HashSet;
+#[cfg(target_os = "linux")]
+use std::collections::HashMap;
+use std::collections::{BTreeMap, HashSet};
 use std::process::Stdio;
 
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
@@ -11,6 +13,51 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 pub struct PortOwner {
     pub pid: u32,
     pub name: String,
+}
+
+/// A port open on this computer's loopback, and the process behind it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listener {
+    pub port: u16,
+    pub pid: Option<u32>,
+    pub name: Option<String>,
+    /// The folder the process runs in.
+    pub cwd: Option<std::path::PathBuf>,
+}
+
+/// Every TCP port reachable at `localhost`, by port. The process is unknown
+/// when it belongs to another user (Docker's proxy on Linux, for one).
+pub fn listeners() -> Vec<Listener> {
+    let mut found: BTreeMap<u16, Option<u32>> = BTreeMap::new();
+    for (port, pid) in listening() {
+        let known = found.entry(port).or_default();
+        *known = known.or(pid);
+    }
+    let pids: Vec<Pid> = found
+        .values()
+        .flatten()
+        .map(|pid| Pid::from_u32(*pid))
+        .collect();
+    let system = System::new().ok().map(|mut system| {
+        system.refresh_processes_specifics(
+            ProcessesToUpdate::Some(&pids),
+            true,
+            ProcessRefreshKind::nothing().with_cwd(UpdateKind::Always),
+        );
+        system
+    });
+    found
+        .into_iter()
+        .map(|(port, pid)| {
+            let process = pid.and_then(|pid| system.as_ref()?.process(Pid::from_u32(pid)));
+            Listener {
+                port,
+                pid,
+                name: process.map(|p| p.name().to_string_lossy().into_owned()),
+                cwd: process.and_then(|p| p.cwd()).map(|cwd| cwd.to_path_buf()),
+            }
+        })
+        .collect()
 }
 
 /// The process listening on `127.0.0.1:port` (or any address), if it can be
@@ -112,34 +159,60 @@ fn has_ancestor(pid: Pid, root: Pid, parent: impl Fn(Pid) -> Option<Pid>) -> boo
     false
 }
 
-#[cfg(target_os = "linux")]
+/// The process on `port`, on any address.
 fn listening_pid(port: u16) -> Option<u32> {
+    #[cfg(target_os = "macos")]
+    let table = lsof(&format!("-iTCP:{port}"));
+    #[cfg(not(target_os = "macos"))]
+    let table = listening_where(|p, _| p == port);
+    table
+        .into_iter()
+        .find_map(|(p, pid)| pid.filter(|_| p == port))
+}
+
+/// Ports open on loopback, with their process when it can be known.
+fn listening() -> Vec<(u16, Option<u32>)> {
+    #[cfg(target_os = "macos")]
+    return lsof("-iTCP");
+    #[cfg(not(target_os = "macos"))]
+    listening_where(|_, address| reaches_loopback(address))
+}
+
+/// Whether a server on `address` answers at `localhost`.
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
+fn reaches_loopback(address: std::net::IpAddr) -> bool {
+    let address = address.to_canonical();
+    address.is_unspecified() || address.is_loopback()
+}
+
+#[cfg(target_os = "linux")]
+fn listening_where(wanted: impl Fn(u16, std::net::IpAddr) -> bool) -> Vec<(u16, Option<u32>)> {
     // /proc/net/tcp{,6}: `sl local rem st ... inode`; LISTEN is state 0A.
-    let mut inodes = Vec::new();
+    let mut sockets: HashMap<String, u16> = HashMap::new();
     for table in ["/proc/net/tcp", "/proc/net/tcp6"] {
         let Ok(text) = std::fs::read_to_string(table) else {
             continue;
         };
         for line in text.lines().skip(1) {
             let fields: Vec<&str> = line.split_whitespace().collect();
-            let (Some(local), Some(state), Some(inode)) =
+            let (Some(local), Some(&"0A"), Some(inode)) =
                 (fields.get(1), fields.get(3), fields.get(9))
             else {
                 continue;
             };
-            let local_port = local
-                .rsplit(':')
-                .next()
-                .and_then(|p| u16::from_str_radix(p, 16).ok());
-            if *state == "0A" && local_port == Some(port) {
-                inodes.push(format!("socket:[{inode}]"));
+            if let Some((address, port)) = proc_address(local)
+                && wanted(port, address)
+            {
+                sockets.insert(format!("socket:[{inode}]"), port);
             }
         }
     }
-    if inodes.is_empty() {
-        return None;
-    }
-    for entry in std::fs::read_dir("/proc").ok()?.flatten() {
+    let mut found: Vec<(u16, Option<u32>)> = Vec::new();
+    let processes = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    for entry in processes {
+        if sockets.is_empty() {
+            break;
+        }
         let Some(pid) = entry
             .file_name()
             .to_str()
@@ -152,41 +225,98 @@ fn listening_pid(port: u16) -> Option<u32> {
         };
         for fd in fds.flatten() {
             if let Ok(target) = std::fs::read_link(fd.path())
-                && inodes.iter().any(|i| target.as_os_str() == i.as_str())
+                && let Some(port) = target.to_str().and_then(|t| sockets.remove(t))
             {
-                return Some(pid);
+                found.push((port, Some(pid)));
             }
         }
     }
-    None
+    found.extend(sockets.into_values().map(|port| (port, None)));
+    found
+}
+
+/// `0100007F:1F90`: 32-bit words in the machine's byte order, then the port.
+#[cfg(target_os = "linux")]
+fn proc_address(raw: &str) -> Option<(std::net::IpAddr, u16)> {
+    let (address, port) = raw.split_once(':')?;
+    let port = u16::from_str_radix(port, 16).ok()?;
+    let mut bytes = Vec::with_capacity(16);
+    for at in (0..address.len()).step_by(8) {
+        let word = u32::from_str_radix(address.get(at..at + 8)?, 16).ok()?;
+        bytes.extend(word.to_ne_bytes());
+    }
+    let address = match <[u8; 4]>::try_from(bytes.as_slice()) {
+        Ok(v4) => std::net::IpAddr::from(v4),
+        Err(_) => std::net::IpAddr::from(<[u8; 16]>::try_from(bytes.as_slice()).ok()?),
+    };
+    Some((address, port))
 }
 
 #[cfg(target_os = "macos")]
-fn listening_pid(port: u16) -> Option<u32> {
-    let output = run(
-        "lsof",
-        &["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN", "-Fp"],
-    )?;
-    output
-        .lines()
-        .find_map(|l| l.strip_prefix('p')?.parse().ok())
+fn lsof(internet: &str) -> Vec<(u16, Option<u32>)> {
+    run("lsof", &["-nP", internet, "-sTCP:LISTEN", "-Fpn"])
+        .map(|text| parse_lsof(&text))
+        .unwrap_or_default()
+}
+
+/// `lsof -Fpn`: a `p<pid>` line, then one `n<address>:<port>` per socket
+/// (and an `f` line for each, which nobody asked for).
+#[cfg(any(target_os = "macos", test))]
+fn parse_lsof(text: &str) -> Vec<(u16, Option<u32>)> {
+    let mut pid = None;
+    let mut found = Vec::new();
+    for line in text.lines() {
+        if let Some(value) = line.strip_prefix('p') {
+            pid = value.parse().ok();
+        } else if let Some((address, port)) =
+            line.strip_prefix('n').and_then(|n| n.rsplit_once(':'))
+        {
+            let local = address == "*"
+                || address
+                    .trim_matches(['[', ']'])
+                    .parse()
+                    .is_ok_and(reaches_loopback);
+            if let Some(port) = port.parse().ok().filter(|_| local) {
+                found.push((port, pid));
+            }
+        }
+    }
+    found
 }
 
 #[cfg(windows)]
-fn listening_pid(port: u16) -> Option<u32> {
-    let output = run("netstat", &["-ano", "-p", "TCP"])?;
-    output.lines().find_map(|line| {
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        let local_port = fields.get(1)?.rsplit(':').next()?.parse::<u16>().ok()?;
-        (fields.get(3) == Some(&"LISTENING") && local_port == port)
-            .then(|| fields.get(4)?.parse().ok())
-            .flatten()
-    })
+fn listening_where(wanted: impl Fn(u16, std::net::IpAddr) -> bool) -> Vec<(u16, Option<u32>)> {
+    run("netstat", &["-ano"])
+        .map(|text| parse_netstat(&text, wanted))
+        .unwrap_or_default()
+}
+
+/// `TCP  0.0.0.0:8001  0.0.0.0:0  LISTENING  4321`. The state is translated
+/// in some Windows languages; only a listening socket has port 0 on the
+/// other side.
+#[cfg(any(windows, test))]
+fn parse_netstat(
+    text: &str,
+    wanted: impl Fn(u16, std::net::IpAddr) -> bool,
+) -> Vec<(u16, Option<u32>)> {
+    text.lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let [protocol, local, remote, .., pid] = fields.as_slice() else {
+                return None;
+            };
+            if *protocol != "TCP" || !remote.ends_with(":0") {
+                return None;
+            }
+            let local: std::net::SocketAddr = local.parse().ok()?;
+            wanted(local.port(), local.ip()).then(|| (local.port(), pid.parse().ok()))
+        })
+        .collect()
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-fn listening_pid(_port: u16) -> Option<u32> {
-    None
+fn listening_where(_: impl Fn(u16, std::net::IpAddr) -> bool) -> Vec<(u16, Option<u32>)> {
+    Vec::new()
 }
 
 #[allow(dead_code)]
@@ -216,6 +346,47 @@ mod tests {
             assert_eq!(owner.pid, std::process::id());
         }
         assert!(owner(1).is_none() || cfg!(not(target_os = "linux")));
+    }
+
+    #[test]
+    fn lists_open_ports() {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let all = listeners();
+        if cfg!(any(target_os = "linux", target_os = "macos", windows)) {
+            let mine = all.iter().find(|l| l.port == port).expect("our own port");
+            assert_eq!(mine.pid, Some(std::process::id()));
+            assert!(mine.name.is_some());
+        }
+        assert!(all.is_sorted_by(|a, b| a.port < b.port), "one per port");
+    }
+
+    #[test]
+    fn reads_netstat_in_any_language() {
+        let text = "\r
+Conexões ativas\r
+\r
+  Proto  Endereço local         Endereço externo       Estado          PID\r
+  TCP    0.0.0.0:8001           0.0.0.0:0              ESCUTANDO       4321\r
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       12\r
+  TCP    192.168.0.7:139        0.0.0.0:0              LISTENING       4\r
+  TCP    127.0.0.1:50100        127.0.0.1:8001         ESTABLISHED     99\r
+  TCP    [::1]:3000             [::]:0                 LISTENING       77\r
+  UDP    0.0.0.0:5353           *:*                                    8\r
+";
+        assert_eq!(
+            parse_netstat(text, |_, address| reaches_loopback(address)),
+            [(8001, Some(4321)), (5173, Some(12)), (3000, Some(77))]
+        );
+    }
+
+    #[test]
+    fn reads_lsof() {
+        let text = "p501\nf12\nn*:8001\nf13\nn[::1]:5173\np77\nf3\nn192.168.0.7:9000\nf4\nn127.0.0.1:3000\n";
+        assert_eq!(
+            parse_lsof(text),
+            [(8001, Some(501)), (5173, Some(501)), (3000, Some(77))]
+        );
     }
 
     #[test]

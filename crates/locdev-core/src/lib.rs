@@ -9,6 +9,7 @@ pub mod editor;
 pub mod email;
 pub mod env;
 pub mod error;
+pub mod forward;
 pub mod frameworks;
 pub mod git;
 pub mod host;

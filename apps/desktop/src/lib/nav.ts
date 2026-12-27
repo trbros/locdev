@@ -17,6 +17,7 @@ import {
   Boxes,
   Cog,
   Database,
+  EthernetPort,
   FileCog,
   Rocket,
   Gauge,
@@ -104,6 +105,12 @@ export const TOOLS: SubDef[] = [
     label: t("Mailbox"),
     description: t("E-mail your sites send, captured here instead of delivered"),
     icon: Inbox,
+  },
+  {
+    id: "ports",
+    label: t("Local ports"),
+    description: t("A .test address with HTTPS for what already runs on a port, like a Docker container"),
+    icon: EthernetPort,
   },
   {
     id: "tunnels",

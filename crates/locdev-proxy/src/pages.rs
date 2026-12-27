@@ -18,6 +18,31 @@ pub fn not_running(route: &Route) -> String {
     )
 }
 
+/// `no_connection`: nothing listens; else what listens didn't answer HTTP.
+pub fn port_down(host: &str, port: u16, no_connection: bool) -> String {
+    let host = escape(host);
+    let (title, tag, why, hint) = if no_connection {
+        (
+            format!("Nothing on port {port}"),
+            "502 · nothing listens",
+            "but no program is listening there.",
+            "Start the container or the server that uses it, then reload this page.",
+        )
+    } else {
+        (
+            format!("Port {port} didn't answer"),
+            "502 · no HTTP answer",
+            "but what listens there closed the connection without an HTTP answer.",
+            "It may still be starting, or speak something else than plain HTTP: a database, or HTTPS of its own.",
+        )
+    };
+    let body = format!(
+        r#"<p class="lede"><code>{host}</code> goes to port <code>{port}</code> of this computer, {why}</p>
+<p class="hint">{hint}</p>"#
+    );
+    layout(&title, tag, &body)
+}
+
 pub fn no_port(route: &Route) -> String {
     let name = escape(&route.name);
     let body = format!(
@@ -71,6 +96,8 @@ pub fn unknown(host: &str, routes: &[Route], suffix: &str, origin: &Origin) -> S
         r#"<p class="lede">No site is registered as <code>{host}</code>.</p>
 <p>Register the project folder with:</p>
 <pre>$ locdev add path/to/project</pre>
+<p>Or, for something already running on a port:</p>
+<pre>$ locdev forward 8001 name</pre>
 {}"#,
         site_list(routes, suffix, origin)
     );

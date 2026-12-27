@@ -17,6 +17,18 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [0.22.0] - 2026-12-27
+
+App 0.22.0 with daemon and CLI 0.21.0.
+
+### Added
+
+- **An address for what already runs on a port**: a Docker container or a
+  server started in a terminal opens at a `.test` address with HTTPS, without
+  LocDev running it. The number works by itself (`https://8001.test`), and
+  Tools → Local ports or `locdev forward 8001 shop` give it a name. The list
+  of open ports shows each container's or program's name.
+
 ## [0.21.0] - 2026-12-25
 
 App 0.21.0 with daemon and CLI 0.20.0.

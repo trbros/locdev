@@ -327,6 +327,18 @@ pub enum Request {
     LanStop {
         site: String,
     },
+    /// Ports with a `.test` name, and the open ones that could get one.
+    ForwardList,
+    /// Serves a local port at `<name>.test` (a name made up from what
+    /// listens there when `None`); an existing forward takes the new port.
+    ForwardSet {
+        port: u16,
+        #[serde(default)]
+        name: Option<String>,
+    },
+    ForwardRemove {
+        name: String,
+    },
     /// The site's README, if its folder has one.
     SiteReadme {
         site: String,
@@ -1281,6 +1293,7 @@ pub enum Response {
         tunnel: crate::tunnel::TunnelView,
     },
     LanShares(crate::lan::LanStatus),
+    Forwards(crate::forward::ForwardStatus),
     Readme {
         readme: Option<crate::readme::Readme>,
     },

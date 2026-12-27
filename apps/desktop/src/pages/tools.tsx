@@ -5,6 +5,7 @@ import { DebugView } from "@/pages/debug";
 import { DoctorView } from "@/pages/doctor";
 import { InstallersView, NewProjectView } from "@/pages/new-project";
 import { MailboxView } from "@/pages/mailbox";
+import { PortsView } from "@/pages/ports";
 import { ProcessesView } from "@/pages/processes";
 import { TunnelsView } from "@/pages/tunnels";
 import { useUi } from "@/lib/ui-state";
@@ -23,6 +24,8 @@ export function ToolsView() {
       return <DatabaseView />;
     case "mailbox":
       return <MailboxView />;
+    case "ports":
+      return <PortsView />;
     case "tunnels":
       return <TunnelsView />;
     case "actions":

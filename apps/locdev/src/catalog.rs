@@ -226,6 +226,19 @@ const META: &[Meta] = &[
         ],
         ..meta("tunnel start", "sites", "0.3")
     },
+    Meta {
+        examples: &[
+            "locdev forward",
+            "locdev forward 8001",
+            "locdev forward 8001 shop",
+        ],
+        notes: &[
+            "For what LocDev doesn't run: a Docker container, a server started in a terminal. It is never started, stopped or changed. Without a name, `https://8001.test` already works (ports 1024 and up); `port_names = false` in config.toml's [proxy] turns that off. The port has to speak plain HTTP.",
+        ],
+        ..meta("forward", "sites", "0.21")
+    },
+    meta("forward list", "sites", "0.21"),
+    meta("forward remove", "sites", "0.21"),
     meta("lan", "sites", "0.20"),
     Meta {
         examples: &["locdev lan start shop", "locdev lan stop shop"],

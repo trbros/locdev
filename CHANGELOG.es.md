@@ -8,6 +8,19 @@ El daemon/CLI y la aplicación de escritorio tienen versiones separadas: los cam
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Secciones: Añadido, Modificado, Corregido, Seguridad y Cambios incompatibles. Los instaladores dependen de las [releases publicadas](https://github.com/trbros/locdev/releases). [Documentación completa](https://locdev.app/es/docs).
 
+## [0.22.0] - 2026-12-27
+
+App 0.22.0 con daemon y CLI 0.21.0.
+
+### Añadido
+
+- **Una dirección para lo que ya corre en un puerto**: un contenedor de Docker
+  o un servidor iniciado en una terminal se abre en una dirección `.test` con
+  HTTPS, sin que LocDev lo ejecute. El número funciona solo
+  (`https://8001.test`), y Herramientas → Puertos locales o
+  `locdev forward 8001 shop` le ponen nombre. La lista de puertos abiertos
+  muestra el nombre de cada contenedor o programa.
+
 ## [0.21.0] - 2026-12-25
 
 App 0.21.0 con daemon y CLI 0.20.0.
