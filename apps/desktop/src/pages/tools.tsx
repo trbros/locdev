@@ -7,6 +7,7 @@ import { InstallersView, NewProjectView } from "@/pages/new-project";
 import { MailboxView } from "@/pages/mailbox";
 import { PortsView } from "@/pages/ports";
 import { ProcessesView } from "@/pages/processes";
+import { StorageView } from "@/pages/storage";
 import { TunnelsView } from "@/pages/tunnels";
 import { useUi } from "@/lib/ui-state";
 
@@ -24,6 +25,8 @@ export function ToolsView() {
       return <DatabaseView />;
     case "mailbox":
       return <MailboxView />;
+    case "storage":
+      return <StorageView />;
     case "ports":
       return <PortsView />;
     case "tunnels":

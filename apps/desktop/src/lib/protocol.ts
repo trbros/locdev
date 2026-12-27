@@ -1138,10 +1138,14 @@ export type Request =
   | EditorRequest
   | DebugRequest
   | RemoteRequest
-  | InsightsRequest;
+  | InsightsRequest
+  | PackageRequest
+  | StorageRequest;
 
 export type Response =
   | InsightsResponse
+  | PackageResponse
+  | StorageResponse
   | { type: "ok" }
   | { type: "starters"; starters: Starter[]; sites_dir?: string | null }
   | { type: "tools"; tools: Tool[] }
@@ -1311,6 +1315,7 @@ export interface UpdatePlan {
 export type JobKind =
   | "deps_audit"
   | "deps_update"
+  | "deps_install"
   | "runtime_install"
   | "github_runs"
   | "definitions_update"
@@ -1341,6 +1346,7 @@ export interface Job {
 export const JOB_LABEL: Record<JobKind, string> = {
   deps_audit: t("Dependency check"),
   deps_update: t("Dependency update"),
+  deps_install: t("Package install"),
   runtime_install: t("Runtime install"),
   github_runs: t("Workflow check"),
   definitions_update: t("Framework definitions check"),
@@ -2602,6 +2608,185 @@ export interface TransportPlan {
   warnings: string[];
   hash: string;
 }
+
+// New packages (crates/locdev-core/src/packages.rs), from each language's
+// official registry only.
+
+export type Registry = "npm" | "packagist" | "pypi" | "rubygems" | "crates" | "nuget" | "go";
+
+export const REGISTRY_LABEL: Record<Registry, string> = {
+  npm: "npm",
+  packagist: "Packagist",
+  pypi: "PyPI",
+  rubygems: "RubyGems",
+  crates: "crates.io",
+  nuget: "NuGet",
+  go: "Go modules",
+};
+
+export interface FoundPackage {
+  name: string;
+  /** Empty when the search doesn't say. */
+  version: string;
+  description: string;
+  downloads: { count: number; period: "week" | "month" | "quarter" | "total" } | null;
+  repository: string | null;
+  page: string;
+  installed: boolean;
+}
+
+export interface PackageSpec {
+  name: string;
+  version?: string | null;
+  /** Keep this version: no range that lets a newer one in. */
+  exact?: boolean;
+}
+
+export interface PackageCheck {
+  name: string;
+  version: string;
+  exact: boolean;
+  description: string;
+  repository: string | null;
+  page: string;
+  license: string | null;
+  signals: { level: "good" | "info" | "warning" | "blocked"; text: string }[];
+  advisories: Advisory[];
+}
+
+export interface InstallPlan {
+  project: string;
+  registry: Registry;
+  packages: PackageCheck[];
+  commands: string[][];
+  files: string[];
+  dev: boolean;
+  run_scripts: boolean;
+  warnings: string[];
+}
+
+export interface PackageChoice {
+  name: string;
+  registry: Registry;
+  packages: PackageSpec[];
+  dev: boolean;
+  run_scripts: boolean;
+}
+
+export type PackageRequest =
+  | { type: "package_search"; name: string; registry?: Registry | null; query: string }
+  | ({ type: "package_plan" } & PackageChoice)
+  | ({ type: "package_install" } & PackageChoice);
+
+export type PackageResponse =
+  | { type: "package_search"; registry: Registry; registries: Registry[]; hits: FoundPackage[] }
+  | ({ type: "package_plan" } & InstallPlan);
+
+// File storage (crates/locdev-core/src/storage.rs): LocDev's S3-compatible
+// server, accounts at real services, and each site's uploads.
+
+export type StorageProvider = "aws" | "r2" | "spaces" | "b2" | "wasabi" | "supabase" | "custom";
+
+export interface StorageConnection {
+  id: string;
+  provider: StorageProvider;
+  region: string;
+  account?: string;
+  endpoint?: string;
+  access_key_id: string;
+}
+
+export interface StorageProviderInfo {
+  provider: StorageProvider;
+  label: string;
+  help: string;
+  docs: string;
+  needs_region: boolean;
+  needs_account: boolean;
+  needs_endpoint: boolean;
+}
+
+export interface StorageSettings {
+  /** An account's id; absent for LocDev's own server. */
+  connection?: string | null;
+  bucket: string;
+}
+
+export interface StorageSite {
+  name: string;
+  settings: StorageSettings | null;
+  default_bucket: string;
+  /** A real service's secret comes without its value. */
+  env: { key: string; value: string | null }[];
+  replaces: string[];
+  error: string | null;
+  restart_needed: boolean;
+}
+
+export interface StorageStatus {
+  port: number | null;
+  error: string | null;
+  connections: StorageConnection[];
+  providers: StorageProviderInfo[];
+  sites: StorageSite[];
+}
+
+export interface StoredFile {
+  key: string;
+  size: number;
+  modified: number;
+  content_type: string | null;
+}
+
+export interface StoragePage {
+  folders: string[];
+  files: StoredFile[];
+  next: string | null;
+}
+
+export interface StorageLogEntry {
+  at: number;
+  method: string;
+  bucket: string;
+  key: string;
+  status: number;
+  signed_url: boolean;
+  error: string | null;
+}
+
+export interface StoragePlan {
+  framework: string;
+  note: string;
+  docs: string;
+  files: TransportFile[];
+  steps: TransportPlan["steps"];
+  packages: string[];
+  registry: Registry | null;
+  hash: string;
+}
+
+export type StorageRequest =
+  | { type: "storage_status" }
+  | { type: "storage_connect"; connection: StorageConnection; secret?: string | null }
+  | { type: "storage_disconnect"; id: string }
+  | { type: "storage_test"; id: string; bucket: string }
+  | { type: "storage_use"; name: string; settings: StorageSettings | null }
+  | { type: "storage_files"; name: string; prefix: string; next?: string | null }
+  | { type: "storage_read"; name: string; key: string }
+  | { type: "storage_upload"; name: string; key: string; path: string }
+  | { type: "storage_delete"; name: string; keys: string[] }
+  | { type: "storage_link"; name: string; key: string; expires: number; download: boolean }
+  | { type: "storage_requests"; name: string }
+  | { type: "storage_setup"; name: string }
+  | { type: "storage_setup_apply"; name: string; hash: string };
+
+export type StorageResponse =
+  | ({ type: "storage_status" } & StorageStatus)
+  | ({ type: "storage_files" } & StoragePage)
+  | { type: "storage_content"; content_type: string; base64: string; truncated: boolean }
+  | { type: "storage_link"; url: string }
+  | { type: "storage_requests"; requests: StorageLogEntry[] }
+  | ({ type: "storage_setup" } & StoragePlan);
 
 // Mailbox (crates/locdev-core/src/mail.rs). Capture-only SMTP on loopback.
 

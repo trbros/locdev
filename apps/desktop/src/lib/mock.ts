@@ -8,6 +8,8 @@ import { handleActions } from "./mock-actions";
 import { handleConfig } from "./mock-config";
 import { handleDb } from "./mock-db";
 import { handleDeploy } from "./mock-deploy";
+import { handlePackages } from "./mock-packages";
+import { handleStorage } from "./mock-storage";
 import { handleTransport } from "./mock-transport";
 import { handleEmail } from "./mock-email";
 import { handleInsights } from "./mock-insights";
@@ -861,6 +863,41 @@ async function handle(req: Request): Promise<Response> {
       const p = find(req.name);
       return handleTransport(req, p.stack.framework) as Response;
     }
+    case "package_search":
+    case "package_plan":
+      await delay(200);
+      return handlePackages(req, depsReports[req.name]);
+    case "package_install": {
+      const plan = handlePackages(req, depsReports[req.name]);
+      if (plan.type !== "package_plan") throw new Error("unreachable");
+      const job = newJob("deps_install", req.name);
+      job.log.push(...plan.commands.map((c) => `$ ${c.join(" ")}`));
+      setTimeout(() => {
+        for (const p of plan.packages)
+          depsReports[req.name]?.packages.push(
+            pkg(p.name, req.dev ? "dev" : "prod", `^${p.version}`, p.version, p.version),
+          );
+        finish(job, `installed ${plan.packages.map((p) => `${p.name} ${p.version}`).join(", ")}`);
+      }, 800);
+      return { type: "job", job: structuredClone(job) };
+    }
+    case "storage_status":
+    case "storage_connect":
+    case "storage_disconnect":
+    case "storage_test":
+    case "storage_use":
+    case "storage_files":
+    case "storage_read":
+    case "storage_upload":
+    case "storage_delete":
+    case "storage_link":
+    case "storage_requests":
+    case "storage_setup":
+    case "storage_setup_apply":
+      return handleStorage(
+        req,
+        projects.map((p) => ({ name: p.name, framework: p.stack.framework })),
+      );
     case "explain_host": {
       const host = req.host.trim().toLowerCase().replace(/:\d+$/, "");
       const labels = host.split(".");
@@ -1365,6 +1402,11 @@ function notify(n: Omit<Notification, "id" | "created_at" | "read" | "dismissed"
   });
 }
 
+const JOB_NAMES: Partial<Record<Job["kind"], string>> = {
+  deps_update: "Dependency update",
+  deps_install: "Package install",
+};
+
 function finish(job: Job, result: string) {
   job.status = "completed";
   job.finished_at = Date.now();
@@ -1373,7 +1415,7 @@ function finish(job: Job, result: string) {
   notify({
     category: "action",
     severity: "info",
-    title: `${job.kind === "deps_update" ? "Dependency update" : "Dependency check"} for ${job.project} finished`,
+    title: `${JOB_NAMES[job.kind] ?? "Dependency check"} for ${job.project} finished`,
     body: result,
     project: job.project,
     link: { view: "sites", sub: "dependencies", project: job.project },
