@@ -506,6 +506,101 @@ pub enum Request {
         #[serde(default)]
         run_scripts: bool,
     },
+    /// New packages for a site, from an official registry (the project's
+    /// main one by default). Without a search API, only an exact name is found.
+    PackageSearch {
+        name: String,
+        #[serde(default)]
+        registry: Option<crate::packages::Registry>,
+        query: String,
+    },
+    /// What installing would run and what is known about each package.
+    PackagePlan {
+        name: String,
+        registry: crate::packages::Registry,
+        packages: Vec<crate::packages::PackageSpec>,
+        #[serde(default)]
+        dev: bool,
+        #[serde(default)]
+        run_scripts: bool,
+    },
+    /// Queues the install `PackagePlan` showed; each package has its version.
+    PackageInstall {
+        name: String,
+        registry: crate::packages::Registry,
+        packages: Vec<crate::packages::PackageSpec>,
+        #[serde(default)]
+        dev: bool,
+        #[serde(default)]
+        run_scripts: bool,
+    },
+    /// LocDev's storage server, the accounts at real services and each site.
+    StorageStatus,
+    /// Adds or changes an account; without `secret` the saved one stays.
+    StorageConnect {
+        connection: crate::storage::StorageConnection,
+        #[serde(default)]
+        secret: Option<String>,
+    },
+    /// Forgets an account that no site uses.
+    StorageDisconnect {
+        id: String,
+    },
+    /// Lists one file of `bucket` with the account.
+    StorageTest {
+        id: String,
+        bucket: String,
+    },
+    /// Where a site's uploads go; `None` leaves the site alone.
+    StorageUse {
+        name: String,
+        #[serde(default)]
+        settings: Option<crate::storage::StorageSettings>,
+    },
+    StorageFiles {
+        name: String,
+        /// A folder, ending in `/`.
+        #[serde(default)]
+        prefix: String,
+        #[serde(default)]
+        next: Option<String>,
+    },
+    /// A file's first bytes, for a preview.
+    StorageRead {
+        name: String,
+        key: String,
+    },
+    /// Sends a file of this computer.
+    StorageUpload {
+        name: String,
+        key: String,
+        path: PathBuf,
+    },
+    StorageDelete {
+        name: String,
+        keys: Vec<String>,
+    },
+    /// A signed link that works for `expires` seconds.
+    StorageLink {
+        name: String,
+        key: String,
+        expires: u64,
+        #[serde(default)]
+        download: bool,
+    },
+    /// What LocDev's server answered to the site, newest first.
+    StorageRequests {
+        name: String,
+    },
+    /// The upload code LocDev has for the site's framework; nothing is written.
+    StorageSetup {
+        name: String,
+    },
+    /// Writes that plan if it still has `hash` (what was reviewed).
+    StorageSetupApply {
+        name: String,
+        hash: String,
+    },
     ListJobs {
         #[serde(default)]
         project: Option<String>,
@@ -1239,6 +1334,8 @@ pub struct PhpLine {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+// One lives at a time, on its way to the client: boxing would only add noise.
+#[allow(clippy::large_enum_variant)]
 pub enum Response {
     Ok,
     Starters {
@@ -1355,6 +1452,22 @@ pub enum Response {
     },
     Deps(DepsReport),
     DepsPlan(UpdatePlan),
+    PackageSearch(crate::packages::PackageSearch),
+    PackagePlan(crate::packages::InstallPlan),
+    StorageStatus(crate::storage::StorageStatus),
+    StorageFiles(crate::storage::StoragePage),
+    StorageContent {
+        content_type: String,
+        base64: String,
+        truncated: bool,
+    },
+    StorageLink {
+        url: String,
+    },
+    StorageRequests {
+        requests: Vec<crate::storage::StorageRequest>,
+    },
+    StorageSetup(crate::storage::StoragePlan),
     Job {
         job: Job,
     },

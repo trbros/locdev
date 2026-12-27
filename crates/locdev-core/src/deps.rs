@@ -159,6 +159,8 @@ pub struct UpdatePlan {
 pub enum JobKind {
     DepsAudit,
     DepsUpdate,
+    /// Adds new packages to a site.
+    DepsInstall,
     RuntimeInstall,
     /// Looks for failed workflow runs of a site's GitHub repository.
     GithubRuns,
@@ -177,6 +179,7 @@ impl JobKind {
         match self {
             Self::DepsAudit => "Dependency check",
             Self::DepsUpdate => "Dependency update",
+            Self::DepsInstall => "Package install",
             Self::RuntimeInstall => "Runtime install",
             Self::GithubRuns => "Workflow check",
             Self::DefinitionsUpdate => "Framework definitions check",

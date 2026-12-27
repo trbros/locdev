@@ -399,6 +399,27 @@ const META: &[Meta] = &[
         ],
         ..meta("deps update", "deps", "0.2")
     },
+    Meta {
+        examples: &[
+            "locdev deps search zod",
+            "locdev deps search guzzle --registry packagist",
+        ],
+        notes: &[
+            "Asks the official registry only. PyPI and Go have no search: there, only a package's exact name is found.",
+        ],
+        ..meta("deps search", "deps", "0.22")
+    },
+    Meta {
+        examples: &[
+            "locdev deps add zod",
+            "locdev deps add vitest --dev",
+            "locdev deps add zod@4.1.0 --yes",
+        ],
+        notes: &[
+            "Shows what the registry says about each package and the exact commands, then asks. Packages reported as malware are never installed, and install scripts are skipped unless --scripts.",
+        ],
+        ..meta("deps add", "deps", "0.22")
+    },
     meta("jobs", "deps", "0.2"),
     meta("jobs list", "deps", "0.2"),
     meta("jobs status", "deps", "0.2"),
@@ -411,6 +432,58 @@ const META: &[Meta] = &[
     meta("notifications read", "deps", "0.2"),
     meta("notifications dismiss", "deps", "0.2"),
     meta("notifications test", "deps", "0.2"),
+    meta("storage", "services", "0.22"),
+    meta("storage status", "services", "0.22"),
+    Meta {
+        examples: &[
+            "locdev storage connect r2 --provider r2 --account 0123abcd --key-id KEY_ID < secret.txt",
+            "locdev storage connect aws --provider aws --region us-east-1 --key-id KEY_ID",
+        ],
+        notes: &[
+            "Only to use a real service: LocDev's own storage needs no account. The secret key is read from stdin, so it doesn't stay in the shell's history, and is kept encrypted in the vault.",
+        ],
+        ..meta("storage connect", "services", "0.22")
+    },
+    meta("storage disconnect", "services", "0.22"),
+    Meta {
+        examples: &["locdev storage test r2 --bucket photos"],
+        ..meta("storage test", "services", "0.22")
+    },
+    Meta {
+        examples: &[
+            "locdev storage use local shop",
+            "locdev storage use r2 shop --bucket photos",
+            "locdev storage use off shop",
+        ],
+        notes: &[
+            "Sets the AWS_* variables of the site's processes, without writing to the project's files. Restart the site to apply it.",
+        ],
+        ..meta("storage use", "services", "0.22")
+    },
+    Meta {
+        examples: &["locdev storage files shop --prefix uploads/"],
+        ..meta("storage files", "services", "0.22")
+    },
+    Meta {
+        examples: &["locdev storage put photo.png shop --as uploads/photo.png"],
+        ..meta("storage put", "services", "0.22")
+    },
+    meta("storage remove", "services", "0.22"),
+    Meta {
+        examples: &["locdev storage link uploads/photo.png --site shop --minutes 10"],
+        ..meta("storage link", "services", "0.22")
+    },
+    meta("storage requests", "services", "0.22"),
+    Meta {
+        examples: &[
+            "locdev storage setup shop --dry-run",
+            "locdev storage setup shop",
+        ],
+        notes: &[
+            "Shows every file and the official packages before writing or installing, and asks (or --yes). A route you already have is never replaced: you get the code to add.",
+        ],
+        ..meta("storage setup", "services", "0.22")
+    },
     meta("git", "git", "0.2"),
     Meta {
         examples: &["locdev git status", "locdev git status shop --json"],

@@ -52,7 +52,7 @@ pub(super) struct Resolved {
 }
 
 impl Daemon {
-    fn env_store(&self) -> std::sync::MutexGuard<'_, EnvStore> {
+    pub(super) fn env_store(&self) -> std::sync::MutexGuard<'_, EnvStore> {
         self.env.lock().unwrap()
     }
 
@@ -108,6 +108,7 @@ impl Daemon {
     ) -> (Vec<(String, String)>, Vec<String>) {
         let resolution = self.env_resolve(project, role).resolution;
         if role == ProcessRole::Main {
+            self.storage_applied(project);
             self.env_applied
                 .lock()
                 .unwrap()

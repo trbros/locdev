@@ -127,7 +127,7 @@ fn percent_decode(text: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-fn mime(path: &Path) -> &'static str {
+pub fn mime(path: &Path) -> &'static str {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())

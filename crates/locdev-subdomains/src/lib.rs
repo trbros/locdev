@@ -12,15 +12,12 @@ mod frameworks;
 mod library;
 
 use std::collections::BTreeMap;
-use std::io::Write;
 use std::path::Path;
 
 use locdev_core::model::Stack;
 use locdev_core::subdomains::{SubdomainTarget, Subdomains, matches};
-use locdev_core::transport::{
-    TransportConfig, TransportFile, TransportPlan, TransportState, TransportSupport,
-};
-use sha2::{Digest, Sha256};
+use locdev_core::transport::{TransportConfig, TransportPlan, TransportState, TransportSupport};
+use locdev_inject::{file, hash, same, write};
 
 pub struct Inputs<'a> {
     pub root: &'a Path,
@@ -30,10 +27,6 @@ pub struct Inputs<'a> {
 }
 
 const CONFIG: &str = "config.json";
-
-fn same(a: &str, b: &str) -> bool {
-    a.replace("\r\n", "\n") == b.replace("\r\n", "\n")
-}
 
 /// The project's own rules, wherever its framework keeps them.
 fn project_config(root: &Path) -> Result<Option<TransportConfig>, String> {
@@ -109,37 +102,6 @@ fn shadowed(rules: &Subdomains, config: &TransportConfig) -> Vec<String> {
         }
     }
     out
-}
-
-fn file(path: String, before: Option<&str>, content: String, library: bool) -> TransportFile {
-    let diff = before.map(|before| {
-        similar::TextDiff::from_lines(before, &content)
-            .unified_diff()
-            .context_radius(3)
-            .to_string()
-    });
-    TransportFile {
-        path,
-        content,
-        diff,
-        library,
-    }
-}
-
-fn hash(files: &[TransportFile]) -> String {
-    let mut hasher = Sha256::new();
-    for file in files {
-        let diff = file.diff.as_deref().unwrap_or("new");
-        for part in [file.path.as_str(), diff, file.content.as_str()] {
-            hasher.update((part.len() as u64).to_le_bytes());
-            hasher.update(part.as_bytes());
-        }
-    }
-    hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
 }
 
 /// What the site has and what `apply` would write, for `wanted` or the
@@ -224,35 +186,6 @@ pub fn plan(inputs: &Inputs, wanted: Option<&TransportConfig>) -> Result<Transpo
     })
 }
 
-fn write(root: &Path, file: &TransportFile) -> Result<(), String> {
-    let path = root.join(&file.path);
-    let error = |e: std::io::Error| match e.kind() {
-        std::io::ErrorKind::AlreadyExists => {
-            format!("{} already exists; LocDev doesn't overwrite it", file.path)
-        }
-        _ => format!("{}: {e}", file.path),
-    };
-    let dir = path.parent().unwrap_or(root);
-    std::fs::create_dir_all(dir).map_err(error)?;
-    // The project's folder, not one a link points to.
-    let inside = dir
-        .canonicalize()
-        .and_then(|d| Ok(d.starts_with(root.canonicalize()?)));
-    if !inside.map_err(error)? {
-        return Err(format!("{} is outside the project", file.path));
-    }
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true);
-    match file.diff {
-        Some(_) => options.truncate(true),
-        None => options.create_new(true),
-    };
-    let mut out = options.open(&path).map_err(error)?;
-    out.write_all(file.content.as_bytes())
-        .and_then(|_| out.sync_all())
-        .map_err(error)
-}
-
 /// Writes the plan the user reviewed (`expected` is its hash) and returns
 /// what the project has afterwards.
 pub fn apply(
@@ -267,9 +200,7 @@ pub fn apply(
     if plan.hash != expected {
         return Err("the project changed since you reviewed the files; review it again".into());
     }
-    for file in &plan.files {
-        write(inputs.root, file)?;
-    }
+    write(inputs.root, &plan.files)?;
     self::plan(inputs, None)
 }
 

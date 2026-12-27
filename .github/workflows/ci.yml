@@ -87,6 +87,15 @@ jobs:
       - run: python3 -m unittest
         working-directory: packages/subdomains/python
       - run: php php/test.php
+      - name: Storage code against the official SDKs
+        working-directory: packages/storage
+        run: |
+          npm install --prefix js --no-save --ignore-scripts @aws-sdk/client-s3@3 @aws-sdk/s3-request-presigner@3
+          (cd js && node --test)
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install --quiet boto3
+          (cd python && "$RUNNER_TEMP/venv/bin/python" -m unittest)
+          php -l php/object_storage.php
+          test -z "$(gofmt -l go)"
 
   desktop:
     name: Desktop app

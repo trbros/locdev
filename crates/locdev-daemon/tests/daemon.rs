@@ -48,7 +48,7 @@ impl Daemon {
         std::fs::write(
             paths.config_file(),
             // The vault key goes to a file: tests never touch the system keyring.
-            format!("[proxy]\nhttp_port = 0\nfallback_port = 0\n[dns]\n{dns}\n[tls]\nhttps_port = 0\nfallback_port = 0\n[env]\nkey_store = \"file\"\n[mail]\nport = 0\n"),
+            format!("[proxy]\nhttp_port = 0\nfallback_port = 0\n[dns]\n{dns}\n[tls]\nhttps_port = 0\nfallback_port = 0\n[env]\nkey_store = \"file\"\n[mail]\nport = 0\n[storage]\nport = 0\n"),
         )
         .unwrap();
         // Native notifications are on by default; tests must not pop real ones.
@@ -4608,4 +4608,207 @@ async fn subdomain_transport_is_planned_reviewed_and_written() {
     };
     let check = report.checks.iter().find(|c| c.id == "subdomains").unwrap();
     assert!(check.title.contains("no production domain"), "{check:?}");
+}
+
+/// The local storage: the site's own bucket, what its process gets, its
+/// files, and the reviewed upload code.
+#[tokio::test]
+async fn a_site_keeps_its_uploads_in_the_local_storage() {
+    use locdev_core::storage::{StorageConnection, StorageProvider, StorageSettings};
+
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir_all(root.join("app")).unwrap();
+    std::fs::write(
+        root.join("package.json"),
+        r#"{"dependencies":{"next":"16.1.0"}}"#,
+    )
+    .unwrap();
+    std::fs::write(root.join(".env"), "AWS_BUCKET=real-bucket\n").unwrap();
+    std::fs::write(root.join("photo.png"), "image").unwrap();
+    let site = || "shop".to_string();
+    daemon
+        .call(Request::AddProject {
+            path: root.to_path_buf(),
+            name: Some(site()),
+            command: Some("echo bucket=$AWS_BUCKET at $AWS_ENDPOINT_URL_S3; sleep 30".into()),
+            port: None,
+            auto_start: false,
+        })
+        .await
+        .unwrap();
+    let status = async |request| match daemon.call(request).await.unwrap() {
+        Response::StorageStatus(status) => status,
+        other => panic!("{other:?}"),
+    };
+    let choose = |connection: Option<&str>, bucket: &str| Request::StorageUse {
+        name: site(),
+        settings: Some(StorageSettings {
+            connection: connection.map(Into::into),
+            bucket: bucket.into(),
+        }),
+    };
+
+    // Off until the user chooses.
+    let off = status(Request::StorageStatus).await;
+    let port = off.port.expect("the server listens");
+    assert!(off.sites[0].settings.is_none() && off.sites[0].env.is_empty());
+    let files = Request::StorageFiles {
+        name: site(),
+        prefix: String::new(),
+        next: None,
+    };
+    assert!(daemon.call(files.clone()).await.is_err());
+
+    let on = status(choose(None, "shop")).await;
+    assert_eq!(on.sites[0].replaces, ["AWS_BUCKET"]);
+    #[cfg(unix)]
+    {
+        daemon
+            .call(Request::StartProject { name: site() })
+            .await
+            .unwrap();
+        let expected = format!("bucket=shop at http://127.0.0.1:{port}");
+        let lines = daemon
+            .logs_with("shop", locdev_core::model::ProcessRole::Main, &expected)
+            .await;
+        assert!(
+            lines.iter().any(|l| l.text.contains(&expected)),
+            "{lines:?}"
+        );
+        assert!(!status(Request::StorageStatus).await.sites[0].restart_needed);
+        assert!(status(choose(None, "other")).await.sites[0].restart_needed);
+        status(choose(None, "shop")).await;
+    }
+
+    let upload = |key: &str| Request::StorageUpload {
+        name: site(),
+        key: key.into(),
+        path: root.join("photo.png"),
+    };
+    daemon.call(upload("uploads/photo.png")).await.unwrap();
+    assert!(daemon.call(upload("../photo.png")).await.is_err());
+    let Response::StorageFiles(page) = daemon.call(files).await.unwrap() else {
+        panic!()
+    };
+    assert_eq!(page.folders, ["uploads/"]);
+    let read = Request::StorageRead {
+        name: site(),
+        key: "uploads/photo.png".into(),
+    };
+    let content = daemon.call(read.clone()).await.unwrap();
+    assert!(
+        matches!(&content, Response::StorageContent { content_type, base64, .. }
+            if content_type == "image/png" && base64 == "aW1hZ2U="),
+        "{content:?}"
+    );
+    let delete = Request::StorageDelete {
+        name: site(),
+        keys: vec!["uploads/photo.png".into()],
+    };
+    daemon.call(delete).await.unwrap();
+    assert!(daemon.call(read).await.is_err());
+
+    // A real account: its secret goes to the vault and is never shown.
+    let connect = |secret: Option<&str>| Request::StorageConnect {
+        connection: StorageConnection {
+            id: "r2".into(),
+            provider: StorageProvider::R2,
+            region: String::new(),
+            account: "abc123".into(),
+            endpoint: String::new(),
+            access_key_id: "KEYID".into(),
+        },
+        secret: secret.map(Into::into),
+    };
+    assert!(daemon.call(connect(None)).await.is_err());
+    status(connect(Some("very-secret"))).await;
+    let real = status(choose(Some("r2"), "photos")).await;
+    assert!(!format!("{real:?}").contains("very-secret"));
+    let env = &real.sites[0].env;
+    let value = |key: &str| env.iter().find(|v| v.key == key).unwrap().value.clone();
+    assert_eq!(value("AWS_SECRET_ACCESS_KEY"), None);
+    assert_eq!(
+        value("AWS_ENDPOINT_URL_S3").as_deref(),
+        Some("https://abc123.r2.cloudflarestorage.com")
+    );
+    let saved = std::fs::read_to_string(daemon.paths.config_dir.join("storage.toml")).unwrap();
+    assert!(saved.contains("KEYID") && !saved.contains("very-secret"));
+    let disconnect = || Request::StorageDisconnect { id: "r2".into() };
+    let used = daemon.call(disconnect()).await.unwrap_err();
+    assert!(used.to_string().contains("shop"), "{used}");
+    status(choose(None, "shop")).await;
+    assert!(status(disconnect()).await.connections.is_empty());
+
+    // The upload code: only what was reviewed is written.
+    let Response::StorageSetup(plan) = daemon
+        .call(Request::StorageSetup { name: site() })
+        .await
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(plan.packages.len(), 2);
+    let apply = |hash: &str| Request::StorageSetupApply {
+        name: site(),
+        hash: hash.into(),
+    };
+    assert!(daemon.call(apply("other")).await.is_err());
+    assert!(!root.join("storage").exists());
+    daemon.call(apply(&plan.hash)).await.unwrap();
+    assert!(root.join("app/api/uploads/route.js").is_file());
+}
+
+#[tokio::test]
+async fn packages_are_not_searched_offline_nor_installed_without_a_version() {
+    use locdev_core::packages::{PackageSpec, Registry};
+
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("package.json"), "{}").unwrap();
+    daemon
+        .call(Request::AddProject {
+            path: dir.path().to_path_buf(),
+            name: Some("shop".into()),
+            command: None,
+            port: None,
+            auto_start: false,
+        })
+        .await
+        .unwrap();
+    let search = |query: &str| Request::PackageSearch {
+        name: "shop".into(),
+        registry: None,
+        query: query.into(),
+    };
+    // With nothing to look for, it says which registry the project uses.
+    let Response::PackageSearch(found) = daemon.call(search("")).await.unwrap() else {
+        panic!()
+    };
+    assert_eq!(found.registries, [Registry::Npm]);
+    let install = Request::PackageInstall {
+        name: "shop".into(),
+        registry: Registry::Npm,
+        packages: vec![PackageSpec {
+            name: "zod".into(),
+            version: None,
+            exact: false,
+        }],
+        dev: false,
+        run_scripts: false,
+    };
+    let error = daemon.call(install).await.unwrap_err();
+    assert!(error.to_string().contains("reviewed"), "{error}");
+
+    let Response::Settings(mut settings) = daemon.call(Request::GetSettings).await.unwrap() else {
+        panic!()
+    };
+    settings.network.offline = true;
+    daemon
+        .call(Request::UpdateSettings { settings })
+        .await
+        .unwrap();
+    let error = daemon.call(search("zod")).await.unwrap_err();
+    assert!(error.to_string().contains("offline"), "{error}");
 }

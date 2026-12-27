@@ -20,11 +20,13 @@ locdev-services = { path = "crates/locdev-services" }
 locdev-config = { path = "crates/locdev-config" }
 locdev-db = { path = "crates/locdev-db" }
 locdev-deploy = { path = "crates/locdev-deploy" }
+locdev-inject = { path = "crates/locdev-inject" }
 locdev-mail = { path = "crates/locdev-mail" }
 locdev-email = { path = "crates/locdev-email" }
 locdev-platform = { path = "crates/locdev-platform" }
 locdev-proxy = { path = "crates/locdev-proxy" }
 locdev-runtimes = { path = "crates/locdev-runtimes" }
+locdev-storage = { path = "crates/locdev-storage" }
 locdev-subdomains = { path = "crates/locdev-subdomains" }
 locdev-tls = { path = "crates/locdev-tls" }
 

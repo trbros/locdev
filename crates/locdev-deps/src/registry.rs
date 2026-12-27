@@ -85,7 +85,7 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-fn get_json(url: &str, accept: &str) -> Result<Value, FetchError> {
+pub(crate) fn get_json(url: &str, accept: &str) -> Result<Value, FetchError> {
     let response = agent()
         .get(url)
         .header("Accept", accept)
@@ -310,7 +310,7 @@ pub fn releases_url(repository: &str) -> Option<String> {
     }
 }
 
-fn urlencode(s: &str) -> String {
+pub(crate) fn urlencode(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             'a'..='z' | 'A'..='Z' | '0'..='9' | '-' | '.' | '_' | '~' => c.to_string(),
@@ -324,12 +324,45 @@ fn urlencode(s: &str) -> String {
 pub fn advisories(
     queries: &[(Ecosystem, String, String)],
 ) -> Result<Vec<Vec<Advisory>>, FetchError> {
+    let queries: Vec<(&str, &str, &str)> = queries
+        .iter()
+        .map(|(eco, name, version)| {
+            let eco = match eco {
+                Ecosystem::Npm => "npm",
+                Ecosystem::Composer => "Packagist",
+            };
+            (eco, name.as_str(), version.as_str())
+        })
+        .collect();
+    osv_batch(&queries)
+}
+
+/// The same for packages of any ecosystem osv.dev has.
+pub(crate) fn advisories_for(
+    ecosystem: &str,
+    packages: &[crate::add::Exact],
+) -> Result<Vec<Vec<Advisory>>, FetchError> {
+    let queries: Vec<(&str, &str, &str)> = packages
+        .iter()
+        // Go versions have a `v` that osv.dev doesn't.
+        .map(|p| {
+            (
+                ecosystem,
+                p.name.as_str(),
+                p.version.trim_start_matches('v'),
+            )
+        })
+        .collect();
+    osv_batch(&queries)
+}
+
+fn osv_batch(queries: &[(&str, &str, &str)]) -> Result<Vec<Vec<Advisory>>, FetchError> {
     if queries.is_empty() {
         return Ok(Vec::new());
     }
     let body = serde_json::json!({
-        "queries": queries.iter().map(|(eco, name, version)| serde_json::json!({
-            "package": { "name": name, "ecosystem": match eco { Ecosystem::Npm => "npm", Ecosystem::Composer => "Packagist" } },
+        "queries": queries.iter().map(|(ecosystem, name, version)| serde_json::json!({
+            "package": { "name": name, "ecosystem": ecosystem },
             "version": version,
         })).collect::<Vec<_>>()
     });
@@ -359,7 +392,7 @@ pub fn advisories(
                     &format!("{OSV}/vulns/{}", urlencode(id)),
                     "application/json",
                 )?;
-                details.insert(id.to_string(), advisory(id, &detail, &queries[i].1));
+                details.insert(id.to_string(), advisory(id, &detail, queries[i].1));
             }
             found.push(details[id].clone());
         }

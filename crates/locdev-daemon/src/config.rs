@@ -23,6 +23,7 @@ pub struct Config {
     pub env: EnvConfig,
     pub definitions: DefinitionsConfig,
     pub mail: MailConfig,
+    pub storage: StorageConfig,
     pub deploy: DeployConfig,
     pub updates: UpdatesConfig,
 }
@@ -76,6 +77,24 @@ impl Default for MailConfig {
         Self {
             enabled: true,
             port: 1025,
+        }
+    }
+}
+
+/// LocDev's S3-compatible storage server (loopback).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StorageConfig {
+    pub enabled: bool,
+    /// Tried first; the next ones up to `port + 9` when it's taken.
+    pub port: u16,
+}
+
+impl Default for StorageConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            port: 4570,
         }
     }
 }
@@ -253,6 +272,7 @@ impl Default for Config {
             env: EnvConfig::default(),
             definitions: DefinitionsConfig::default(),
             mail: MailConfig::default(),
+            storage: StorageConfig::default(),
             deploy: DeployConfig::default(),
             updates: UpdatesConfig::default(),
         }

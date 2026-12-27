@@ -75,6 +75,9 @@ pub struct Project {
     /// LocDev's Mailbox: point the site's mail at the capture server.
     #[serde(default, skip_serializing_if = "MailSettings::is_off")]
     pub mail: MailSettings,
+    /// Where the site's uploads go (`None`: LocDev does nothing about them).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<crate::storage::StorageSettings>,
     /// Which subdomains reach the site and where specific ones go.
     #[serde(
         default,
