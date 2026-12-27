@@ -239,6 +239,7 @@ const META: &[Meta] = &[
     },
     meta("forward list", "sites", "0.21"),
     meta("forward remove", "sites", "0.21"),
+    meta("forward ask", "sites", "0.21"),
     meta("lan", "sites", "0.20"),
     Meta {
         examples: &["locdev lan start shop", "locdev lan stop shop"],

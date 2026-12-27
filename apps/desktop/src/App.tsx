@@ -8,6 +8,7 @@ import { AppContextMenu } from "@/components/app-context-menu";
 import { CommandPalette } from "@/components/command-palette";
 import { PhoneDialog } from "@/components/lan";
 import { ShareSiteDialog } from "@/pages/tunnels";
+import { ServerOffer } from "@/components/server-offer";
 import { RemoveSiteDialog } from "@/components/remove-site-dialog";
 import { Sidebar } from "@/components/sidebar";
 import { AddSiteDialog, EditSiteDialog } from "@/components/site-dialog";
@@ -86,6 +87,7 @@ export default function App() {
       <RemoveSiteDialog />
       <ShareSiteDialog />
       <PhoneDialog />
+      <ServerOffer />
     </>
   );
 }

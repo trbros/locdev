@@ -339,6 +339,18 @@ pub enum Request {
     ForwardRemove {
         name: String,
     },
+    /// Not interested in an address for what listens on `port`: until the
+    /// daemon restarts, or `forever`.
+    ForwardSkip {
+        port: u16,
+        #[serde(default)]
+        forever: bool,
+    },
+    /// Whether to ask about servers that appear. Turning it on also asks
+    /// again about the ones skipped forever.
+    ForwardAsk {
+        enabled: bool,
+    },
     /// The site's README, if its folder has one.
     SiteReadme {
         site: String,

@@ -16,10 +16,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/hooks/use-daemon";
-import { useForwardRemove, useForwards, useForwardSet } from "@/hooks/use-forward";
-import { t } from "@/lib/i18n";
+import { useForwardAsk, useForwardRemove, useForwards, useForwardSet } from "@/hooks/use-forward";
+import { t, tn } from "@/lib/i18n";
 import { subById, viewById } from "@/lib/nav";
 import type { ForwardView, OpenPort } from "@/lib/protocol";
 import { copyText, openInBrowser } from "@/lib/system";
@@ -121,9 +122,43 @@ export function PortsView() {
             </>
           )}
         </Section>
+
+        {status.data && <AskSetting ask={status.data.ask} skipped={status.data.skipped} />}
       </div>
       {draft && <NameDialog draft={draft} onClose={() => setDraft(null)} />}
     </Page>
+  );
+}
+
+function AskSetting({ ask, skipped }: { ask: boolean; skipped: number }) {
+  const set = useForwardAsk();
+  return (
+    <Section title={t("new servers")}>
+      <label className="flex items-start gap-3 py-1.5">
+        <Switch
+          checked={ask}
+          disabled={set.isPending}
+          onCheckedChange={(enabled) => set.mutate(enabled)}
+          className="mt-0.5 data-checked:bg-ember"
+        />
+        <span>
+          <span className="block text-sm">{t("Ask when a server appears")}</span>
+          <span className="block max-w-2xl text-[12.5px] text-muted-foreground">
+            {t(
+              "When a container or a server in one of your project folders starts answering, LocDev opens and asks if you want an address for it.",
+            )}
+          </span>
+        </span>
+      </label>
+      {ask && skipped > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
+          {tn("{n} server is never asked about.", "{n} servers are never asked about.", skipped)}
+          <Button size="sm" variant="outline" disabled={set.isPending} onClick={() => set.mutate(true)}>
+            {t("Ask about them again")}
+          </Button>
+        </p>
+      )}
+    </Section>
   );
 }
 

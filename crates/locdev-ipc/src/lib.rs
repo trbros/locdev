@@ -197,6 +197,7 @@ mod tests {
                 tls: Default::default(),
                 mail: Default::default(),
                 unread_notifications: 0,
+                offers: Vec::new(),
             }),
             Request::RemoveProject { name, .. } => {
                 Response::Error(AppError::not_found(format!("no project named {name}")))

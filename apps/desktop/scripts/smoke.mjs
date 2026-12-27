@@ -568,6 +568,23 @@ await step("local ports: name a container's port, refuse a site's name, remove",
   await page.getByRole("button", { name: "Remove billing.test" }).click();
   await page.getByText("billing.test no longer goes to a port").waitFor({ timeout: 3000 });
 });
+await step("a server that appears: asks once, names both, not now", async () => {
+  const other = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await other.goto("http://localhost:1431/?lang=en&offer");
+  const dialog = other.getByRole("dialog");
+  await dialog.getByText("2 servers are running outside LocDev").waitFor({ timeout: 5000 });
+  await dialog.getByRole("checkbox", { name: "playground" }).click();
+  await dialog.getByLabel("Name for port 8001").fill("acme-shop");
+  await dialog.getByRole("button", { name: "Create address" }).click();
+  await dialog.getByText("a project named 'acme-shop' already exists").waitFor({ timeout: 3000 });
+  await dialog.getByLabel("Name for port 8001").fill("billing");
+  await dialog.getByRole("button", { name: "Create address" }).click();
+  await other.getByText("Port 8001 is at billing.test").waitFor({ timeout: 3000 });
+  // The one left out isn't asked about again.
+  await other.waitForTimeout(3500);
+  if (await dialog.count()) throw new Error("asked again");
+  await other.close();
+});
 await step("tunnels: share a running site with e-mail protection, see the address, stop", async () => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Tunnels" }).click();
   await page.getByText("https://calm-fox-river.trycloudflare.com").waitFor({ timeout: 3000 });

@@ -2354,5 +2354,20 @@
   "Give it a name": "Poner nombre",
   "An address for a port": "Una dirección para un puerto",
   "What runs there isn't changed, and the address stays after it stops.": "Lo que corre ahí no cambia, y la dirección se mantiene cuando se detiene.",
-  "Create address": "Crear dirección"
+  "Create address": "Crear dirección",
+  "{n} servers are running outside LocDev": "{n} servidores están en marcha fuera de LocDev",
+  "A server is running on port {port}": "Hay un servidor en marcha en el puerto {port}",
+  "Want to open it at a .test address with HTTPS? LocDev only points the address at the port: you keep starting and stopping it as you do today.": "¿Quieres abrirlo en una dirección .test con HTTPS? LocDev solo apunta la dirección al puerto: tú sigues iniciándolo y deteniéndolo como hasta ahora.",
+  "The address opens with http until this computer trusts LocDev's certificate, in Settings → HTTPS.": "La dirección se abre con http hasta que este equipo confíe en el certificado de LocDev, en Configuración → HTTPS.",
+  "Never ask about this": "No volver a preguntar",
+  "Not now": "Ahora no",
+  "Name for port {port}": "Nombre del puerto {port}",
+  "Could not save the change": "No se pudo guardar el cambio",
+  "new servers": "servidores nuevos",
+  "Ask when a server appears": "Preguntar cuando aparezca un servidor",
+  "When a container or a server in one of your project folders starts answering, LocDev opens and asks if you want an address for it.": "Cuando un contenedor o un servidor en una de tus carpetas de proyecto empieza a responder, LocDev se abre y pregunta si quieres una dirección para él.",
+  "Ask about them again": "Volver a preguntar",
+  "{n} server is never asked about.": "Ya no se pregunta por {n} servidor.",
+  "{n} servers are never asked about.": "Ya no se pregunta por {n} servidores.",
+  "Want to open them at .test addresses with HTTPS? LocDev only points each address at a port: you keep starting and stopping them as you do today.": "¿Quieres abrirlos en direcciones .test con HTTPS? LocDev solo apunta cada dirección a un puerto: tú sigues iniciándolos y deteniéndolos como hasta ahora."
 }

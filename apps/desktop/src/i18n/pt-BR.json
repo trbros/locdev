@@ -2354,5 +2354,20 @@
   "Give it a name": "Dar um nome",
   "An address for a port": "Um endereço para uma porta",
   "What runs there isn't changed, and the address stays after it stops.": "O que roda nela não muda, e o endereço continua existindo depois que ela para.",
-  "Create address": "Criar endereço"
+  "Create address": "Criar endereço",
+  "{n} servers are running outside LocDev": "{n} servidores estão rodando fora do LocDev",
+  "A server is running on port {port}": "Há um servidor rodando na porta {port}",
+  "Want to open it at a .test address with HTTPS? LocDev only points the address at the port: you keep starting and stopping it as you do today.": "Quer abri-lo em um endereço .test com HTTPS? O LocDev só aponta o endereço para a porta: você continua iniciando e parando tudo como hoje.",
+  "The address opens with http until this computer trusts LocDev's certificate, in Settings → HTTPS.": "O endereço abre com http até este computador confiar no certificado do LocDev, em Configurações → HTTPS.",
+  "Never ask about this": "Não perguntar mais",
+  "Not now": "Agora não",
+  "Name for port {port}": "Nome da porta {port}",
+  "Could not save the change": "Não foi possível salvar a alteração",
+  "new servers": "novos servidores",
+  "Ask when a server appears": "Perguntar quando um servidor aparecer",
+  "When a container or a server in one of your project folders starts answering, LocDev opens and asks if you want an address for it.": "Quando um contêiner ou um servidor em uma das suas pastas de projeto começa a responder, o LocDev abre e pergunta se você quer um endereço para ele.",
+  "Ask about them again": "Perguntar de novo",
+  "{n} server is never asked about.": "{n} servidor não gera mais perguntas.",
+  "{n} servers are never asked about.": "{n} servidores não geram mais perguntas.",
+  "Want to open them at .test addresses with HTTPS? LocDev only points each address at a port: you keep starting and stopping them as you do today.": "Quer abri-los em endereços .test com HTTPS? O LocDev só aponta cada endereço para uma porta: você continua iniciando e parando tudo como hoje."
 }

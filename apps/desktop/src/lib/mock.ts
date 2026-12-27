@@ -14,7 +14,7 @@ import { handleScaffold } from "./mock-scaffold";
 import { handleMail } from "./mock-mail";
 import { handlePark } from "./mock-park";
 import { handlePhp } from "./mock-php";
-import { handleForward } from "./mock-forward";
+import { handleForward, offers } from "./mock-forward";
 import { handleLan, README } from "./mock-lan";
 import { handleTunnels } from "./mock-tunnels";
 import { handleDebug } from "./mock-debug";
@@ -598,6 +598,7 @@ async function handle(req: Request): Promise<Response> {
         dns: structuredClone(dns),
         tls: structuredClone(tls),
         unread_notifications: notifications.filter((n) => !n.read && !n.dismissed && n.category !== "mail").length,
+        offers: offers(),
       };
     case "client_presence":
       return { type: "ok" };
@@ -621,6 +622,8 @@ async function handle(req: Request): Promise<Response> {
     case "forward_list":
     case "forward_set":
     case "forward_remove":
+    case "forward_skip":
+    case "forward_ask":
       if (req.type !== "forward_list") await delay(200);
       return handleForward(req, (name) => projects.some((p) => p.name === name));
     case "install_runtime": {

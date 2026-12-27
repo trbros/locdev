@@ -20,6 +20,10 @@ App 0.22.0 con daemon y CLI 0.21.0.
   (`https://8001.test`), y Herramientas → Puertos locales o
   `locdev forward 8001 shop` le ponen nombre. La lista de puertos abiertos
   muestra el nombre de cada contenedor o programa.
+- **LocDev pregunta cuando aparece un servidor**: cuando un contenedor o un
+  servidor en una carpeta de proyecto empieza a responder, la app se abre y le
+  ofrece una dirección, una vez por servidor. Se desactiva en Herramientas →
+  Puertos locales o con `locdev forward ask off`.
 
 ## [0.21.0] - 2026-12-25
 

@@ -48,7 +48,7 @@ const browser = await chromium.launch(
   process.env.SHOTS_CHROMIUM ? { executablePath: process.env.SHOTS_CHROMIUM } : {},
 );
 
-async function session(locale, theme) {
+async function session(locale, theme, query = "") {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1.5,
@@ -61,7 +61,7 @@ async function session(locale, theme) {
     } catch {}
   }, theme);
   page.on("pageerror", (error) => console.error(`[${locale}/${theme}] page error:`, error.message));
-  await page.goto(`${url}&lang=${locale}`);
+  await page.goto(`${url}&lang=${locale}${query}`);
   await page.addStyleTag({
     content: "*, *::before, *::after { animation: none !important; transition: none !important; }",
   });
@@ -101,9 +101,9 @@ async function capture(locale, theme) {
   const startsWith = (key) => new RegExp(`^${escapeRegex(L(key))}`);
   const page = await session(locale, theme);
 
-  async function shot(name) {
-    await page.waitForTimeout(350);
-    const png = await page.screenshot();
+  async function shot(name, from = page) {
+    await from.waitForTimeout(350);
+    const png = await from.screenshot();
     // WebP keeps text crisp at a fraction of the PNG size (the grain texture
     // makes PNGs heavy).
     mkdirSync(`${out}/${locale}/${theme}`, { recursive: true });
@@ -380,6 +380,10 @@ async function capture(locale, theme) {
     .click();
   await page.waitForTimeout(500);
   await shot("ports");
+  const asked = await session(locale, theme, "&offer");
+  await asked.getByRole("dialog").waitFor();
+  await shot("server-offer", asked);
+  await asked.close();
   await page
     .getByRole("navigation", { name: L("Main") })
     .getByRole("button", { name: L("Tunnels") })

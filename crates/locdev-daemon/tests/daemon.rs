@@ -4415,3 +4415,115 @@ async fn forwards_a_port_of_another_program() {
     assert!(forwards(&daemon, gone).await.is_err());
     assert!(get(proxy, "shop.test").await.starts_with("HTTP/1.1 404"));
 }
+
+/// A container's web server is offered an address once, and what the user
+/// answers is remembered. `docker` is a fake on PATH.
+#[cfg(unix)]
+#[tokio::test]
+async fn offers_an_address_to_a_server_that_appears() {
+    use std::os::unix::fs::PermissionsExt;
+
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    // Below the ports the system hands out by itself, which are never offered.
+    async fn server(answer: &'static [u8]) -> u16 {
+        for port in 21_800..22_800 {
+            let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", port)).await else {
+                continue;
+            };
+            tokio::spawn(async move {
+                loop {
+                    let (mut stream, _) = listener.accept().await.unwrap();
+                    let _ = stream.read(&mut [0u8; 1024]).await;
+                    let _ = stream.write_all(answer).await;
+                }
+            });
+            return port;
+        }
+        panic!("no free port");
+    }
+    async fn offers(daemon: &Daemon) -> Vec<locdev_core::forward::OpenPort> {
+        match daemon.call(Request::Status).await.unwrap() {
+            Response::Status(status) => status.offers,
+            other => panic!("{other:?}"),
+        }
+    }
+    async fn wait_for(daemon: &Daemon, count: usize) -> Vec<locdev_core::forward::OpenPort> {
+        for _ in 0..150 {
+            let found = offers(daemon).await;
+            if found.len() == count {
+                return found;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        panic!("{:?}, not {count}", offers(daemon).await);
+    }
+
+    let web = server(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").await;
+    let https_only = server(b"HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n").await;
+    let bin = tempfile::tempdir().unwrap();
+    let docker = bin.path().join("docker");
+    std::fs::write(
+        &docker,
+        format!(
+            "#!/bin/sh\n\
+             printf 'shop-web-1\\tnginx\\t0.0.0.0:{web}->80/tcp\\tshop\\tweb\\n'\n\
+             printf 'secure\\tnginx\\t0.0.0.0:{https_only}->443/tcp\\t\\t\\n'\n"
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&docker, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let env = [(
+        "PATH",
+        format!(
+            "{}:{}",
+            bin.path().display(),
+            std::env::var("PATH").unwrap()
+        ),
+    )];
+    let dns = "enabled = false";
+    let daemon = Daemon::start_env(tempfile::tempdir().unwrap(), dns, &env).await;
+
+    let offered = wait_for(&daemon, 1).await;
+    assert_eq!(offered[0].port, web);
+    assert_eq!(offered[0].suggested, "shop");
+    assert_eq!(offered[0].container.as_deref(), Some("shop-web-1"));
+
+    // Not now, then ask again.
+    let skip = |forever| Request::ForwardSkip { port: web, forever };
+    daemon.call(skip(false)).await.unwrap();
+    assert!(offers(&daemon).await.is_empty());
+    let ask = |enabled| Request::ForwardAsk { enabled };
+    daemon.call(ask(true)).await.unwrap();
+    assert_eq!(offers(&daemon).await.len(), 1);
+
+    // With an address, there is nothing left to ask.
+    let set = Request::ForwardSet {
+        port: web,
+        name: Some("shop".into()),
+    };
+    daemon.call(set).await.unwrap();
+    assert!(offers(&daemon).await.is_empty());
+    let remove = Request::ForwardRemove {
+        name: "shop".into(),
+    };
+    daemon.call(remove).await.unwrap();
+    assert_eq!(offers(&daemon).await.len(), 1);
+
+    // Never, also after a restart, until asked to start over.
+    daemon.call(skip(true)).await.unwrap();
+    assert!(offers(&daemon).await.is_empty());
+    let daemon = Daemon::start_env(daemon.stop(), dns, &env).await;
+    let Response::Forwards(status) = daemon.call(Request::ForwardList).await.unwrap() else {
+        panic!()
+    };
+    assert!(status.ask);
+    assert_eq!(status.skipped, 1);
+    offers(&daemon).await;
+    tokio::time::sleep(Duration::from_secs(7)).await;
+    assert!(offers(&daemon).await.is_empty());
+    daemon.call(ask(true)).await.unwrap();
+    wait_for(&daemon, 1).await;
+    daemon.call(ask(false)).await.unwrap();
+    assert!(offers(&daemon).await.is_empty());
+}
