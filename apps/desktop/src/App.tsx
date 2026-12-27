@@ -16,6 +16,7 @@ import { StatusBar } from "@/components/status-bar";
 import { TitleBar } from "@/components/title-bar";
 import { useNotifications, useProjectAction, useProjects } from "@/hooks/use-daemon";
 import { useOpenInEditor } from "@/hooks/use-editors";
+import { useOutdatedDaemon } from "@/hooks/use-outdated-daemon";
 import { useOpenNotification } from "@/hooks/use-open-notification";
 import { useShortcutMap } from "@/lib/shortcuts";
 import { openInBrowser, revealFolder } from "@/lib/system";
@@ -45,6 +46,7 @@ export default function App() {
   useTrayNavigation();
   useNotificationLaunch();
   useAutoUpdate();
+  useOutdatedDaemon();
 
   const def = viewById(view);
 

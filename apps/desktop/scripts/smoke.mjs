@@ -714,6 +714,16 @@ await step("debug center: timeline, detail with cause and stack, dumps, problems
   await page.getByRole("switch").last().click();
   await page.getByText("Dumps from acme-shop now come here (restarted)").waitFor({ timeout: 3000 });
 });
+await step("an old daemon left running: the app says so and restarts it", async () => {
+  await page.goto("http://localhost:1431/?lang=en&daemon=0.1.0");
+  const warning = page.getByText("the old daemon is still running");
+  await warning.waitFor({ timeout: 5000 });
+  await page.getByText("The daemon running is 0.1.0").waitFor({ timeout: 1000 });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.getByRole("button", { name: "Restart the daemon" }).click();
+  await page.getByText("Daemon restarted").waitFor({ timeout: 5000 });
+  await warning.waitFor({ state: "detached", timeout: 5000 });
+});
 await step("no page errors", async () => {
   if (errors.length) throw new Error(errors.join(" | "));
 });

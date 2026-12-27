@@ -39,6 +39,9 @@ App 0.22.0 con daemon y CLI 0.21.0.
 
 ### Corregido
 
+- Tras instalar una versión nueva encima, el daemon antiguo seguía en marcha y
+  las novedades fallaban con un mensaje largo de "unknown request". Ahora la
+  app lo avisa en cualquier pantalla, con un botón que lo reinicia.
 - Doctor avisaba de que faltaba PHP, Composer, Node.js o npm aunque LocDev ya
   lo hubiera instalado.
 - La interfaz de terminal perdía las barras invertidas de una ruta de Windows

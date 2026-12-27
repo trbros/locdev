@@ -71,6 +71,8 @@ import {
 
 const now = Date.now();
 let running = true;
+/** `?daemon=0.18.2` plays the daemon an older version left running. */
+let daemonVersion = new URLSearchParams(window.location.search).get("daemon") ?? __DAEMON_VERSION__;
 let startedAt = now - 2 * 3600_000 - 14 * 60_000;
 let seq = 0;
 /** Whether new terminals get the default versions (Runtimes → Overview). */
@@ -576,7 +578,7 @@ async function handle(req: Request): Promise<Response> {
     case "status":
       return {
         type: "status",
-        version: __DAEMON_VERSION__,
+        version: daemonVersion,
         protocol: 2,
         pid: 31337,
         started_at: startedAt,
@@ -1494,6 +1496,7 @@ export const mockBackend: Backend = {
     await delay(600);
     if (running) return false;
     running = true;
+    daemonVersion = __DAEMON_VERSION__;
     startedAt = Date.now();
     return true;
   },
