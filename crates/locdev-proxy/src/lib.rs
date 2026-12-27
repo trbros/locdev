@@ -5,6 +5,7 @@
 pub mod files;
 pub mod lan;
 pub mod metrics;
+mod outside;
 mod pages;
 
 pub use locdev_core::host;
@@ -12,6 +13,7 @@ pub use locdev_core::host;
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
 use bytes::Bytes;
@@ -72,6 +74,9 @@ pub struct Route {
     pub subdomains: Vec<SubRoute>,
     /// Only the site itself and listed subdomains answer (the wildcard is off).
     pub exclusive: bool,
+    /// A program LocDev doesn't run (`locdev forward`, `8001.test`): it may
+    /// listen on `[::1]` only and doesn't know its `.test` address.
+    pub outside: bool,
 }
 
 /// A subdomain pattern (see `locdev_core::subdomains`) and where it goes.
@@ -94,6 +99,16 @@ pub enum Destination<'a> {
 }
 
 impl Route {
+    /// `<name>.test` in front of a port of a program LocDev doesn't run.
+    pub fn outside(name: impl Into<String>, port: u16) -> Self {
+        Self {
+            name: name.into(),
+            port: Some(port),
+            outside: true,
+            ..Default::default()
+        }
+    }
+
     pub fn destination(&self, sub: &str) -> Destination<'_> {
         if sub.is_empty() {
             return Destination::Site;
@@ -115,6 +130,12 @@ impl Route {
 #[derive(Debug, Default)]
 pub struct Routes {
     inner: RwLock<HashMap<String, Route>>,
+    /// Named ports (`Route::outside`); a site with the same name wins.
+    forwards: RwLock<HashMap<String, Route>>,
+    /// LocDev's own ports: sending a request there would go around forever.
+    own_ports: RwLock<Vec<u16>>,
+    /// `<port>.test` answers for any port of this computer.
+    port_names: AtomicBool,
     /// The HTTPS port, once it's listening; redirects need it.
     https_port: RwLock<Option<u16>>,
     /// What went through each site (shared like the table itself).
@@ -135,12 +156,46 @@ impl Routes {
         *self.inner.write().unwrap() = map;
     }
 
-    fn get(&self, name: &str) -> Option<Route> {
-        self.inner.read().unwrap().get(name).cloned()
+    pub fn set_forwards(&self, routes: impl IntoIterator<Item = Route>) {
+        let map = routes.into_iter().map(|r| (r.name.clone(), r)).collect();
+        *self.forwards.write().unwrap() = map;
+    }
+
+    pub fn set_own_ports(&self, ports: Vec<u16>) {
+        *self.own_ports.write().unwrap() = ports;
+    }
+
+    pub fn is_own_port(&self, port: u16) -> bool {
+        self.own_ports.read().unwrap().contains(&port)
+    }
+
+    pub fn set_port_names(&self, on: bool) {
+        self.port_names.store(on, Ordering::Relaxed);
+    }
+
+    /// The port `<name>.test` stands for by itself (`8001.test`), if any.
+    pub fn named_port(&self, name: &str) -> Option<u16> {
+        locdev_core::forward::port_label(name)
+            .filter(|port| self.port_names.load(Ordering::Relaxed) && !self.is_own_port(*port))
+    }
+
+    /// Who answers for `name`: a site, then a forward, then a bare port.
+    pub fn get(&self, name: &str) -> Option<Route> {
+        if let Some(site) = self.inner.read().unwrap().get(name) {
+            return Some(site.clone());
+        }
+        if let Some(forward) = self.forwards.read().unwrap().get(name) {
+            let port = forward.port.filter(|port| !self.is_own_port(*port));
+            return port.is_some().then(|| forward.clone());
+        }
+        self.named_port(name).map(|port| Route::outside(name, port))
     }
 
     fn all(&self) -> Vec<Route> {
-        let mut routes: Vec<_> = self.inner.read().unwrap().values().cloned().collect();
+        let sites = self.inner.read().unwrap();
+        let forwards = self.forwards.read().unwrap();
+        let named = forwards.values().filter(|f| !sites.contains_key(&f.name));
+        let mut routes: Vec<_> = sites.values().chain(named).cloned().collect();
         routes.sort_by(|a, b| a.name.cmp(&b.name));
         routes
     }
@@ -164,10 +219,12 @@ pub type Failures = tokio::sync::mpsc::UnboundedSender<HttpFailure>;
 
 pub struct Proxy {
     routes: Arc<Routes>,
-    client: Client<HttpConnector, Incoming>,
-    /// For requests the proxy makes itself (`nuxt_retry`).
-    own: Client<HttpConnector, Full<Bytes>>,
+    client: Client<HttpConnector<outside::Loopback>, Incoming>,
+    /// For requests the proxy makes itself (`page_as_localhost`).
+    own: Client<HttpConnector<outside::Loopback>, Full<Bytes>>,
     failures: Option<Failures>,
+    /// Outside programs that only answer to a `.localhost` name.
+    localhost_only: outside::LocalhostOnly,
 }
 
 impl Proxy {
@@ -177,12 +234,12 @@ impl Proxy {
 
     /// Also reports 5xx answers (and unreachable sites) to `failures`.
     pub fn with_failures(routes: Arc<Routes>, failures: Option<Failures>) -> Arc<Self> {
-        let client = Client::builder(TokioExecutor::new()).build_http();
         Arc::new(Self {
             routes,
-            client,
-            own: Client::builder(TokioExecutor::new()).build_http(),
+            client: Client::builder(TokioExecutor::new()).build(outside::connector()),
+            own: Client::builder(TokioExecutor::new()).build(outside::connector()),
             failures,
+            localhost_only: Default::default(),
         })
     }
 
@@ -330,7 +387,12 @@ impl Proxy {
         let path = req.uri().path_and_query().map_or("/", |p| p.as_str());
         let shown_path = path.to_string();
         let method = req.method().to_string();
+        // Metrics and the Debug Center are the sites'.
+        let site = !route.outside;
         let record = |status: u16, down: bool| {
+            if !site {
+                return;
+            }
             self.routes.metrics.record(metrics::Seen {
                 site: &route.name,
                 host,
@@ -353,7 +415,12 @@ impl Proxy {
             duration_ms: started.elapsed().as_millis() as u64,
             upstream_down: down,
         };
-        let Ok(uri) = format!("http://127.0.0.1:{port}{path}").parse::<Uri>() else {
+        let address = if route.outside {
+            outside::LOOPBACK
+        } else {
+            "127.0.0.1"
+        };
+        let Ok(uri) = format!("http://{address}:{port}{path}").parse::<Uri>() else {
             return html(StatusCode::BAD_REQUEST, "bad request".into());
         };
 
@@ -368,12 +435,28 @@ impl Proxy {
         relabel_next_dev_origin(headers, host, &shown_path);
         relabel_nuxt_dev_host(headers, host, &shown_path);
 
-        let retry = nuxt_retry(&req, host);
+        let twin = localhost_twin(host).filter(|_| route.outside);
+        if let Some(twin) = &twin
+            && self.localhost_only.contains(port)
+        {
+            outside::relabel(req.headers_mut(), host, twin);
+        }
+
+        let retry = page_as_localhost(&req, host);
         let mut response = match self.client.request(req).await {
+            Ok(response) if route.outside => {
+                self.past_outside_host_check(response, retry, port).await
+            }
             Ok(response) => self.past_nuxt_host_check(response, retry).await,
             Err(error) => {
                 debug!(site = %route.name, %error, "upstream unavailable");
                 record(502, true);
+                if !site {
+                    // Another program may take the port next.
+                    self.localhost_only.forget(port);
+                    let page = pages::port_down(host::strip_port(host), port, error.is_connect());
+                    return html(StatusCode::BAD_GATEWAY, page);
+                }
                 self.report(failure(502, true));
                 return match label {
                     None => html(StatusCode::BAD_GATEWAY, pages::not_running(route)),
@@ -403,10 +486,13 @@ impl Proxy {
         } else {
             strip_hop_by_hop(response.headers_mut(), false);
         }
+        if route.outside {
+            outside::keep_redirect(response.headers_mut(), host, port, listen.https);
+        }
         if listen.https {
             keep_redirect_on_https(response.headers_mut(), host);
         }
-        if response.status().is_server_error() {
+        if site && response.status().is_server_error() {
             self.report(failure(response.status().as_u16(), false));
         }
 
@@ -445,15 +531,16 @@ impl Proxy {
     }
 }
 
-/// What the Nuxt CLI says to a host it doesn't know (see `nuxt_retry`).
+/// What the Nuxt CLI says to a host it doesn't know (see `page_as_localhost`).
 const NUXT_FORBIDDEN: &[u8] = b"Forbidden: this host is not allowed. Pass it to `--host`";
 
 /// While Nuxt is still starting (and when its config fails to load), its CLI
 /// answers the page itself with a loading or error screen, but only for a
 /// `Host` it knows; `<site>.test` gets a plain 403. That page is asked for
 /// again as the site's `.localhost` twin. Once the app is up it answers
-/// every request with the site's own name. Only a `GET` for a page.
-fn nuxt_retry(req: &Request<Incoming>, host: &str) -> Option<Request<Full<Bytes>>> {
+/// every request with the site's own name. Only a `GET` for a page. Servers
+/// LocDev didn't start get the same second chance (`outside`).
+fn page_as_localhost(req: &Request<Incoming>, host: &str) -> Option<Request<Full<Bytes>>> {
     let page = req.method() == hyper::Method::GET
         && req
             .headers()

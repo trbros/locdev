@@ -468,3 +468,149 @@ async fn nuxt_shows_its_loading_page_under_the_sites_name() {
     let data = exchange(proxy, ask("application/json")).await;
     assert!(data.contains("Forbidden: this host"), "{data}");
 }
+
+/// A proxy with `forwards` and `<port>.test` on, and its table.
+async fn start_outside(forwards: Vec<Route>) -> (u16, Arc<Routes>) {
+    let table = Arc::new(Routes::default());
+    table.set_forwards(forwards);
+    table.set_port_names(true);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(Proxy::new(table.clone()).serve(listener));
+    (port, table)
+}
+
+#[tokio::test]
+async fn serves_any_port_by_name_or_number() {
+    let upstream = echo_upstream().await;
+    let (proxy, table) = start_outside(vec![Route::outside("shop", upstream)]).await;
+    table.set_own_ports(vec![proxy]);
+
+    for host in [
+        "shop.test".to_string(),
+        "api.shop.localhost".into(),
+        format!("{upstream}.test"),
+    ] {
+        let response = get(proxy, &host).await;
+        assert!(response.starts_with("HTTP/1.1 200"), "{host}: {response}");
+        assert!(response.contains(&format!("host: {host}")), "{response}");
+    }
+    // Its own port would send the request around forever.
+    let own = get(proxy, &format!("{proxy}.test")).await;
+    assert!(own.starts_with("HTTP/1.1 404"), "{own}");
+    let system = get(proxy, "22.test").await;
+    assert!(system.starts_with("HTTP/1.1 404"), "{system}");
+
+    table.set_port_names(false);
+    let off = get(proxy, &format!("{upstream}.test")).await;
+    assert!(off.starts_with("HTTP/1.1 404"), "{off}");
+}
+
+#[tokio::test]
+async fn a_site_keeps_its_name_over_a_forward() {
+    let (site, other) = (echo_upstream().await, 1);
+    let (proxy, table) = start_outside(vec![Route::outside("shop", other)]).await;
+    table.replace(vec![Route {
+        name: "shop".into(),
+        port: Some(site),
+        ..Default::default()
+    }]);
+    assert!(get(proxy, "shop.test").await.starts_with("HTTP/1.1 200"));
+}
+
+#[tokio::test]
+async fn reaches_servers_on_ipv6_loopback_only() {
+    // Not every machine has IPv6.
+    let Ok(listener) = TcpListener::bind("[::1]:0").await else {
+        return;
+    };
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        read_head(&mut stream).await;
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 3\r\nconnection: close\r\n\r\nsix")
+            .await
+            .unwrap();
+    });
+    let (proxy, _) = start_outside(vec![Route::outside("shop", port)]).await;
+    let response = get(proxy, "shop.test").await;
+    assert!(response.ends_with("six"), "{response}");
+}
+
+#[tokio::test]
+async fn a_dev_server_that_refuses_the_host_sees_localhost() {
+    // Vite's answer, chunked as Node sends it.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            tokio::spawn(async move {
+                let head = read_head(&mut stream).await.to_ascii_lowercase();
+                let (status, body) = if head.contains("host: shop.localhost") {
+                    ("200 OK", format!("hello\n{head}"))
+                } else {
+                    (
+                        "403 Forbidden",
+                        "Blocked request. This host (\"shop.test\") is not allowed.".to_string(),
+                    )
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n{:x}\r\n{body}\r\n0\r\n\r\n",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).await.unwrap();
+            });
+        }
+    });
+    let (proxy, _) = start_outside(vec![Route::outside("shop", port)]).await;
+
+    // A script asked for before any page: the refusal arrives whole.
+    let refused = get(proxy, "shop.test").await;
+    assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
+    assert!(refused.contains("Blocked request. This host (\"shop.test\") is not allowed."));
+
+    let page = request(proxy, "shop.test", "accept: text/html\r\n").await;
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    // From then on, everything (the hot reload's socket checks Origin too).
+    let script = request(proxy, "shop.test", "origin: http://shop.test\r\n").await;
+    assert!(script.starts_with("HTTP/1.1 200"), "{script}");
+    assert!(script.contains("origin: http://shop.localhost"), "{script}");
+}
+
+async fn request(port: u16, host: &str, headers: &str) -> String {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let request = format!("GET / HTTP/1.1\r\nhost: {host}\r\n{headers}connection: close\r\n\r\n");
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).await.unwrap();
+    response
+}
+
+#[tokio::test]
+async fn says_why_a_port_has_no_page() {
+    let silent = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let silent_port = silent.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = silent.accept().await.unwrap();
+            stream.write_all(b"\x15\x03\x01not http").await.unwrap();
+        }
+    });
+    let free = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let free_port = free.local_addr().unwrap().port();
+    drop(free);
+    let (proxy, _) = start_outside(vec![
+        Route::outside("db", silent_port),
+        Route::outside("shop", free_port),
+    ])
+    .await;
+
+    let nobody = get(proxy, "shop.test").await;
+    assert!(nobody.starts_with("HTTP/1.1 502"), "{nobody}");
+    assert!(nobody.contains(&format!("Nothing on port {free_port}")));
+    let odd = get(proxy, "db.test").await;
+    assert!(odd.starts_with("HTTP/1.1 502"), "{odd}");
+    assert!(odd.contains("didn't answer"), "{odd}");
+}

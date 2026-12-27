@@ -4301,3 +4301,117 @@ async fn default_versions_reach_the_terminal() {
         "alias ll='ls -l'\n"
     );
 }
+
+/// A port of a program LocDev doesn't run: a name, HTTPS, and still there
+/// after a restart.
+#[tokio::test]
+async fn forwards_a_port_of_another_program() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    // A web server of somebody else's.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 2048];
+            let _ = stream.read(&mut buf).await;
+            let _ = stream
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nhello",
+                )
+                .await;
+        }
+    });
+    async fn get(proxy: u16, host: &str) -> String {
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", proxy))
+            .await
+            .unwrap();
+        let request = format!("GET / HTTP/1.1\r\nhost: {host}\r\nconnection: close\r\n\r\n");
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await.unwrap();
+        response
+    }
+    async fn forwards(
+        daemon: &Daemon,
+        request: Request,
+    ) -> Result<locdev_core::forward::ForwardStatus, IpcError> {
+        match daemon.call(request).await? {
+            Response::Forwards(status) => Ok(status),
+            other => panic!("{other:?}"),
+        }
+    }
+    async fn proxy_port(daemon: &Daemon) -> u16 {
+        match daemon.call(Request::Status).await.unwrap() {
+            Response::Status(status) => status.proxy.port.unwrap(),
+            other => panic!("{other:?}"),
+        }
+    }
+    let set = |port: u16, name: Option<&str>| Request::ForwardSet {
+        port,
+        name: name.map(Into::into),
+    };
+
+    let daemon = Daemon::start().await;
+    let proxy = proxy_port(&daemon).await;
+    // The number alone needs nothing.
+    let bare = get(proxy, &format!("{port}.test")).await;
+    assert!(bare.ends_with("hello"), "{bare}");
+
+    let status = forwards(&daemon, Request::ForwardList).await.unwrap();
+    assert!(status.forwards.is_empty());
+    let open = status.open.iter().find(|o| o.port == port).expect("listed");
+    assert!(open.process.is_some());
+    assert!(!status.open.iter().any(|o| o.port == proxy), "not LocDev's");
+
+    let status = forwards(&daemon, set(port, Some("shop"))).await.unwrap();
+    let shop = &status.forwards[0];
+    assert_eq!(shop.domain, "shop.test");
+    assert!(shop.listening);
+    assert!(
+        shop.https_url
+            .as_deref()
+            .is_some_and(|u| u.starts_with("https://shop.test"))
+    );
+    assert!(get(proxy, "shop.test").await.ends_with("hello"));
+
+    for (port, name) in [(proxy, "loop"), (port, "8001"), (0, "zero"), (port, "a b")] {
+        assert!(
+            forwards(&daemon, set(port, Some(name))).await.is_err(),
+            "{name}"
+        );
+    }
+
+    // A site can't take the name, nor a forward a site's.
+    let dir = tempfile::tempdir().unwrap();
+    let add = |name: &str| Request::AddProject {
+        path: dir.path().to_path_buf(),
+        name: Some(name.into()),
+        command: Some("true".into()),
+        port: None,
+        auto_start: false,
+    };
+    let taken = daemon.call(add("shop")).await.unwrap_err();
+    assert!(taken.to_string().contains("already serves port"), "{taken}");
+    daemon.call(add("blog")).await.unwrap();
+    assert!(forwards(&daemon, set(port, Some("blog"))).await.is_err());
+
+    let daemon = Daemon::start_in(daemon.stop()).await;
+    let proxy = proxy_port(&daemon).await;
+    assert!(get(proxy, "shop.test").await.ends_with("hello"));
+
+    // The same name on another port moves; removing it leaves the program.
+    let status = forwards(&daemon, set(port - 1, Some("shop")))
+        .await
+        .unwrap();
+    assert_eq!(status.forwards.len(), 1);
+    assert_eq!(status.forwards[0].forward.port, port - 1);
+    let gone = Request::ForwardRemove {
+        name: "shop".into(),
+    };
+    let status = forwards(&daemon, gone.clone()).await.unwrap();
+    assert!(status.forwards.is_empty());
+    assert!(forwards(&daemon, gone).await.is_err());
+    assert!(get(proxy, "shop.test").await.starts_with("HTTP/1.1 404"));
+}

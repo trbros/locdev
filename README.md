@@ -142,7 +142,7 @@ Use `locdev --help` and `locdev <command> --help` for exact arguments. The [comp
 | --- | --- |
 | Daemon and diagnostics | `version`, `status`, `start`, `stop`, `restart`, `doctor` |
 | Sites and discovery | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
-| Network and certificates | `domain`, `subdomain`, `route`, `dns`, `tls`, `tunnel` |
+| Network and certificates | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
 | Runtimes | `runtime`, `tools` |
 | Services and data | `service`, `db`, `env`, `mail` |
 | Development tools | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |

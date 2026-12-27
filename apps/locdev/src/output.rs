@@ -28,6 +28,7 @@ mod deploy;
 mod editor;
 mod email;
 mod env;
+mod forward;
 mod git;
 mod lan;
 mod mail;

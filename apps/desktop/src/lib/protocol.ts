@@ -315,6 +315,42 @@ export interface LanStatus {
   connected: boolean;
 }
 
+/** A `.test` name for a port of a program LocDev doesn't run (`locdev forward`). */
+export interface ForwardView {
+  name: string;
+  port: number;
+  domain: string;
+  url: string | null;
+  https_url: string | null;
+  listening: boolean;
+  /** The container or program behind it, when known. */
+  source: string | null;
+}
+
+/** A port something on this computer listens on. */
+export interface OpenPort {
+  port: number;
+  process: string | null;
+  container: string | null;
+  image: string | null;
+  /** A free name for it. */
+  suggested: string;
+  /** `https://8001.test`, when the port has an address of its own. */
+  url: string | null;
+  /** Probably a web server. */
+  web: boolean;
+}
+
+export interface ForwardStatus {
+  forwards: ForwardView[];
+  open: OpenPort[];
+}
+
+export type ForwardRequest =
+  | { type: "forward_list" }
+  | { type: "forward_set"; port: number; name?: string | null }
+  | { type: "forward_remove"; name: string };
+
 /** A site's README, as its overview shows it. */
 export interface Readme {
   /** Relative to the site's folder. */
@@ -1084,6 +1120,7 @@ export type Request =
   | PhpRequest
   | TunnelRequest
   | LanRequest
+  | ForwardRequest
   | { type: "site_readme"; site: string }
   | UpdateRequest
   | EditorRequest
@@ -1116,6 +1153,7 @@ export type Response =
   | PhpResponse
   | TunnelResponse
   | ({ type: "lan_shares" } & LanStatus)
+  | ({ type: "forwards" } & ForwardStatus)
   | { type: "readme"; readme: Readme | null }
   | UpdateResponse
   | EditorResponse

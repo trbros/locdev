@@ -14,6 +14,7 @@ import { handleScaffold } from "./mock-scaffold";
 import { handleMail } from "./mock-mail";
 import { handlePark } from "./mock-park";
 import { handlePhp } from "./mock-php";
+import { handleForward } from "./mock-forward";
 import { handleLan, README } from "./mock-lan";
 import { handleTunnels } from "./mock-tunnels";
 import { handleDebug } from "./mock-debug";
@@ -617,6 +618,11 @@ async function handle(req: Request): Promise<Response> {
     case "lan_stop":
       if (req.type !== "lan_list") await delay(200);
       return handleLan(req);
+    case "forward_list":
+    case "forward_set":
+    case "forward_remove":
+      if (req.type !== "forward_list") await delay(200);
+      return handleForward(req, (name) => projects.some((p) => p.name === name));
     case "install_runtime": {
       const releases = req.kind === "php" ? phpCatalog : (TOOL_CATALOG[req.kind] ?? catalog);
       const release =

@@ -711,6 +711,87 @@
           "notes": []
         },
         {
+          "usage": "locdev forward",
+          "name": "forward",
+          "about": "Serve a port that is already in use at a .test address with HTTPS: a Docker container, a server in a terminal",
+          "details": "Serve a port that is already in use at a .test address with HTTPS: a Docker container, a server in a terminal.\n\n`locdev forward 8001 shop` answers at https://shop.test. Without a name, one comes from the container or the folder. `https://8001.test` works by itself, with nothing to set up.",
+          "aliases": [],
+          "args": [
+            {
+              "name": "<port>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "The port something listens on (8001). Without it, lists what is open",
+              "default": null
+            },
+            {
+              "name": "<name>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "Becomes <name>.test. A name already in use takes the new port",
+              "default": null
+            }
+          ],
+          "since": "0.21",
+          "privileged": false,
+          "examples": [
+            "locdev forward",
+            "locdev forward 8001",
+            "locdev forward 8001 shop"
+          ],
+          "notes": [
+            "For what LocDev doesn't run: a Docker container, a server started in a terminal. It is never started, stopped or changed. Without a name, `https://8001.test` already works (ports 1024 and up); `port_names = false` in config.toml's [proxy] turns that off. The port has to speak plain HTTP."
+          ]
+        },
+        {
+          "usage": "locdev forward list",
+          "name": "forward list",
+          "about": "Ports with a name, and the open ones that could get one",
+          "details": null,
+          "aliases": [
+            "ls"
+          ],
+          "args": [
+            {
+              "name": "--all",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Also databases and system services",
+              "default": null
+            }
+          ],
+          "since": "0.21",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev forward remove",
+          "name": "forward remove",
+          "about": "Stop serving a port at <name>.test. What listens there keeps running",
+          "details": null,
+          "aliases": [
+            "rm"
+          ],
+          "args": [
+            {
+              "name": "<name>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.21",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
           "usage": "locdev editor",
           "name": "editor",
           "about": "The code editor sites and files open in (VS Code, Cursor, Zed, JetBrains…)",

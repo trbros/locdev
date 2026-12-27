@@ -38,6 +38,35 @@ La desinstalación solo quita lo que lleva la marca `Managed by LocDev`.
 
 Mientras `*.test` no resuelve, las URL de los sitios usan `.localhost`, que Chrome, Firefox, Safari y Edge resuelven a la máquina local por su cuenta. El proxy atiende ambos sufijos: `blog.test` y `blog.localhost` llegan al mismo sitio.
 
+## Lo que ya corre en un puerto
+
+Un contenedor de Docker, un servidor que iniciaste en una terminal, cualquier programa con una página web en un puerto: LocDev pone delante una dirección `.test` con HTTPS, y tú sigues iniciándolo como siempre.
+
+**El número del puerto ya es una dirección.** Con `*.test` configurado, `https://8001.test` abre lo que corre en el puerto 8001. No hay que añadir nada.
+
+**Un nombre es más fácil de recordar.** En **Herramientas → Puertos locales** o en la terminal:
+
+```bash
+locdev forward                  # lo que está abierto en este equipo
+locdev forward 8001 shop        # https://shop.test → puerto 8001
+locdev forward 8001             # el nombre sale del contenedor o de la carpeta
+locdev forward remove shop      # el programa sigue en marcha
+```
+
+![Puertos locales: tus direcciones y lo que está abierto en este equipo.](screenshot:ports)
+
+- LocDev nunca inicia, detiene ni cambia el programa. La dirección se mantiene cuando se detiene y vuelve a funcionar cuando regresa.
+- Los contenedores aparecen con el nombre que les da Docker. En Compose, el puerto tiene que estar publicado (`ports: ["8001:80"]`).
+- Los WebSockets y todos los subdominios (`api.shop.test`) van al mismo puerto.
+- Los servidores de desarrollo de Vite y webpack rechazan los nombres que no conocen. Cuando eso pasa, LocDev vuelve a pedir como `shop.localhost`, que sí aceptan.
+- El puerto tiene que hablar HTTP simple. Un servidor que solo responde por HTTPS no funciona.
+- Los puertos por debajo de 1024 y los que bloquean los navegadores (6000, por ejemplo) solo funcionan con un nombre.
+
+> [!TIP]
+> Algunas aplicaciones guardan su propia dirección en la configuración y la usan en los enlaces, como WordPress (`WP_HOME`) y Laravel (`APP_URL`). Cámbiala por `https://shop.test`. Si la aplicación sigue generando enlaces `http://`, haz que confíe en el proxy (`X-Forwarded-Proto`).
+
+Para desactivar los números de puerto, usa `port_names = false` en el [`[proxy]`](/docs/configuration) de `config.toml`.
+
 ## Conflictos con otras herramientas
 
 Si otra herramienta también reclama `.test` (por ejemplo un `yerd-test.conf` o `valet.conf` en systemd-resolved), LocDev muestra el archivo como conflicto, **pero nunca lo edita**. Con dos servidores para el mismo dominio, las consultas pueden volverse lentas o llegar a la herramienta equivocada; elimina el archivo de la otra si ya no la usas.
@@ -51,7 +80,7 @@ El `doctor` resuelve un nombre aleatorio (`locdev-probe-<n>.test`) a través del
 - `not resolving`: aún no configurado.
 
 > [!NOTE]
-> Vite bloquea los hosts desconocidos por defecto. En los procesos que inicia LocDev, se permiten los nombres del sitio (`blog.test` y `.blog.test`) mediante la variable `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, sin tocar `vite.config`. Si ejecutas Vite fuera de LocDev, agrega `server: { allowedHosts: [".test"] }`. `.localhost` siempre está permitido.
+> Vite bloquea los hosts desconocidos por defecto. En los procesos que inicia LocDev, se permiten los nombres del sitio (`blog.test` y `.blog.test`) mediante la variable `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, sin tocar `vite.config`. Si ejecutas Vite fuera de LocDev, da una [dirección](#lo-que-ya-corre-en-un-puerto) a su puerto o agrega `server: { allowedHosts: [".test"] }`. `.localhost` siempre está permitido.
 
 ## Windows
 

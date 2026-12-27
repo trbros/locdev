@@ -376,6 +376,12 @@ async function capture(locale, theme) {
   await shot("installers");
   await page
     .getByRole("navigation", { name: L("Main") })
+    .getByRole("button", { name: L("Local ports") })
+    .click();
+  await page.waitForTimeout(500);
+  await shot("ports");
+  await page
+    .getByRole("navigation", { name: L("Main") })
     .getByRole("button", { name: L("Tunnels") })
     .click();
   await page.waitForTimeout(500);

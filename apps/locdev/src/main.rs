@@ -8,6 +8,7 @@ mod dns;
 mod editor;
 mod email;
 mod env;
+mod forward;
 mod lan;
 mod mail;
 mod observe;
@@ -115,6 +116,13 @@ enum Command {
     /// Open a site on your phone: devices on the same Wi-Fi reach it at this computer's address.
     #[command(subcommand)]
     Lan(lan::LanCommand),
+    /// Serve a port that is already in use at a .test address with HTTPS: a Docker container, a server in a terminal.
+    ///
+    /// `locdev forward 8001 shop` answers at https://shop.test. Without a
+    /// name, one comes from the container or the folder. `https://8001.test`
+    /// works by itself, with nothing to set up.
+    #[command(args_conflicts_with_subcommands = true)]
+    Forward(forward::ForwardArgs),
     /// The Debug Center: exceptions, dumps, log errors, HTTP 5xx and process failures of your sites.
     #[command(subcommand)]
     Debug(debug::DebugCommand),
@@ -738,6 +746,7 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Subdomain(command) => return subdomain::run(command, &paths, out).await,
         Command::Park(args) => return park::run(args, &paths, out).await,
         Command::Php(command) => return php::run(command, &paths, out).await,
+        Command::Forward(args) => return forward::run(args, &paths, out).await,
         Command::Lan(command) => return lan::run(command, &paths, out).await,
         Command::Tunnel(command) => return tunnel::run(command, &paths, out).await,
         Command::Editor(command) => return editor::run(command, &paths, out).await,

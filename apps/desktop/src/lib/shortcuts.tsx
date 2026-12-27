@@ -107,7 +107,7 @@ export const SHORTCUTS: ShortcutDef[] = [
 
   { id: "tool:cli", category: "terminal", label: t("Open {page}", { page: tool("cli").label }), defaults: [] },
 
-  ...["new-project", "installers", "database", "mailbox", "tunnels", "actions"].map((id) => ({
+  ...["new-project", "installers", "database", "mailbox", "ports", "tunnels", "actions"].map((id) => ({
     id: `tool:${id}`,
     category: "tools" as const,
     label: t("Open {page}", { page: tool(id).label }),

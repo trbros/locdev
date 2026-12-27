@@ -551,6 +551,23 @@ await step("php settings: change a value, review the diff, apply, sites restart"
   await page.getByRole("dialog").getByText("Advanced configuration · PHP 8.4").waitFor({ timeout: 3000 });
   await press("Escape");
 });
+await step("local ports: name a container's port, refuse a site's name, remove", async () => {
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Local ports" }).click();
+  await page.getByText("reports.test", { exact: true }).waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Give it a name: port 8001" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("acme-shop");
+  await dialog.getByRole("button", { name: "Create address" }).click();
+  await dialog.getByText("a project named 'acme-shop' already exists").waitFor({ timeout: 3000 });
+  await dialog.getByLabel("Name").fill("billing");
+  await press("Enter");
+  await page.getByText("Port 8001 is at billing.test").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Open billing.test" }).waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Show databases and system services (1)" }).click();
+  await page.getByText("billing-db-1").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Remove billing.test" }).click();
+  await page.getByText("billing.test no longer goes to a port").waitFor({ timeout: 3000 });
+});
 await step("tunnels: share a running site with e-mail protection, see the address, stop", async () => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Tunnels" }).click();
   await page.getByText("https://calm-fox-river.trycloudflare.com").waitFor({ timeout: 3000 });

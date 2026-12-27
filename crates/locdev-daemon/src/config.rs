@@ -215,6 +215,8 @@ pub struct ProxyConfig {
     pub http_port: u16,
     /// Used when `http_port` is taken or needs privileges we don't have.
     pub fallback_port: u16,
+    /// `<port>.test` answers for any port of this computer, with no forward.
+    pub port_names: bool,
 }
 
 impl Default for ProxyConfig {
@@ -223,6 +225,7 @@ impl Default for ProxyConfig {
             enabled: true,
             http_port: 80,
             fallback_port: 7080,
+            port_names: true,
         }
     }
 }

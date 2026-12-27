@@ -142,7 +142,7 @@ Use `locdev --help` e `locdev <comando> --help` para consultar os argumentos exa
 | --- | --- |
 | Daemon e diagnóstico | `version`, `status`, `start`, `stop`, `restart`, `doctor` |
 | Sites e descoberta | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
-| Rede e certificados | `domain`, `subdomain`, `route`, `dns`, `tls`, `tunnel` |
+| Rede e certificados | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
 | Runtimes | `runtime`, `tools` |
 | Serviços e dados | `service`, `db`, `env`, `mail` |
 | Ferramentas de desenvolvimento | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |

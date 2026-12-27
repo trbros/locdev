@@ -15,6 +15,7 @@ end = 8999
 enabled = true
 http_port = 80      # usada se estiver livre e permitida
 fallback_port = 7080
+port_names = true   # https://8001.test abre a porta 8001 deste computador
 
 [dns]
 enabled = true

@@ -142,7 +142,7 @@ locdev doctor
 | --- | --- |
 | デーモンと診断 | `version`, `status`, `start`, `stop`, `restart`, `doctor` |
 | サイトと検出 | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
-| ネットワークと証明書 | `domain`, `subdomain`, `route`, `dns`, `tls`, `tunnel` |
+| ネットワークと証明書 | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
 | ランタイム | `runtime`, `tools` |
 | サービスとデータ | `service`, `db`, `env`, `mail` |
 | 開発ツール | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |

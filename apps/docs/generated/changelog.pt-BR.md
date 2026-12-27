@@ -8,6 +8,18 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
+## [0.22.0] - 2026-12-27
+
+App 0.22.0 com daemon e CLI 0.21.0.
+
+### Adicionado
+
+- **Um endereço para o que já roda em uma porta**: um contêiner do Docker ou
+  um servidor iniciado no terminal abre em um endereço `.test` com HTTPS, sem
+  o LocDev precisar rodá-lo. O número funciona sozinho (`https://8001.test`),
+  e Ferramentas → Portas locais ou `locdev forward 8001 shop` dão um nome a
+  ele. A lista de portas abertas mostra o nome de cada contêiner ou programa.
+
 ## [0.21.0] - 2026-12-25
 
 App 0.21.0 com daemon e CLI 0.20.0.
