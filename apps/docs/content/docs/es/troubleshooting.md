@@ -37,7 +37,7 @@ locdev reload acme
 
 ## Puertos y proxy
 
-Doctor distingue el puerto del proyecto de los puertos del proxy. Si 80/443 están ocupados, la configuración predeterminada permite usar 7080/7443 como alternativa. Usa el puerto indicado por el app; una URL sin puerto explícito puede apuntar a otro servidor.
+Doctor distingue el puerto del proyecto de los puertos del proxy. Si 80/443 están ocupados, la configuración predeterminada permite usar 7080/7443 como alternativa. Usa el puerto indicado por el app; una URL sin puerto explícito puede apuntar a otro servidor. Doctor dice qué programa ocupa el puerto 80 o 443.
 
 Revisa [Configuración](/docs/configuration) antes de cambiar puertos. Detén otro servidor solo si sabes a quién pertenece; no interrumpas procesos desconocidos ni apliques privilegios automáticamente.
 

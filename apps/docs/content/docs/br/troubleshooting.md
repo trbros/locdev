@@ -37,7 +37,7 @@ locdev reload acme
 
 ## Portas e proxy
 
-O Doctor diferencia a porta do servidor do projeto das portas do proxy. Se 80/443 estiverem ocupadas, a configuração padrão permite fallback para 7080/7443. Use a porta efetivamente indicada pelo app; não presuma que a URL sem porta aponta para o LocDev.
+O Doctor diferencia a porta do servidor do projeto das portas do proxy. Se 80/443 estiverem ocupadas, a configuração padrão permite fallback para 7080/7443. Use a porta efetivamente indicada pelo app; não presuma que a URL sem porta aponta para o LocDev. O Doctor diz qual programa ocupa a porta 80 ou 443.
 
 Revise [Configuração](/docs/configuration) antes de mudar portas. Encerre outro servidor somente se você souber a quem ele pertence; não interrompa processos desconhecidos nem aplique privilégios automaticamente.
 

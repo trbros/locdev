@@ -66,7 +66,7 @@ Open the URL shown by `locdev domain blog`. Use the desktop app for the same ope
 
 | Area | Included |
 | --- | --- |
-| [Sites and frameworks](https://locdev.app/en/docs/sites) | Framework detection, project registration, monitored folders, site tabs, per-site domains, subdomains, custom commands, process logs and your preferred editor. Static HTML is served by LocDev itself. |
+| [Sites and frameworks](https://locdev.app/en/docs/sites) | Framework detection, project registration, monitored folders, site tabs, per-site domains, subdomains, custom commands, process logs and your preferred editor. Static HTML is served by LocDev itself. A Docker container or any other server already on a port can have a `.test` address too. |
 | [Runtimes and PHP](https://locdev.app/en/docs/runtimes) | Node.js and PHP per site; installed-version detection, defaults, project pins and terminal shims. npm, pnpm, Yarn, Bun and Composer integrations. PHP settings with diff, backup and validation; required and recommended extension diagnostics. |
 | [New projects and installers](https://locdev.app/en/docs/new-project) | Official framework installers where available, with a command preview and interactive terminal. Laravel starter-kit options, runtime selection, optional database creation and site registration. Minimal initial files for stacks without a suitable generator. |
 | [Services and databases](https://locdev.app/en/docs/services) | PostgreSQL, MariaDB/MySQL, MongoDB, Redis and Valkey instances with separate data, ports, logs and cold backups. Verified downloads where the publisher provides checksums; system package-manager integrations for other installations. |

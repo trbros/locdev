@@ -24,7 +24,6 @@ App 0.22.0 con daemon y CLI 0.21.0.
   servidor en una carpeta de proyecto empieza a responder, la app se abre y le
   ofrece una dirección, una vez por servidor. Se desactiva en Herramientas →
   Puertos locales o con `locdev forward ask off`.
-
 - **Prepara este equipo**: el primer `locdev start` y el Dashboard muestran lo
   que falta configurar (`.test`, HTTPS, puertos 80 y 443), y
   `locdev doctor --fix` lo hace contigo, preguntando antes de cada cambio.
