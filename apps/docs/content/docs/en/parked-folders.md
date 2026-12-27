@@ -55,6 +55,29 @@ These can't be parked:
 - a folder inside a parked one, or one that contains a parked folder (each project can only be found one way);
 - the root of a drive.
 
+## Coming from Laragon, Herd, Valet or XAMPP
+
+LocDev looks for the folders where these tools keep their sites and offers them on the Dashboard, in `locdev doctor` and in `locdev doctor --fix`. Accepting only parks the folder: files stay where they are and the other tool's settings aren't changed.
+
+| Tool       | Folder LocDev looks in                                               |
+| ---------- | -------------------------------------------------------------------- |
+| Laragon    | `C:\laragon\www`                                                     |
+| Herd       | `~/Herd` and the folders parked in Herd                              |
+| Valet      | The folders parked in Valet                                          |
+| XAMPP      | `C:\xampp\htdocs`, `/opt/lampp/htdocs`, `/Applications/XAMPP/htdocs` |
+| WampServer | `C:\wamp64\www`                                                      |
+| MAMP       | `C:\MAMP\htdocs`, `/Applications/MAMP/htdocs`                        |
+
+If the tool is somewhere else, park the folder yourself: `locdev park "D:\laragon\www"`.
+
+Both tools want ports 80 and 443 and the `.test` domain, and only one program at a time can have them. To switch:
+
+1. Stop the other tool, and turn off its automatic start.
+2. Run `locdev restart`, so LocDev takes ports 80 and 443.
+3. Run `locdev doctor --fix` and accept `.test`, HTTPS and the folder.
+
+Databases aren't moved: export them from the old tool and import them into a LocDev [service](/docs/services). Until the switch, sites answer at `http://name.localhost:7080`.
+
 ## Rules
 
 ![Park a folder](screenshot:park-folder)

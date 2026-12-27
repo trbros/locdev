@@ -11,12 +11,32 @@ locdev status
 
 ```text
 ● daemon running  pid 41628 · up 3s
-  version   0.6.0 (protocol 2)
+  version   0.21.0 (protocol 2)
   projects  0 registered, 0 running
   proxy     127.0.0.1:80 · *.localhost
   dns       127.0.0.1:10053 · *.test not resolving
   https     127.0.0.1:443 · CA not trusted (locdev tls trust)
 ```
+
+Na primeira vez, o `locdev start` também verifica o computador e mostra o que falta configurar:
+
+```text
+First time here. To get this computer ready:
+
+i Local CA           not trusted yet, so browsers warn on https://
+                     → locdev tls trust
+i .test resolver     not set up yet; http://<site>.localhost works meanwhile
+                     → locdev dns install
+i Sites from Herd    4 folders in /Users/ana/Herd; LocDev can serve them where they are, without changing the files
+                     → locdev park /Users/ana/Herd
+```
+
+O `locdev doctor --fix` passa por cada item com você, perguntando antes de cada alteração. No app, os mesmos passos ficam no Dashboard.
+
+![Os primeiros passos: o que está pronto, o que falta e o botão de cada um.](screenshot:first-steps)
+
+> [!TIP]
+> Vindo do Laragon, Herd, Valet ou XAMPP? O LocDev encontra os projetos deles e os serve onde estão: [como trocar](/docs/parked-folders#vindo-do-laragon-herd-valet-ou-xampp).
 
 ## 2. Registre um projeto
 
@@ -49,7 +69,7 @@ Os dois comandos mostram exatamente o que será executado e pedem confirmação 
 locdev doctor
 ```
 
-O `doctor` aponta portas ocupadas, resolvedor não configurado, CA não confiável e ferramentas ausentes, cada item com o comando que resolve.
+O `doctor` verifica as portas (e quem as ocupa), as permissões das pastas, o domínio `.test`, o HTTPS e os runtimes, cada item com o comando que resolve. O `locdev doctor --fix` roda esses comandos para você, perguntando antes de cada um. Veja [Solução de problemas](/docs/doctor).
 
 ## Próximos passos
 

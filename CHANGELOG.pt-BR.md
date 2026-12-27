@@ -24,6 +24,26 @@ App 0.22.0 com daemon e CLI 0.21.0.
   endereço, uma vez por servidor. Para desligar, use Ferramentas → Portas
   locais ou `locdev forward ask off`.
 
+- **Prepare este computador**: o primeiro `locdev start` e o Dashboard mostram o
+  que falta configurar (`.test`, HTTPS, portas 80 e 443), e o
+  `locdev doctor --fix` faz isso com você, perguntando antes de cada alteração.
+- **Vindo de outra ferramenta**: o LocDev encontra os sites do Laragon, Herd,
+  Valet, XAMPP, WampServer e MAMP e os serve onde estão, sem mexer nos
+  arquivos.
+
+### Alterado
+
+- O Doctor diz qual programa ocupa a porta 80 ou 443, verifica todas as pastas
+  do LocDev e se ele pode ler cada projeto, e no app tem um botão ao lado do
+  que consegue resolver.
+
+### Corrigido
+
+- O Doctor avisava que faltava PHP, Composer, Node.js ou npm mesmo quando o
+  LocDev já o tinha instalado.
+- A interface de terminal perdia as barras invertidas de um caminho do Windows
+  entre aspas.
+
 ## [0.21.0] - 2026-12-25
 
 App 0.21.0 com daemon e CLI 0.20.0.

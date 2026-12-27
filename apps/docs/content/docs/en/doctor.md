@@ -8,24 +8,36 @@ locdev doctor
 
 ![Doctor](screenshot:doctor)
 
+## Fix what LocDev can fix
+
+```bash
+locdev doctor --fix
+```
+
+It starts the daemon if it's stopped, goes through the checks that a LocDev command solves (the `.test` domain, HTTPS, a missing runtime, [sites from another tool](/docs/parked-folders#coming-from-laragon-herd-valet-or-xampp)) and asks before each change. Refusing one moves on to the next, and the checks run again at the end. What needs you, such as a port to free, stays in the list with its instructions.
+
+The first `locdev start` on a computer runs the same checks by itself and shows only what is left to set up. In the app, those steps are on the [Dashboard](/docs/app#first-steps), and **Tools → Doctor** has a button next to each check it can solve.
+
 ## What is checked
 
 | Check                         | What it means                                                                                                                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Daemon                        | Whether the CLI can talk to `locdevd`, and whether the protocol versions match.                                                                                                    |
-| Configuration folder          | Whether the config folder is writable.                                                                                                                                             |
+| LocDev folders                | Whether LocDev can write to its config, data, log and runtime folders.                                                                                                             |
+| Project permissions           | Whether LocDev is allowed to read each project folder.                                                                                                                             |
 | Project folders               | Whether the registered folders still exist.                                                                                                                                        |
 | HTTP proxy / HTTPS proxy      | Whether the proxy is listening and whether it had to fall back to the fallback port (and why).                                                                                     |
-| HTTP port 80 / HTTPS port 443 | Whether the ports are free, used by another program or by LocDev itself.                                                                                                           |
+| HTTP port 80 / HTTPS port 443 | Whether the ports are free, used by LocDev itself or by another program, and which one.                                                                                            |
 | Local CA                      | Whether the system trusts the local CA.                                                                                                                                            |
 | Browser certificate stores    | Whether Chrome/Firefox (Linux) trust the CA.                                                                                                                                       |
 | DNS server                    | Whether the `*.test` server is up.                                                                                                                                                 |
 | .test resolver                | Where `*.test` really goes: LocDev, another tool or nowhere.                                                                                                                       |
-| PHP, Composer, Node.js, npm   | Whether the tools are on `PATH` (and whether a registered site needs them).                                                                                                        |
+| PHP, Composer, Node.js, npm   | Whether LocDev or the system has them, and whether a registered site needs one that is missing.                                                                                    |
 | Each site's runtimes          | A pinned version that isn't installed, a version outside the range the project declares, a version the publisher no longer supports, a package manager that needs a newer runtime. |
 | Each runtime's default        | Whether the default set in `runtimes.toml` is still installed.                                                                                                                     |
 | Secrets vault                 | Whether the key of the secret variables vault is reachable (keyring or file).                                                                                                      |
 | Framework definitions         | The definitions revision in use, its source (built-in or downloaded with a verified signature) and the last check.                                                                 |
+| Sites from Laragon, Herd…     | Folders of Laragon, Herd, Valet, XAMPP, WampServer or MAMP that LocDev doesn't serve yet.                                                                                          |
 
 ## Common problems
 
@@ -39,7 +51,11 @@ If it doesn't start, see the daemon log, `logs/locdevd.log` in the data folder (
 
 ### Port 80/443 in use
 
-Another tool (Apache, nginx, Valet, Herd, Yerd…) holds the port. LocDev switches to 7080/7443 and shows it in the status bar. Free the port or change `proxy.http_port` / `tls.https_port`.
+Another tool (Apache, nginx, Valet, Herd, Yerd…) holds the port. LocDev switches to 7080/7443 and shows it in the status bar. `doctor` names the program when the system allows it; when it belongs to another user, it shows the command that finds it. Stop that program (or turn off its automatic start) and run `locdev restart`, or change `proxy.http_port` / `tls.https_port`.
+
+### LocDev can't write to its folders
+
+Usually a LocDev command ran once with `sudo`, and the files it created belong to the administrator. `doctor` lists the folders and the command that gives them back to you. LocDev never needs `sudo`: it asks for administrator rights by itself in the few steps that use them.
 
 ### `*.test → another tool`
 

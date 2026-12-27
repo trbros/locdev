@@ -55,6 +55,29 @@ No se puede monitorear:
 - una carpeta dentro de otra monitoreada, o que contiene una (cada proyecto solo puede encontrarse por un camino);
 - la raíz de un disco.
 
+## Vienes de Laragon, Herd, Valet o XAMPP
+
+LocDev busca las carpetas donde estas herramientas guardan sus sitios y las ofrece en el Dashboard, en `locdev doctor` y en `locdev doctor --fix`. Aceptar solo empieza a monitorear la carpeta: los archivos se quedan donde están y la configuración de la otra herramienta no cambia.
+
+| Herramienta | Carpeta donde busca LocDev                                           |
+| ----------- | -------------------------------------------------------------------- |
+| Laragon     | `C:\laragon\www`                                                     |
+| Herd        | `~/Herd` y las carpetas añadidas en Herd                             |
+| Valet       | Las carpetas añadidas en Valet                                       |
+| XAMPP       | `C:\xampp\htdocs`, `/opt/lampp/htdocs`, `/Applications/XAMPP/htdocs` |
+| WampServer  | `C:\wamp64\www`                                                      |
+| MAMP        | `C:\MAMP\htdocs`, `/Applications/MAMP/htdocs`                        |
+
+Si la herramienta está en otro lugar, indica la carpeta tú mismo: `locdev park "D:\laragon\www"`.
+
+Las dos herramientas quieren los puertos 80 y 443 y el dominio `.test`, y solo un programa a la vez puede tenerlos. Para cambiar:
+
+1. Detén la otra herramienta y desactiva su inicio automático.
+2. Ejecuta `locdev restart`, para que LocDev tome los puertos 80 y 443.
+3. Ejecuta `locdev doctor --fix` y acepta `.test`, HTTPS y la carpeta.
+
+Las bases de datos no se mueven: expórtalas desde la herramienta anterior e impórtalas en un [servicio](/docs/services) de LocDev. Hasta el cambio, los sitios responden en `http://nombre.localhost:7080`.
+
 ## Reglas
 
 ![Monitorear una carpeta](screenshot:park-folder)

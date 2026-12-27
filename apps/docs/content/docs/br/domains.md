@@ -88,7 +88,7 @@ O `doctor` resolve um nome aleatório (`locdev-probe-<n>.test`) pelo sistema e v
 - `not resolving`: ainda não configurado.
 
 > [!NOTE]
-> O Vite bloqueia hosts desconhecidos por padrão. Nos processos que o LocDev inicia, ele libera os nomes do site (`blog.test` e `.blog.test`) pela variável `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, sem mexer no `vite.config`. Se você roda o Vite por fora do LocDev, dê um [endereço](#o-que-já-está-rodando-em-uma-porta) à porta dele ou adicione `server: { allowedHosts: [".test"] }`. O `.localhost` é sempre permitido.
+> O Vite bloqueia hosts desconhecidos por padrão. Nos processos que o LocDev inicia, ele libera os nomes do site (`blog.test` e `.blog.test`) pela variável `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, sem mexer no `vite.config`. Se você roda o Vite por fora do LocDev, dê um [endereço](#o-que-ja-esta-rodando-em-uma-porta) à porta dele ou adicione `server: { allowedHosts: [".test"] }`. O `.localhost` é sempre permitido.
 
 ## Windows
 

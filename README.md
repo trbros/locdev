@@ -81,7 +81,7 @@ Open the URL shown by `locdev domain blog`. Use the desktop app for the same ope
 | [Debug Center](https://locdev.app/en/docs/debug-center) | Process failures, exceptions, error logs, proxy 5xx responses and PHP dumps, grouped into problems with likely causes. Recognizable secrets are redacted before storage; retention is configurable. |
 | [Metrics and Tinker](https://locdev.app/en/docs/metrics) | Proxy request counts, status classes, latency percentiles, busiest paths and recent requests, kept in memory. Laravel Tinker snippets and an interactive console use the site’s PHP and environment. |
 | [Desktop experience](https://locdev.app/en/docs/app) | English, Brazilian Portuguese, Spanish and Japanese; light/dark themes, configurable shortcuts, command palette, tray, background jobs, notifications, updates and accessibility checks. |
-| [Diagnostics and automation](https://locdev.app/en/docs/doctor) | Doctor checks runtimes, proxy, DNS, TLS and integration problems. Optional login startup, offline mode, job cancellation/retry and per-automation settings. |
+| [Diagnostics and automation](https://locdev.app/en/docs/doctor) | Doctor checks ports, permissions, the `.test` domain, HTTPS and runtimes; `locdev doctor --fix` solves what it can and brings over sites from Laragon, Herd, Valet or XAMPP. Optional login startup, offline mode, job cancellation/retry and per-automation settings. |
 
 <a id="documentation"></a>
 

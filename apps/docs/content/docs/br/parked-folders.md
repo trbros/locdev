@@ -55,6 +55,29 @@ Não é possível monitorar:
 - uma pasta dentro de outra monitorada, ou que contém uma (cada projeto só pode ser encontrado por um caminho);
 - a raiz de um disco.
 
+## Vindo do Laragon, Herd, Valet ou XAMPP
+
+O LocDev procura as pastas onde essas ferramentas guardam os sites e as oferece no Dashboard, no `locdev doctor` e no `locdev doctor --fix`. Aceitar só passa a monitorar a pasta: os arquivos ficam onde estão e a configuração da outra ferramenta não muda.
+
+| Ferramenta | Pasta onde o LocDev procura                                          |
+| ---------- | -------------------------------------------------------------------- |
+| Laragon    | `C:\laragon\www`                                                     |
+| Herd       | `~/Herd` e as pastas adicionadas no Herd                             |
+| Valet      | As pastas adicionadas no Valet                                       |
+| XAMPP      | `C:\xampp\htdocs`, `/opt/lampp/htdocs`, `/Applications/XAMPP/htdocs` |
+| WampServer | `C:\wamp64\www`                                                      |
+| MAMP       | `C:\MAMP\htdocs`, `/Applications/MAMP/htdocs`                        |
+
+Se a ferramenta estiver em outro lugar, indique a pasta você mesmo: `locdev park "D:\laragon\www"`.
+
+As duas ferramentas querem as portas 80 e 443 e o domínio `.test`, e só um programa por vez pode ficar com eles. Para trocar:
+
+1. Pare a outra ferramenta e desligue o início automático dela.
+2. Rode `locdev restart`, para o LocDev assumir as portas 80 e 443.
+3. Rode `locdev doctor --fix` e aceite o `.test`, o HTTPS e a pasta.
+
+Os bancos de dados não são movidos: exporte-os da ferramenta antiga e importe-os em um [serviço](/docs/services) do LocDev. Até a troca, os sites respondem em `http://nome.localhost:7080`.
+
 ## Regras
 
 ![Monitorar um diretório](screenshot:park-folder)

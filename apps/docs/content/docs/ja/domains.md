@@ -88,7 +88,7 @@ locdev forward remove shop      # プログラムは動き続ける
 - `not resolving`: まだ設定されていない。
 
 > [!NOTE]
-> Vite はデフォルトで未知のホストをブロックします。LocDev が起動するプロセスでは、`vite.config` を変えずに、変数 `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` でサイトの名前 (`blog.test` と `.blog.test`) を許可します。LocDev の外で Vite を動かす場合は、そのポートに[アドレス](#すでにポートで動いているもの)を付けるか、`server: { allowedHosts: [".test"] }` を追加してください。`.localhost` は常に許可されています。
+> Vite はデフォルトで未知のホストをブロックします。LocDev が起動するプロセスでは、`vite.config` を変えずに、変数 `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` でサイトの名前 (`blog.test` と `.blog.test`) を許可します。LocDev の外で Vite を動かす場合は、そのポートに[アドレス](#すてにホートて動いているもの)を付けるか、`server: { allowedHosts: [".test"] }` を追加してください。`.localhost` は常に許可されています。
 
 ## Windows
 
