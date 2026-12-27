@@ -29,6 +29,7 @@ pub mod scaffold;
 pub mod semver;
 pub mod services;
 pub mod subdomains;
+pub mod transport;
 pub mod tunnel;
 pub mod update;
 
