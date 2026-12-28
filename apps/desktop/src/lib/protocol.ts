@@ -1152,6 +1152,7 @@ export type Response =
   | { type: "starters"; starters: Starter[]; sites_dir?: string | null }
   | { type: "tools"; tools: Tool[] }
   | ({ type: "project_plan" } & ProjectPlan)
+  | ({ type: "project_file" } & ProjectFileView)
   | ({ type: "terminal" } & TerminalInfo)
   | { type: "terminals"; terminals: TerminalInfo[] }
   | ({ type: "terminal_output" } & TerminalOutput)
@@ -3215,6 +3216,10 @@ export type InsightsRequest =
   | { type: "reset_request_metrics"; name: string }
   | { type: "tinker_run"; name: string; code: string }
   | { type: "tinker_open"; name: string }
+  | { type: "project_file"; name: string }
+  | { type: "save_project_file"; name: string }
+  | { type: "setup_project"; name: string }
+  | { type: "project_terminal"; name: string; command?: string | null }
   | { type: "php_extensions"; name: string }
   | { type: "php_modules"; executable: string };
 
@@ -3315,3 +3320,20 @@ export type WebhookResponse =
   | ({ type: "webhook_status" } & WebhookStatus)
   | { type: "webhooks"; webhooks: WebhookSummary[] }
   | ({ type: "webhook" } & WebhookDetail);
+
+/** A site's `locdev.toml` and what `locdev setup` would do (`project_file.rs`). */
+export interface ProjectFileView {
+  file?: {
+    name?: string;
+    command?: string;
+    node?: string;
+    php?: string;
+    env?: string;
+    setup?: string[];
+    services?: Partial<Record<ServiceKind, string>>;
+    processes?: Record<string, string>;
+  } | null;
+  error?: string | null;
+  services: { kind: ServiceKind; version: string; state: "running" | "stopped" | "installed" | "missing" }[];
+  creates_env: boolean;
+}

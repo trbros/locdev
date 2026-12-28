@@ -2374,7 +2374,7 @@
   "{n} server is never asked about.": "Ya no se pregunta por {n} servidor.",
   "{n} servers are never asked about.": "Ya no se pregunta por {n} servidores.",
   "Want to open them at .test addresses with HTTPS? LocDev only points each address at a port: you keep starting and stopping them as you do today.": "¿Quieres abrirlos en direcciones .test con HTTPS? LocDev solo apunta cada dirección a un puerto: tú sigues iniciándolos y deteniéndolos como hasta ahora.",
-  "Set up": "Configurar",
+  "Set up": "Preparar",
   "Add these sites": "Añadir estos sitios",
   ".test addresses": "Direcciones .test",
   "shop.test opens the site in this computer's browsers.": "shop.test abre el sitio en los navegadores de este equipo.",
@@ -2646,5 +2646,14 @@
   "the site isn't running": "el sitio no está en marcha",
   "the site didn't answer in 30 seconds": "el sitio no respondió en 30 segundos",
   "the site closed the connection": "el sitio cerró la conexión",
-  "Give it a copy of the local database, removed with the worktree": "Darle una copia de la base de datos local, que se borra con el worktree"
+  "Give it a copy of the local database, removed with the worktree": "Darle una copia de la base de datos local, que se borra con el worktree",
+  "will be started": "se iniciará",
+  "will be created": "se creará",
+  "install it first, in Services": "instálalo primero, en Servicios",
+  "The site wasn't set up": "El sitio no se preparó",
+  "locdev.toml written in the site's folder": "locdev.toml escrito en la carpeta del sitio",
+  "locdev.toml wasn't written": "No se escribió locdev.toml",
+  "Commit it, and a teammate runs this project with `locdev setup`": "Haz commit y tu equipo ejecuta este proyecto con `locdev setup`",
+  "Write a locdev.toml from this site": "Generar un locdev.toml de este sitio",
+  "What this project asks for. Set up runs the commands below on your computer.": "Lo que pide este proyecto. Preparar ejecuta los comandos de abajo en tu computadora."
 }

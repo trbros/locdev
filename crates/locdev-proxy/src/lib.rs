@@ -320,7 +320,9 @@ impl Proxy {
             tokio::spawn(async move {
                 let service = service_fn(move |req| {
                     let (proxy, site) = (proxy.clone(), site.clone());
-                    async move { Ok::<_, Infallible>(proxy.from_tunnel(req, &site, peer, listen).await) }
+                    async move {
+                        Ok::<_, Infallible>(proxy.tunnel_request(req, &site, peer, listen).await)
+                    }
                 });
                 let result = auto::Builder::new(TokioExecutor::new())
                     .serve_connection_with_upgrades(TokioIo::new(stream), service)
@@ -332,7 +334,7 @@ impl Proxy {
         }
     }
 
-    async fn from_tunnel(
+    async fn tunnel_request(
         &self,
         req: Request<Incoming>,
         site: &str,

@@ -135,6 +135,13 @@ const META: &[Meta] = &[
     meta("list", "sites", "0.1"),
     Meta {
         examples: &[
+            "git clone https://github.com/you/shop && cd shop && locdev setup",
+            "locdev setup --save",
+        ],
+        ..meta("setup", "sites", "0.22")
+    },
+    Meta {
+        examples: &[
             "locdev park",
             "locdev park ~/Development",
             "locdev park ~/Clients --depth 2 --exclude 'archive-*'",

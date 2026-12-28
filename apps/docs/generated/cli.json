@@ -958,6 +958,46 @@
           ]
         },
         {
+          "usage": "locdev setup",
+          "name": "setup",
+          "about": "Get a cloned project running as its locdev.toml says: site, .env, services and setup commands",
+          "details": "Get a cloned project running as its locdev.toml says: site, .env, services and setup commands.\n\nEverything is shown first; the commands come from the repository, so read them as you would its scripts.",
+          "aliases": [],
+          "args": [
+            {
+              "name": "<target>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "A folder or a registered site (defaults to the current directory)",
+              "default": null
+            },
+            {
+              "name": "-y, --yes",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Do not ask for confirmation",
+              "default": null
+            },
+            {
+              "name": "--save",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Write a locdev.toml from the site's current settings instead",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "git clone https://github.com/you/shop && cd shop && locdev setup",
+            "locdev setup --save"
+          ],
+          "notes": []
+        },
+        {
           "usage": "locdev edit",
           "name": "edit",
           "about": "Change a project's settings",

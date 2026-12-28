@@ -18,6 +18,7 @@ mod output;
 mod park;
 mod php;
 mod process;
+mod project_file;
 mod runtime;
 mod scaffold;
 mod services;
@@ -157,6 +158,20 @@ enum Command {
         /// Ask GitHub now instead of using the last answer (kept 6 hours).
         #[arg(long)]
         refresh: bool,
+    },
+    /// Get a cloned project running as its locdev.toml says: site, .env, services and setup commands.
+    ///
+    /// Everything is shown first; the commands come from the repository, so
+    /// read them as you would its scripts.
+    Setup {
+        /// A folder or a registered site (defaults to the current directory).
+        target: Option<String>,
+        /// Do not ask for confirmation.
+        #[arg(short, long)]
+        yes: bool,
+        /// Write a locdev.toml from the site's current settings instead.
+        #[arg(long, conflicts_with = "yes")]
+        save: bool,
     },
     /// Change a project's settings.
     Edit {
@@ -762,6 +777,9 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Config(command) => return config::run(command, &paths, out).await,
         Command::Deploy(command) => return deploy::run(command, &paths, out).await,
         Command::Storage(command) => return storage::run(command, &paths, out).await,
+        Command::Setup { target, yes, save } => {
+            return project_file::setup(&paths, target, yes, save, out).await;
+        }
         Command::Mcp { read_only } => return mcp::run(paths, read_only).await,
         Command::Webhook(command) => return webhook::run(command, &paths, out).await,
         Command::Mail(command) => return mail::run(command, &paths, out).await,

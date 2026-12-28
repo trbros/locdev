@@ -61,6 +61,12 @@ await step("overview: the README, styled", async () => {
   await page.getByRole("button", { name: "Show all" }).click();
   await page.getByRole("heading", { name: "Contributing" }).waitFor({ timeout: 2000 });
 });
+await step("overview: locdev.toml shows its commands, then sets the site up", async () => {
+  await page.locator("li", { hasText: "php artisan migrate --seed" }).waitFor();
+  await page.getByRole("button", { name: "Set up" }).click();
+  await page.getByText("PostgreSQL started").first().waitFor();
+});
+
 await step("overview: installs the version a site asks for", async () => {
   await page.locator("aside li button", { hasText: "landing" }).click();
   await page.getByText("9.12.0 not installed").waitFor({ timeout: 3000 });

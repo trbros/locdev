@@ -14,6 +14,7 @@ const PATHS = [
   ["GET", "/build/assets/app.js"],
 ] as const;
 
+const saved = new Set<string>();
 const reset = new Map<string, number>();
 
 function metrics(site: string): RequestMetrics {
@@ -95,6 +96,34 @@ export function handleInsights(req: Request): Response | null {
           "\r\n\x1b[1;38;5;208m▸ Tinker\x1b[0m\r\n\x1b[2m$ php artisan tinker\x1b[0m\r\n",
           "Psy Shell v0.12.9 (PHP 8.4.12 — cli) by Justin Hileman\r\n",
           "> ",
+        ]),
+      };
+    case "project_file":
+    case "save_project_file":
+      if (req.type === "project_file" && req.name !== "acme-shop" && !saved.has(req.name))
+        return { type: "project_file", file: null, services: [], creates_env: false };
+      saved.add(req.name);
+      return {
+        type: "project_file",
+        file: {
+          name: req.name,
+          node: "22",
+          env: ".env.example",
+          setup: ["composer install", "npm install", "php artisan migrate --seed"],
+          services: { postgres: "17" },
+          processes: { queue: "php artisan queue:work" },
+        },
+        services: [{ kind: "postgres", version: "17", state: "stopped" }],
+        creates_env: true,
+      };
+    case "setup_project":
+    case "project_terminal":
+      return {
+        type: "terminal",
+        ...mockTerminal(`Set up ${req.name}`, [
+          "\r\n\x1b[2m› PostgreSQL started (postgres)\x1b[0m\r\n",
+          "\r\n\x1b[1;38;5;208m▸ Setup\x1b[0m\r\n\x1b[2m$ composer install\x1b[0m\r\n",
+          "\r\n\x1b[2m› Done.\x1b[0m\r\n",
         ]),
       };
     case "php_extensions":
