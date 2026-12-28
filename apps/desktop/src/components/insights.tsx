@@ -407,15 +407,19 @@ export function Worktrees({
   const [create, setCreate] = useState(true);
   const [asSite, setAsSite] = useState(true);
   const [copyEnv, setCopyEnv] = useState(true);
+  const [copyDb, setCopyDb] = useState(false);
   if (trees.isPending) return <Skeleton className="h-32" />;
   if (trees.isError) return <p className="text-sm text-destructive">{errorMessage(trees.error)}</p>;
 
   const add = () =>
     branch.trim() &&
-    run({ op: "worktree_add", branch: branch.trim(), create, site: asSite, copy_env: copyEnv }, () => {
-      setBranch("");
-      trees.refetch();
-    });
+    run(
+      { op: "worktree_add", branch: branch.trim(), create, site: asSite, copy_env: copyEnv, copy_database: copyDb },
+      () => {
+        setBranch("");
+        trees.refetch();
+      },
+    );
 
   return (
     <>
@@ -487,6 +491,7 @@ export function Worktrees({
               [create, setCreate, t("New branch (from the current HEAD)")],
               [asSite, setAsSite, t("Register it as its own site")],
               [copyEnv, setCopyEnv, t("Copy the .env files it lacks")],
+              [copyDb, setCopyDb, t("Give it a copy of the local database, removed with the worktree")],
             ] as const
           ).map(([value, set, label]) => (
             <label key={label} className="flex items-center gap-2 text-[12.5px]">

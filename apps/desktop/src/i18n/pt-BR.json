@@ -2645,5 +2645,6 @@
   "Headers": "Cabeçalhos",
   "the site isn't running": "o site não está rodando",
   "the site didn't answer in 30 seconds": "o site não respondeu em 30 segundos",
-  "the site closed the connection": "o site fechou a conexão"
+  "the site closed the connection": "o site fechou a conexão",
+  "Give it a copy of the local database, removed with the worktree": "Dar a ela uma cópia do banco local, apagada junto com a worktree"
 }

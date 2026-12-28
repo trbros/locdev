@@ -85,6 +85,10 @@ pub struct Project {
         skip_serializing_if = "crate::webhooks::WebhookSettings::is_default"
     )]
     pub webhooks: crate::webhooks::WebhookSettings,
+    /// The database LocDev copied for this branch's working tree; it goes
+    /// away with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch_database: Option<String>,
     /// Which subdomains reach the site and where specific ones go.
     #[serde(
         default,

@@ -281,6 +281,10 @@ pub enum GitOp {
         /// lacks (they aren't in Git, and the site needs them).
         #[serde(default)]
         copy_env: bool,
+        /// Give it a copy of the site's local database, so its migrations
+        /// don't touch the other branches' (`copy_env` comes along).
+        #[serde(default)]
+        copy_database: bool,
     },
     /// Deletes a working tree's folder (and the site LocDev registered for it).
     WorktreeRemove {
