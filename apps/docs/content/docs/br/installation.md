@@ -49,15 +49,30 @@ O app traz a mesma CLI. O `.deb` e o `.rpm` já a põem em `/usr/bin`; nos demai
 
 ## A partir do código-fonte
 
-Você vai precisar de Rust estável, Node.js 20+ e pnpm. Para o app no Linux, também das bibliotecas do WebKitGTK.
+Para compilar o código, instale Git, Rust estável ([rustup](https://rustup.rs)), Node.js 22.18+, pnpm (`npm install -g pnpm`; ele troca sozinho para a versão indicada em cada `package.json`) e as ferramentas de compilação do seu sistema:
 
 ```bash
-# Linux: dependências do app desktop
-sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+# Linux (Debian, Ubuntu)
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
 
-cargo build --release              # locdev + locdevd em target/release
-cd apps/desktop && pnpm install
-pnpm tauri build                   # gera os instaladores em target/release/bundle
+# macOS
+xcode-select --install
+
+# Windows: instale a carga de trabalho "Desenvolvimento para desktop com C++"
+# https://visualstudio.microsoft.com/visual-cpp-build-tools/
 ```
 
-Durante o desenvolvimento, `pnpm tauri dev` compila os sidecars em modo debug e abre o app.
+Para abrir o app a partir do código: se o LocDev estiver instalado, encerre-o antes pelo ícone na bandeja (fechar a janela não basta) e execute `locdev stop`, porque os dois usam as mesmas portas e os mesmos dados.
+
+```bash
+git clone https://github.com/trbros/locdev.git
+cd locdev/apps/desktop
+pnpm install
+pnpm tauri dev                     # a primeira vez leva vários minutos
+pnpm tauri build                   # instaladores para o seu sistema, em target/release/bundle
+```
+
+`pnpm tauri dev` compila o daemon e a CLI, depois o app, e abre a janela. Deixe o terminal aberto; `Ctrl+C` fecha o app. O daemon continua servindo seus sites: `./target/debug/locdev stop`, na raiz do repositório, o encerra. No Windows, encerre-o antes de compilar de novo, porque um programa em execução não pode ser substituído.
+
+O [README](https://github.com/trbros/locdev/blob/main/README.pt-BR.md#development) traz os pacotes para Fedora e Arch e os outros comandos.

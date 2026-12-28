@@ -8,6 +8,8 @@ La app LocDev para Android e iOS habla con este equipo por tu red local: mira qu
 2. En el equipo, abre **Configuración → Móvil**, permite que se conecten los móviles emparejados y elige **Mostrar el código**.
 3. En la app, elige conectar un equipo y escanea el código. Para escribirlo, introduce la dirección y los seis dígitos, y comprueba que el móvil muestra los mismos caracteres que el equipo.
 
+![El código y el QR que emparejan un teléfono](screenshot:phone-pair)
+
 ```bash
 locdev mobile pair            # ve, inicia y detiene
 locdev mobile pair --full     # también edita archivos y ejecuta comandos
@@ -26,6 +28,8 @@ El código sirve para un móvil y dura cinco minutos. Después, la app vuelve so
 | Normal   | proyectos, servicios, logs, peticiones, correos capturados, iniciar, detener, reiniciar, abrir en la red local        |
 | Completo | todo eso, más archivos, terminal, bases de datos, procesos, actualización de paquetes, Git, enlace público y webhooks |
 
+![Un teléfono emparejado y su acceso](screenshot:phone)
+
 > [!WARNING]
 > El acceso completo tiene el mismo poder que tu terminal: quien tenga el móvil desbloqueado puede ejecutar comandos en tu equipo. Dáselo solo a tu propio móvil.
 
@@ -36,7 +40,7 @@ Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efec
 - **Varios equipos**: empareja los que quieras y cambia entre ellos con el nombre de la parte superior. Todos siguen conectados mientras la app está abierta.
 - **Conexión**: al cerrar LocDev o el daemon, la app muestra al instante que el equipo se fue. Cuando vuelve, la app se reconecta sola. Cerrar solo la app de LocDev no detiene los sitios.
 - **Terminal**: los shells de este equipo, en pestañas: bash, zsh y fish; en Windows, PowerShell, Símbolo del sistema, Git Bash y WSL. La terminal sigue abierta si se cae la conexión.
-- **Editor**: colores para cada lenguaje y framework, detectados por el nombre y el contenido del archivo. En Android puedes abrir el archivo con otro editor instalado, y lo que guardes allí vuelve al equipo.
+- **Editor**: colores para cada lenguaje y framework, detectados por el nombre y el contenido del archivo. En Android puedes abrir el archivo con otro editor instalado. Recibe los mismos bytes que tiene el equipo, y lo que guardes allí vuelve igual, incluso después de salir de la pantalla; sin conexión, llega cuando vuelva. La aplicación avisa cuando el equipo lo tiene. Si el archivo cambió en el equipo mientras tanto, no se sobrescribe nada: tu versión espera en el editor de la aplicación.
 - **Bloqueo**: en Configuración → Seguridad, la app pide la huella, el rostro o el PIN del móvil.
 
 ## Cómo está protegido

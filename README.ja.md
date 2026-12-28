@@ -75,7 +75,7 @@ locdev doctor
 | [Mailbox と Email Studio](https://locdev.app/ja/docs/email-studio) | 受信専用のローカル SMTP、サイト別の受信箱、添付ファイル、フレームワーク連携。メールブロック、Mailable、コンポーネントの視覚的な編集と、静的またはフレームワーク経由のプレビュー。管理対象ブロック以外の Blade は保持します。 |
 | [ファイルストレージ](https://locdev.app/ja/docs/storage) | 本物の署名付きアップロードとリンクに対応した S3 互換サーバーを手元で実行。ファイルを見る画面と、フレームワーク向けのアップロード用コード付き。Amazon S3、Cloudflare R2、Spaces、B2、Wasabi、Supabase のアカウントも任意で使え、シークレットキーは暗号化。 |
 | [Webhook](https://locdev.app/ja/docs/webhooks) | 各サイトが受け取った Webhook の確認、署名の検証、再送、署名付きサンプルの送信。Stripe、GitHub、Mercado Pago、Shopify、Paddle、Slack、Standard Webhooks に対応。 |
-| [スマートフォンで使う LocDev](https://locdev.app/ja/docs/mobile) | Android と iOS のアプリから、ローカルネットワークでプロジェクトを確認、起動、停止。フルアクセスではファイル、ターミナル、パッケージの更新、Git も。 |
+| [スマートフォンで使う LocDev](https://locdev.app/ja/docs/mobile) | Android と iOS のアプリから、ローカルネットワークでプロジェクトを確認、起動、停止。複数のパソコンに同時に接続。フルアクセスでは、スマートフォンの別のエディターとも使えるエディター、ターミナル、データベース、パッケージの更新、Git も。 |
 | [プロジェクトファイルとソーシャルログイン](https://locdev.app/ja/docs/project-file) | `locdev.toml` と `locdev setup` で、クローンからサイトの起動まで。「Google でログイン」が `.test` で動き、テスト用プロバイダーはアカウント不要。 |
 | [AI コーディングエージェント](https://locdev.app/ja/docs/mcp) | `locdev mcp` が Claude Code、Cursor、Codex、VS Code にサイト、エラー、メール、Webhook、読み取り専用のデータを渡します。 |
 | [設定ファイル](https://locdev.app/ja/docs/config-files) | 対応するオプションのフォーム、ソース編集、解析、差分、バックアップ、履歴。JSON と JS/TS はプロジェクトの設定コードを実行せずに解析し、計算された値は読み取り専用になる場合があります。 |
@@ -87,6 +87,16 @@ locdev doctor
 | [メトリクスと Tinker](https://locdev.app/ja/docs/metrics) | プロキシのリクエスト数、ステータス分類、レイテンシーのパーセンタイル、上位パス、直近のリクエストをメモリーに保持。Laravel Tinker のコード実行と対話コンソールはサイトの PHP と環境を使います。 |
 | [デスクトップ体験](https://locdev.app/ja/docs/app) | 英語、ブラジルポルトガル語、スペイン語、日本語に対応。ライト・ダークテーマ、変更可能なショートカット、コマンドパレット、トレイ、バックグラウンドジョブ、通知、更新、アクセシビリティ検証。 |
 | [診断と自動化](https://locdev.app/ja/docs/doctor) | Doctor がポート、権限、`.test` ドメイン、HTTPS、ランタイムをチェックします。`locdev doctor --fix` は直せるものを直し、Laragon、Herd、Valet、XAMPP のサイトも引き継ぎます。任意のログイン時起動、オフラインモード、ジョブのキャンセルと再試行、自動化ごとの設定を利用できます。 |
+
+### 新しい画面
+
+| ファイルストレージ | Webhook |
+| --- | --- |
+| ![ファイルストレージ](apps/docs/public/screenshots/ja/dark/storage.webp) | ![Webhook](apps/docs/public/screenshots/ja/dark/webhooks.webp) |
+| **スマートフォンの LocDev** | **パッケージの検索とインストール** |
+| ![スマートフォンの LocDev](apps/docs/public/screenshots/ja/dark/phone-pair.webp) | ![パッケージの検索とインストール](apps/docs/public/screenshots/ja/dark/package-search.webp) |
+| **あらゆるフレームワークのサブドメイン** | **はじめの手順** |
+| ![あらゆるフレームワークのサブドメイン](apps/docs/public/screenshots/ja/dark/subdomain-files.webp) | ![はじめの手順](apps/docs/public/screenshots/ja/dark/first-steps.webp) |
 
 <a id="documentation"></a>
 
@@ -180,8 +190,6 @@ locdev tls trust
 
 ビジネスロジックはデーモンに集約し、CLI とデスクトップはローカル IPC でリクエストを送ります。ドメインロジックは Rust の crate に分割しています。デスクトップは Tauri、React、Tailwind、ドキュメントは Next.js と next-intl を使います。
 
-ソースから開発する場合は、安定版 Rust（edition 2024）、サイトの TypeScript テスト用に Node.js 22.18 以降、各 `package.json` に指定された pnpm が必要です。デスクトップには [Tauri のシステム要件](https://v2.tauri.app/start/prerequisites/)も必要です。
-
 ```text
 apps/locdev/       CLI + terminal UI
 apps/desktop/      Tauri + React
@@ -190,17 +198,53 @@ crates/            Rust: daemon, IPC, proxy, DNS, TLS, runtimes, tools
 tools/definitions/ Framework definitions
 ```
 
+ソースからビルドするには、Git、安定版の Rust([rustup](https://rustup.rs))、Node.js 22.18 以降、pnpm(`npm install -g pnpm`。各 `package.json` のバージョンに自動で切り替わります)と、OS のビルドツールが必要です。
+
 ```sh
-git clone https://github.com/trbros/locdev.git
-cd locdev
-cargo build
-cargo test
-cd apps/desktop
-pnpm install
-pnpm tauri dev
+# Debian, Ubuntu
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
+
+# Fedora
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel \
+  librsvg2-devel libxdo-devel
+sudo dnf group install "c-development"
+
+# Arch
+sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module \
+  libappindicator-gtk3 librsvg xdotool
+
+# macOS
+xcode-select --install
+
+# Windows:「C++ によるデスクトップ開発」ワークロードをインストール
+# https://visualstudio.microsoft.com/visual-cpp-build-tools/
 ```
 
-`make check` でリポジトリの検証を実行します。デスクトップ、ドキュメント、スクリーンショット、アクセシビリティのコマンドは [`Makefile`](Makefile) を参照してください。`apps/desktop` の `pnpm dev` は UI 開発用の模擬デーモンを使用し、`pnpm tauri dev` はネイティブアプリを起動します。`LOCDEV_HOME` で状態、設定、IPC を分離できますが、待ち受けポートは別のデーモンと競合する場合があります。
+ソースからアプリを開きます。LocDev をインストール済みの場合は、先にトレイアイコンから終了し(ウィンドウを閉じるだけでは終了しません)、`locdev stop` を実行してください。どちらも同じポートとデータを使います。
+
+```sh
+git clone https://github.com/trbros/locdev.git
+cd locdev/apps/desktop
+pnpm install
+pnpm tauri dev   # 初回は数分かかります
+```
+
+`pnpm tauri dev` はデーモンと CLI、続いてアプリをビルドし、ウィンドウを開きます。ターミナルは開いたままにしてください。`Ctrl+C` でアプリが閉じます。デーモンはサイトの配信を続けます。リポジトリのルートで `./target/debug/locdev stop` を実行すると停止します。Windows では実行中のプログラムを置き換えられないため、再ビルドの前に停止してください。
+
+普段のデータと分けるには、最後のコマンドの前に `LOCDEV_HOME` へ空のフォルダーを指定します。ポートは同じままです。
+
+その他のコマンド(特記がなければ `apps/desktop` で実行):
+
+| コマンド | 内容 |
+| --- | --- |
+| `pnpm tauri build` | お使いの OS 用のインストーラーを `target/release/bundle` に作成 |
+| `pnpm dev` | 模擬デーモンを使い、UI だけをブラウザーで表示 |
+| `cargo build` | CLI とデーモンだけを `target/debug` にビルド(ルートで実行) |
+| `cargo test` | Rust のテスト(ルートで実行) |
+
+`make` がある環境(Linux と macOS)では、ルートで `make setup` と `make app` を実行しても同じです。`make app-build` はインストーラーを作成し、`make check` はリポジトリの検証を実行します。その他は `make help` で確認できます。
 
 サイトの設定とデプロイについては [`apps/docs/README.ja.md`](apps/docs/README.ja.md) を参照してください。
 

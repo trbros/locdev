@@ -48,6 +48,8 @@
 
 タブの上部にある **パッケージをインストール** は、プロジェクトの言語の公式レジストリを検索し、プロジェクト自身のマネージャーでインストールします。ターミナルでは:
 
+![レジストリで見つかったパッケージと、インストール前に知っておくこと](screenshot:package-search)
+
 ```bash
 locdev deps search zod --site shop
 locdev deps add zod --site shop

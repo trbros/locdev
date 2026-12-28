@@ -62,6 +62,8 @@ image.src = view; // salve `key` com seus dados e crie um link novo quando preci
 
 **Ferramentas → Armazenamento → Arquivos** mostra o que cada site enviou, por pasta, com prévia de imagens e textos. Dá para enviar e apagar arquivos, e copiar, abrir ou baixar um deles por um link assinado que dura de 1 minuto a 7 dias. **Requisições recentes** mostra o que o servidor respondeu e, quando recusou, o motivo: link vencido, outro tipo, outro tamanho, chave errada.
 
+![Os arquivos do site com prévia e as requisições que o servidor recebeu](screenshot:storage)
+
 ```bash
 locdev storage files loja --prefix uploads/
 locdev storage link uploads/foto.png --site loja --minutes 10

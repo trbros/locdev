@@ -211,16 +211,25 @@ async function capture(locale, theme) {
   await shot("integrations");
 
   await settings(page, "Updates");
-  await page.getByRole("button", { name: L("Install {version}").replace("{version}", "") }).first().waitFor();
+  await page
+    .getByRole("button", { name: L("Install {version}").replace("{version}", "") })
+    .first()
+    .waitFor();
   await shot("updates");
 
   await settings(page, "Shortcuts");
   await shot("shortcuts");
 
   await press(page, "Control+Shift+D");
-  await page.getByRole("button", { name: /QueryException/ }).first().click();
+  await page
+    .getByRole("button", { name: /QueryException/ })
+    .first()
+    .click();
   await shot("debug-center");
-  await page.getByRole("button", { name: /App\\Models\\Order/ }).first().click();
+  await page
+    .getByRole("button", { name: /App\\Models\\Order/ })
+    .first()
+    .click();
   await shot("debug-dump");
   await page.getByRole("tab", { name: L("Problems") }).click();
   await shot("debug-problems");
@@ -264,7 +273,10 @@ async function capture(locale, theme) {
   await page.getByRole("tab", { name: L("PHP"), exact: true }).click();
   await page.waitForTimeout(400);
   // The PHP catalog: one release per line, from StaticPHP / windows.php.net.
-  await page.getByRole("button", { name: L("Install version…") }).first().click();
+  await page
+    .getByRole("button", { name: L("Install version…") })
+    .first()
+    .click();
   await page.getByRole("dialog").getByText("8.4.28").waitFor();
   await dismissToasts(page);
   await shot("runtimes-install");
@@ -344,8 +356,8 @@ async function capture(locale, theme) {
   await page.waitForTimeout(600);
   await page.getByRole("button", { name: /^Laravel/ }).click();
   await page.getByLabel(L("Project name")).fill("shop");
-  await page.getByRole("combobox", { name: L("Starter kit") }).click();
-  await page.getByRole("option", { name: L("React") }).click();
+  // Its first choice is React.
+  await page.getByRole("switch", { name: startsWith("Do you want to use a starter kit?") }).click();
   await page.getByRole("combobox", { name: L("LocDev database") }).click();
   await page.getByRole("option", { name: L("PostgreSQL") }).click();
   await page.getByLabel(L("Search {label}", { label: "Packagist" })).fill("horizon");
@@ -398,6 +410,56 @@ async function capture(locale, theme) {
   await page.waitForTimeout(400);
   await shot("tunnel-share");
   await escape(page);
+
+  const tool = (name) =>
+    page
+      .getByRole("navigation", { name: L("Main") })
+      .getByRole("button", { name: L(name), exact: true })
+      .click();
+  await tool("Storage");
+  const files = page.getByRole("region", { name: L("Files") });
+  await files.getByRole("button", { name: "uploads/" }).click();
+  await files.getByRole("button", { name: /mug-orange/ }).click();
+  await page.getByRole("img", { name: "uploads/mug-orange.svg" }).waitFor();
+  await shot("storage");
+  await tool("Webhooks");
+  await page.getByRole("region", { name: L("Webhook") }).waitFor();
+  await page.waitForTimeout(500);
+  await shot("webhooks");
+
+  // Packages found in the registry.
+  await press(page, "Control+2");
+  await page.getByRole("tab", { name: L("Dependencies"), exact: true }).click();
+  const packages = page.getByRole("region", { name: L("Install packages") });
+  await packages.getByLabel(L("Search for a package")).fill("zod");
+  await packages.getByRole("button", { name: L("Search"), exact: true }).click();
+  await packages.getByRole("checkbox", { name: L("Select {name}", { name: "zod" }), exact: true }).click();
+  await packages.evaluate((el) => {
+    el.style.scrollMarginTop = "36px";
+    el.scrollIntoView({ block: "start" });
+  });
+  await shot("package-search");
+
+  // Subdomains answered by a framework that only routes by path.
+  await page.locator("aside li button", { hasText: "blog" }).click();
+  await page.getByRole("tab", { name: L("Settings"), exact: true }).click();
+  const answered = page.getByRole("region", { name: L("Subdomains answered by the app") });
+  await answered.getByLabel(L("App subdomain")).fill("*");
+  await answered.getByLabel(L("Path in the app")).fill("/tenants/:subdomain");
+  await answered.getByRole("button", { name: L("Add"), exact: true }).click();
+  await answered.getByRole("button", { name: L("Review the files") }).click();
+  await page.waitForTimeout(700);
+  await shot("subdomain-files");
+  await escape(page);
+
+  await settings(page, "Phone");
+  await page.getByRole("switch", { name: startsWith("Let paired phones connect") }).click();
+  await page.getByRole("button", { name: L("Show the code") }).click();
+  await page.getByText("481920").waitFor();
+  await dismissToasts(page);
+  await shot("phone-pair");
+  await page.getByText("Pixel 9", { exact: true }).first().waitFor();
+  await shot("phone");
   await page.close();
   console.log(`  ${locale}/${theme}`);
 }

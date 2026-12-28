@@ -8,6 +8,8 @@ O app LocDev para Android e iOS conversa com este computador pela sua rede local
 2. No computador, abra **Configurações → Celular**, permita que celulares pareados se conectem e escolha **Mostrar o código**.
 3. No app, toque em **Conectar computador** e leia o código. Para digitar, informe o endereço e os seis dígitos, e confira se o celular mostra os mesmos caracteres que o computador.
 
+![O código e o QR que pareiam um celular](screenshot:phone-pair)
+
 ```bash
 locdev mobile pair            # vê, inicia e para
 locdev mobile pair --full     # também edita arquivos e roda comandos
@@ -26,6 +28,8 @@ O código vale para um celular e por cinco minutos. Depois disso, o app volta so
 | Normal   | projetos, serviços, logs, requisições, e-mails capturados, iniciar, parar, reiniciar, abrir na rede local           |
 | Completo | tudo isso, mais arquivos, terminal, banco de dados, processos, atualização de pacotes, Git, link público e webhooks |
 
+![Um celular pareado e o acesso dele](screenshot:phone)
+
 > [!WARNING]
 > O acesso completo tem o mesmo poder do seu terminal: quem estiver com o celular desbloqueado roda comandos no seu computador. Dê só ao seu próprio celular.
 
@@ -36,7 +40,7 @@ Dá para mudar o acesso ou desparear um celular a qualquer momento, e vale na ho
 - **Vários computadores**: pareie quantos quiser e troque pelo nome no topo da tela. Todos ficam conectados enquanto o app está aberto.
 - **Conexão**: ao fechar o LocDev ou o daemon, o app mostra na hora que o computador saiu. Quando ele volta, o app se reconecta sozinho. Fechar só o app do LocDev não para os sites.
 - **Terminal**: os shells deste computador, em abas: bash, zsh e fish; no Windows, PowerShell, Prompt de Comando, Git Bash e WSL. O terminal continua aberto se a conexão cair.
-- **Editor**: cores para cada linguagem e framework, detectados pelo nome e pelo conteúdo do arquivo. No Android, dá para abrir o arquivo com outro editor instalado, e o que você salvar lá volta para o computador.
+- **Editor**: cores para cada linguagem e framework, detectados pelo nome e pelo conteúdo do arquivo. No Android, dá para abrir o arquivo com outro editor instalado. Ele recebe os mesmos bytes que estão no computador, e o que você salvar lá volta do mesmo jeito, mesmo depois de sair da tela; sem conexão, vai quando ela voltar. O app avisa quando o computador recebeu. Se o arquivo mudou no computador nesse meio tempo, nada é sobrescrito: a sua versão fica esperando no editor do app.
 - **Bloqueio**: em Configurações → Segurança, o app pede a digital, o rosto ou o PIN do celular.
 
 ## Como é protegido

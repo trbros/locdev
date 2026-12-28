@@ -48,6 +48,8 @@ Os comandos rodam sem shell (programa e argumentos separados), na pasta do site 
 
 **Instalar pacotes**, no topo da aba, busca no registro oficial da linguagem do projeto e instala com o gerenciador do próprio projeto. No terminal:
 
+![Pacotes encontrados no registro, com o que saber antes de instalar](screenshot:package-search)
+
 ```bash
 locdev deps search zod --site loja
 locdev deps add zod --site loja

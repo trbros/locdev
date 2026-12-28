@@ -49,15 +49,30 @@ La app trae la misma CLI. El `.deb` y el `.rpm` ya la ponen en `/usr/bin`; en lo
 
 ## Desde el código fuente
 
-Necesitarás Rust estable, Node.js 20+ y pnpm. Para la aplicación en Linux, también las bibliotecas de WebKitGTK.
+Para compilar el código, instala Git, Rust estable ([rustup](https://rustup.rs)), Node.js 22.18+, pnpm (`npm install -g pnpm`; cambia solo a la versión indicada en cada `package.json`) y las herramientas de compilación de tu sistema:
 
 ```bash
-# Linux: dependencias de la aplicación de escritorio
-sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+# Linux (Debian, Ubuntu)
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
 
-cargo build --release              # locdev + locdevd en target/release
-cd apps/desktop && pnpm install
-pnpm tauri build                   # instaladores en target/release/bundle
+# macOS
+xcode-select --install
+
+# Windows: instala la carga de trabajo "Desarrollo para el escritorio con C++"
+# https://visualstudio.microsoft.com/visual-cpp-build-tools/
 ```
 
-Durante el desarrollo, `pnpm tauri dev` compila los sidecars en modo debug y abre la aplicación.
+Para abrir la aplicación desde el código: si LocDev está instalado, ciérralo antes desde su icono en la bandeja (cerrar la ventana no basta) y ejecuta `locdev stop`, porque ambos usan los mismos puertos y datos.
+
+```bash
+git clone https://github.com/trbros/locdev.git
+cd locdev/apps/desktop
+pnpm install
+pnpm tauri dev                     # la primera vez tarda varios minutos
+pnpm tauri build                   # instaladores para tu sistema, en target/release/bundle
+```
+
+`pnpm tauri dev` compila el daemon y la CLI, después la aplicación, y abre la ventana. Deja el terminal abierto; `Ctrl+C` cierra la aplicación. El daemon sigue sirviendo tus sitios: `./target/debug/locdev stop`, en la raíz del repositorio, lo detiene. En Windows, detenlo antes de volver a compilar, porque un programa en ejecución no se puede reemplazar.
+
+El [README](https://github.com/trbros/locdev/blob/main/README.es.md#development) incluye los paquetes para Fedora y Arch y los demás comandos.

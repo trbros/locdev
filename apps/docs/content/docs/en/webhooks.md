@@ -10,6 +10,8 @@ Open **Tools → Webhooks**. Each one shows its headers and body, whether the si
 - **From this computer:** tools like `stripe listen --forward-to` can send to the site's `.test` address.
 - **Without any service:** **Send a sample** makes up an event and signs it with your site's own secret.
 
+![The webhooks a site received, with the signature checked](screenshot:webhooks)
+
 LocDev recognizes Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack and [Standard Webhooks](https://www.standardwebhooks.com) (Svix, Clerk, Resend) by their headers. For another service, add its path in **Webhook settings** or with `locdev webhook paths /hooks/bank`: every request to it is kept.
 
 ## Send it again

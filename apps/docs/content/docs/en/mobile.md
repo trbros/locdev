@@ -8,6 +8,8 @@ The LocDev app for Android and iOS talks to this computer over your local networ
 2. On the computer, open **Settings → Phone**, let paired phones connect and choose **Show the code**.
 3. In the app, tap to connect a computer and scan the code. To type it instead, enter the address and the six digits, and check that the phone shows the same characters as the computer.
 
+![The code and QR code that pair a phone](screenshot:phone-pair)
+
 ```bash
 locdev mobile pair            # sees, starts and stops
 locdev mobile pair --full     # also edits files and runs commands
@@ -26,6 +28,8 @@ The code is good for one phone and five minutes. After that the app comes back b
 | Normal | projects, services, logs, requests, captured emails, start, stop, restart, share on the local network      |
 | Full   | all of that, plus files, a terminal, databases, processes, package updates, Git, public links and webhooks |
 
+![A paired phone and its access](screenshot:phone)
+
 > [!WARNING]
 > Full access has the same power as your terminal: whoever holds the unlocked phone can run commands on your computer. Give it only to your own phone.
 
@@ -36,7 +40,7 @@ You can change the access or unpair a phone at any time, and it takes effect at 
 - **Several computers**: pair as many as you want and change between them by the name at the top. All of them stay connected while the app is open.
 - **Connection**: when LocDev or the daemon closes, the app shows right away that the computer left. When it returns, the app reconnects by itself. Quitting only the LocDev app doesn't stop the sites.
 - **Terminal**: this computer's shells, in tabs: bash, zsh and fish; on Windows, PowerShell, Command Prompt, Git Bash and WSL. A terminal stays open if the connection drops.
-- **Editor**: colors for each language and framework, detected from the file's name and contents. On Android you can open the file with another installed editor, and what you save there goes back to the computer.
+- **Editor**: colors for each language and framework, detected from the file's name and contents. On Android you can open the file with another installed editor. It gets the same bytes the computer has, and what you save there goes back the same way, even after you leave the page; if the computer is out of reach, it goes when the connection returns. The app says when the computer has it. If the file changed on the computer meanwhile, nothing is overwritten: your version waits in the app's editor.
 - **Lock**: in Settings → Security, the app asks for your fingerprint, face or phone PIN.
 
 ## How it's protected

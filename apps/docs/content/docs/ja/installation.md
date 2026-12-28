@@ -49,15 +49,30 @@ irm https://github.com/trbros/locdev/releases/latest/download/install.ps1 | iex
 
 ## ソースから
 
-安定版の Rust、Node.js 20 以降、pnpm が必要です。Linux でアプリをビルドする場合は WebKitGTK のライブラリも必要です。
+ソースからビルドするには、Git、安定版の Rust([rustup](https://rustup.rs))、Node.js 22.18 以降、pnpm(`npm install -g pnpm`。各 `package.json` のバージョンに自動で切り替わります)と、OS のビルドツールが必要です。
 
 ```bash
-# Linux: デスクトップアプリの依存関係
-sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+# Linux (Debian、Ubuntu)
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
 
-cargo build --release              # target/release に locdev と locdevd
-cd apps/desktop && pnpm install
-pnpm tauri build                   # target/release/bundle にインストーラー
+# macOS
+xcode-select --install
+
+# Windows:「C++ によるデスクトップ開発」ワークロードをインストール
+# https://visualstudio.microsoft.com/visual-cpp-build-tools/
 ```
 
-開発中は `pnpm tauri dev` がサイドカーをデバッグモードでビルドし、アプリを開きます。
+ソースからアプリを開きます。LocDev をインストール済みの場合は、先にトレイアイコンから終了し(ウィンドウを閉じるだけでは終了しません)、`locdev stop` を実行してください。どちらも同じポートとデータを使います。
+
+```bash
+git clone https://github.com/trbros/locdev.git
+cd locdev/apps/desktop
+pnpm install
+pnpm tauri dev                     # 初回は数分かかります
+pnpm tauri build                   # お使いの OS 用のインストーラーを target/release/bundle に作成
+```
+
+`pnpm tauri dev` はデーモンと CLI、続いてアプリをビルドし、ウィンドウを開きます。ターミナルは開いたままにしてください。`Ctrl+C` でアプリが閉じます。デーモンはサイトの配信を続けます。リポジトリのルートで `./target/debug/locdev stop` を実行すると停止します。Windows では実行中のプログラムを置き換えられないため、再ビルドの前に停止してください。
+
+Fedora と Arch のパッケージやその他のコマンドは [README](https://github.com/trbros/locdev/blob/main/README.ja.md#development) にあります。
