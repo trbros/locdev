@@ -39,6 +39,9 @@ port = 1025         # 使用中なら (Mailpit も同じポート) port + 9 ま�
 enabled = true      # LocDev の S3 互換サーバー (127.0.0.1)
 port = 4570         # 使用中なら port + 9 まで試す
 
+[mobile]
+port = 47831        # LocDev とペアリングしたスマートフォン（ローカルネットワーク）
+
 [env]
 key_store = "keyring"   # または "file": このファイルの隣に env-vault.key (0600)
 

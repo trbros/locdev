@@ -39,6 +39,9 @@ port = 1025         # se ocupada (o Mailpit usa a mesma), tenta até port + 9
 enabled = true      # o servidor compatível com S3 do LocDev, em 127.0.0.1
 port = 4570         # se ocupada, tenta até port + 9
 
+[mobile]
+port = 47831        # celulares pareados com o LocDev, na rede local
+
 [env]
 key_store = "keyring"   # ou "file": env-vault.key (0600) ao lado deste arquivo
 

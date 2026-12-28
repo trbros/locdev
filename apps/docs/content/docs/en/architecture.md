@@ -33,6 +33,7 @@
 | `locdev-services`   | Databases and caches: installs, instances and cold backups.                                                         |
 | `locdev-db`         | Database Manager: PostgreSQL, MySQL/MariaDB, SQLite and Redis/Valkey drivers.                                       |
 | `locdev-mail`       | Mailbox: capture-only SMTP, message storage and analysis.                                                           |
+| `locdev-webhooks`   | Webhooks: recognizing, checking and signing them, samples and what each site received.                              |
 | `locdev-storage`    | Storage: S3-compatible server and client, signatures, providers and upload code.                                    |
 | `locdev-subdomains` | The code that answers subdomains in frameworks that only route by path.                                             |
 | `locdev-inject`     | Writing reviewed code into a project (shared by subdomains and storage).                                            |

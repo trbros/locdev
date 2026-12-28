@@ -39,6 +39,9 @@ port = 1025         # if taken (Mailpit uses the same one), tries up to port + 9
 enabled = true      # LocDev's S3-compatible server, on 127.0.0.1
 port = 4570         # if taken, tries up to port + 9
 
+[mobile]
+port = 47831        # phones paired with LocDev, on the local network
+
 [env]
 key_store = "keyring"   # or "file": env-vault.key (0600) next to this file
 

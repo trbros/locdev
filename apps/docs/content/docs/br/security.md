@@ -53,6 +53,13 @@ O LocDev mexe em DNS, certificados e processos, então foi desenhado para precis
 
 - Eles vêm só do registro oficial de cada linguagem, com as verificações que cada um oferece, e nada roda antes de você ver os comandos. Pacotes denunciados como malware no OSV não são instalados, e os scripts de instalação ficam desligados por padrão. Isso reduz o risco; não prova que um pacote é seguro ([Dependências](/docs/dependencies)).
 
+## Celular, webhooks e agentes
+
+- O [acesso pelo celular](/docs/mobile) fica desligado até você ligar. Ele escuta na rede local (TCP 47831), só para endereços privados, com TLS, e o celular confere a impressão digital do certificado. Cada celular tem a própria chave, e o computador guarda só um hash dela. O acesso completo inclui um terminal: tem o poder do seu usuário.
+- Os [webhooks](/docs/webhooks) trazem dados de clientes: ficam em arquivos que só o seu usuário lê, e os segredos de assinatura são lidos do ambiente do site sem serem copiados.
+- O [`locdev mcp`](/docs/mcp) só roda quando um agente o inicia, e não mostra segredos. O que o agente lê vai para o serviço de IA que ele usa.
+- O [`locdev setup`](/docs/project-file) roda comandos que vêm do repositório, depois de mostrá-los.
+
 ## Reportando vulnerabilidades
 
 Por favor, reporte problemas de segurança de forma privada aos mantenedores, antes de divulgá-los publicamente.

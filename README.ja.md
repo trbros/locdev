@@ -74,6 +74,10 @@ locdev doctor
 | [環境変数とシークレット](https://locdev.app/ja/docs/environment) | 共有変数、プロファイル、暗号化されたシークレットを提供。プロジェクトの `.env` の値を維持し、プロセスにのみ注入します。環境ファイルへの書き込み時には同期の確認、バックアップ、履歴を利用できます。 |
 | [Mailbox と Email Studio](https://locdev.app/ja/docs/email-studio) | 受信専用のローカル SMTP、サイト別の受信箱、添付ファイル、フレームワーク連携。メールブロック、Mailable、コンポーネントの視覚的な編集と、静的またはフレームワーク経由のプレビュー。管理対象ブロック以外の Blade は保持します。 |
 | [ファイルストレージ](https://locdev.app/ja/docs/storage) | 本物の署名付きアップロードとリンクに対応した S3 互換サーバーを手元で実行。ファイルを見る画面と、フレームワーク向けのアップロード用コード付き。Amazon S3、Cloudflare R2、Spaces、B2、Wasabi、Supabase のアカウントも任意で使え、シークレットキーは暗号化。 |
+| [Webhook](https://locdev.app/ja/docs/webhooks) | 各サイトが受け取った Webhook の確認、署名の検証、再送、署名付きサンプルの送信。Stripe、GitHub、Mercado Pago、Shopify、Paddle、Slack、Standard Webhooks に対応。 |
+| [スマートフォンで使う LocDev](https://locdev.app/ja/docs/mobile) | Android と iOS のアプリから、ローカルネットワークでプロジェクトを確認、起動、停止。フルアクセスではファイル、ターミナル、パッケージの更新、Git も。 |
+| [プロジェクトファイルとソーシャルログイン](https://locdev.app/ja/docs/project-file) | `locdev.toml` と `locdev setup` で、クローンからサイトの起動まで。「Google でログイン」が `.test` で動き、テスト用プロバイダーはアカウント不要。 |
+| [AI コーディングエージェント](https://locdev.app/ja/docs/mcp) | `locdev mcp` が Claude Code、Cursor、Codex、VS Code にサイト、エラー、メール、Webhook、読み取り専用のデータを渡します。 |
 | [設定ファイル](https://locdev.app/ja/docs/config-files) | 対応するオプションのフォーム、ソース編集、解析、差分、バックアップ、履歴。JSON と JS/TS はプロジェクトの設定コードを実行せずに解析し、計算された値は読み取り専用になる場合があります。 |
 | [Git と GitHub](https://locdev.app/ja/docs/git) | 変更、コミット、ブランチ、stash、リモート、サイトとして登録できる worktree。破壊的操作にはプレビュー、確認、バックアップを用意。GitHub アカウント、issue、pull request、ワークフロー実行と連携します。 |
 | [GitHub Actions](https://locdev.app/ja/docs/actions) | スタック別テンプレート、視覚的編集と YAML 編集、セキュリティ検証、修正提案、任意の actionlint 導入、ワークフローのローカル履歴。 |
@@ -108,7 +112,9 @@ locdev doctor
 - [フレームワークとスタック](https://locdev.app/ja/docs/frameworks)
 - [開発サーバー](https://locdev.app/ja/docs/servers)
 - [新しいプロジェクト](https://locdev.app/ja/docs/new-project)
+- [プロジェクトファイル（locdev.toml）](https://locdev.app/ja/docs/project-file)
 - [コードエディター](https://locdev.app/ja/docs/editors)
+- [AI コーディングエージェント（MCP）](https://locdev.app/ja/docs/mcp)
 - [Debug Center](https://locdev.app/ja/docs/debug-center)
 - [リクエストメトリクス](https://locdev.app/ja/docs/metrics)
 - [Tinker](https://locdev.app/ja/docs/tinker)
@@ -116,11 +122,14 @@ locdev doctor
 - [サービス: データベースとキャッシュ](https://locdev.app/ja/docs/services)
 - [Database Manager](https://locdev.app/ja/docs/database)
 - [Mailbox](https://locdev.app/ja/docs/mailbox)
+- [Webhook](https://locdev.app/ja/docs/webhooks)
 - [ファイルストレージ](https://locdev.app/ja/docs/storage)
+- [ソーシャルログイン](https://locdev.app/ja/docs/social-login)
 - [Email Studio](https://locdev.app/ja/docs/email-studio)
 - [Config Files](https://locdev.app/ja/docs/config-files)
 - [デプロイアシスタント](https://locdev.app/ja/docs/deploy)
 - [トンネル](https://locdev.app/ja/docs/tunnels)
+- [スマートフォンで使う LocDev](https://locdev.app/ja/docs/mobile)
 - [依存関係、ジョブ、通知](https://locdev.app/ja/docs/dependencies)
 - [Git、GitHub、保護](https://locdev.app/ja/docs/git)
 - [GitHub Actions ビルダー](https://locdev.app/ja/docs/actions)
@@ -143,11 +152,11 @@ locdev doctor
 | 分野 | CLI |
 | --- | --- |
 | デーモンと診断 | `version`, `status`, `start`, `stop`, `restart`, `doctor` |
-| サイトと検出 | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
-| ネットワークと証明書 | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
+| サイトと検出 | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack`, `setup` |
+| ネットワークと証明書 | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel`, `mobile`, `oauth` |
 | ランタイム | `runtime`, `tools` |
-| サービスとデータ | `service`, `db`, `env`, `mail`, `storage` |
-| 開発ツール | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |
+| サービスとデータ | `service`, `db`, `env`, `mail`, `storage`, `webhook` |
+| 開発ツール | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor`, `mcp` |
 | コードと自動化 | `git`, `github`, `actions`, `deps`, `deploy`, `jobs`, `notifications`, `settings`, `startup`, `update` |
 
 <a id="network"></a>

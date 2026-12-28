@@ -74,6 +74,10 @@ Open the URL shown by `locdev domain blog`. Use the desktop app for the same ope
 | [Environment and secrets](https://locdev.app/en/docs/environment) | Shared variables and profiles, encrypted secrets and process-only injection that preserves project `.env` values. Reviewed synchronization, backups and history when writing environment files. |
 | [Mailbox and Email Studio](https://locdev.app/en/docs/email-studio) | Local capture-only SMTP, per-site inboxes, attachments and framework wiring. Visual email blocks, Mailables and components, static or framework previews, with Blade outside managed blocks preserved. |
 | [File storage](https://locdev.app/en/docs/storage) | An S3-compatible server on your computer with real signed uploads and links, a page to see the files, and upload code for your framework. Optional accounts for Amazon S3, Cloudflare R2, Spaces, B2, Wasabi and Supabase, with the secret keys encrypted. |
+| [Webhooks](https://locdev.app/en/docs/webhooks) | See the webhooks each site receives, check their signatures, send them again or send a signed sample, for Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack and Standard Webhooks. |
+| [LocDev on your phone](https://locdev.app/en/docs/mobile) | See, start and stop projects from the Android and iOS app over the local network. With full access: files, a terminal, package updates and Git. |
+| [Project file and social login](https://locdev.app/en/docs/project-file) | `locdev.toml` and `locdev setup` take a clone to a running site. "Sign in with Google" works on `.test`, and a test provider needs no account. |
+| [AI coding agents](https://locdev.app/en/docs/mcp) | `locdev mcp` gives Claude Code, Cursor, Codex and VS Code your sites, errors, emails, webhooks and read-only data. |
 | [Configuration files](https://locdev.app/en/docs/config-files) | Forms for recognized options, source editing, analysis, diffs, backups and history. JSON and JS/TS are parsed without executing project configuration code; computed values may remain read-only. |
 | [Git and GitHub](https://locdev.app/en/docs/git) | Changes, commits, branches, stashes, remotes and worktrees that can become sites. Destructive operations have previews, confirmation and backups. GitHub account integration, issues, pull requests and workflow runs. |
 | [GitHub Actions](https://locdev.app/en/docs/actions) | Stack templates, visual and YAML editing, security validation, suggested fixes, optional actionlint installation and local workflow history. |
@@ -108,7 +112,9 @@ The full manual is at **[locdev.app/docs](https://locdev.app/docs)**. Use the la
 - [Frameworks and stacks](https://locdev.app/en/docs/frameworks)
 - [Dev servers](https://locdev.app/en/docs/servers)
 - [New project](https://locdev.app/en/docs/new-project)
+- [Project file (locdev.toml)](https://locdev.app/en/docs/project-file)
 - [Code editor](https://locdev.app/en/docs/editors)
+- [AI coding agents (MCP)](https://locdev.app/en/docs/mcp)
 - [Debug Center](https://locdev.app/en/docs/debug-center)
 - [Request metrics](https://locdev.app/en/docs/metrics)
 - [Tinker](https://locdev.app/en/docs/tinker)
@@ -116,11 +122,14 @@ The full manual is at **[locdev.app/docs](https://locdev.app/docs)**. Use the la
 - [Services: databases and caches](https://locdev.app/en/docs/services)
 - [Database Manager](https://locdev.app/en/docs/database)
 - [Mailbox](https://locdev.app/en/docs/mailbox)
+- [Webhooks](https://locdev.app/en/docs/webhooks)
 - [File storage](https://locdev.app/en/docs/storage)
+- [Social login](https://locdev.app/en/docs/social-login)
 - [Email Studio](https://locdev.app/en/docs/email-studio)
 - [Config Files](https://locdev.app/en/docs/config-files)
 - [Deploy assistant](https://locdev.app/en/docs/deploy)
 - [Tunnels](https://locdev.app/en/docs/tunnels)
+- [LocDev on your phone](https://locdev.app/en/docs/mobile)
 - [Dependencies, jobs and notifications](https://locdev.app/en/docs/dependencies)
 - [Git, GitHub and protection](https://locdev.app/en/docs/git)
 - [GitHub Actions builder](https://locdev.app/en/docs/actions)
@@ -143,11 +152,11 @@ Use `locdev --help` and `locdev <command> --help` for exact arguments. The [comp
 | Area | CLI |
 | --- | --- |
 | Daemon and diagnostics | `version`, `status`, `start`, `stop`, `restart`, `doctor` |
-| Sites and discovery | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
-| Network and certificates | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
+| Sites and discovery | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack`, `setup` |
+| Network and certificates | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel`, `mobile`, `oauth` |
 | Runtimes | `runtime`, `tools` |
-| Services and data | `service`, `db`, `env`, `mail`, `storage` |
-| Development tools | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |
+| Services and data | `service`, `db`, `env`, `mail`, `storage`, `webhook` |
+| Development tools | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor`, `mcp` |
 | Code and automation | `git`, `github`, `actions`, `deps`, `deploy`, `jobs`, `notifications`, `settings`, `startup`, `update` |
 
 <a id="network"></a>

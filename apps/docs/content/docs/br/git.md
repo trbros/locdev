@@ -123,10 +123,18 @@ A CLI só lê o repositório. Para mudá-lo, use o próprio `git` ou o app.
 - **Copiar os arquivos .env que faltarem**: os `.env*` não rastreados da pasta principal (que não estão no Git) são copiados; nada é sobrescrito.
 
 ```bash
-locdev git worktree add feature/login --create --site-for-it --copy-env
+locdev git worktree add feature/login --create --site-for-it --copy-db
 locdev git worktree list
 locdev git worktree remove ../loja-feature-login
 locdev git worktree prune
 ```
 
 Remover um worktree tem a mesma proteção das outras operações destrutivas do Git: a prévia lista a pasta e cada mudança não commitada, pede o nome da pasta (e a senha do LocDev, quando houver), guarda um snapshot das mudanças rastreadas em `refs/locdev/backups/` e remove o site registrado para aquela pasta. Mudanças não commitadas bloqueiam a remoção, a menos que ela seja forçada. A branch e os commits continuam no repositório.
+
+### Um banco para a branch
+
+Com a cópia do banco local (`--copy-db`), a pasta nova recebe a própria cópia do banco PostgreSQL, MySQL, MariaDB ou SQLite local do site, e o `.env` dela aponta para essa cópia. Dá para rodar migrations na branch sem mexer nos dados da pasta principal. Remover o worktree também apaga a cópia, e a prévia avisa.
+
+- O original só é lido. O PostgreSQL só copia um banco que ninguém está usando, então o LocDev para o site principal por um momento e o inicia de novo. Feche outros clientes se ele disser que está ocupado.
+- No MySQL e no MariaDB, tabelas e linhas são copiadas, mas views, triggers e rotinas não: o LocDev lista o que ficou de fora, e as migrations costumam recriar.
+- Um banco em outro computador não é copiado, nem o Redis: as duas branches continuam usando o mesmo.
