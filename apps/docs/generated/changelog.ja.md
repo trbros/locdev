@@ -37,6 +37,24 @@ LocDev の最初の公開バージョンは 0.19.0 です。デスクトップ�
   レジストリ (npm、Packagist、PyPI、RubyGems、crates.io、NuGet、Go) を検索し、
   各レジストリで確認できる情報、既知の脆弱性、実行されるコマンドを
   インストール前に表示します。マルウェアと報告されたパッケージは拒否します。
+- **Webhook**: 「ツール → Webhook」と `locdev webhook` で、各サイトが Stripe、
+  GitHub、Mercado Pago、Shopify、Paddle、Slack、Standard Webhooks（Svix、Clerk、
+  Resend）から受け取ったものを表示し、署名を確認して、新しい有効な署名で再送できます。
+  編集も可能で、サンプルにアカウントは不要です。
+- **スマートフォンで使う LocDev**: Android と iOS のアプリが、ローカルネットワークで
+  QR コードを使って暗号化接続し、プロジェクトの表示、起動、停止ができます。フルアクセス
+  ではファイルの編集、ターミナル、パッケージの更新、Git も使えます。「設定 →
+  スマートフォン」か `locdev mobile` でオンにするまで無効です。
+- **`locdev mcp`**: Claude Code、Cursor、Codex、VS Code などのエージェントが、サイト、
+  エラー、メール、Webhook、データベースの行を確認できます。シークレットの表示や
+  データベースへの書き込みはできません。
+- **ブランチごとのデータベース**: 新しい worktree に、ローカルの PostgreSQL、MySQL、
+  MariaDB、SQLite データベースのコピーを用意できます。worktree と一緒に削除されます
+  （`locdev git worktree add --copy-db`）。
+- **`locdev.toml` と `locdev setup`**: プロジェクトの動かし方をコミットしておけば、
+  クローンから 1 つのコマンドでサイトが動きます。内容は実行前に表示されます。
+- **`.test` でのソーシャルログイン**: Google などが受け付ける `localhost` の戻り先から
+  サイトへ転送します。アカウント不要のテスト用プロバイダーもあります（`locdev oauth`）。
 
 ## [0.22.0] - 2026-12-27
 

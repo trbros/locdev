@@ -41,6 +41,27 @@ App 0.23.0 con daemon y CLI 0.22.0.
   NuGet, Go) y muestran lo que cada uno puede verificar, las vulnerabilidades
   conocidas y el comando exacto antes de instalar. Los paquetes denunciados como
   malware se rechazan.
+- **Webhooks**: Herramientas → Webhooks y `locdev webhook` muestran lo que cada
+  sitio recibió de Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack y
+  Standard Webhooks (Svix, Clerk, Resend), comprueban la firma y lo reenvían,
+  editado o no, con una nueva y válida. Los ejemplos no necesitan cuenta.
+- **LocDev en el móvil**: la app para Android e iOS se empareja por código QR en
+  la red local, con cifrado, y muestra, inicia y detiene proyectos. Con acceso
+  completo también edita archivos, abre una terminal, actualiza paquetes y usa
+  Git. Desactivado hasta que lo actives, en Configuración → Móvil o
+  `locdev mobile`.
+- **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code y otros agentes ven tus
+  sitios, errores, correos, webhooks y filas de la base, sin secretos ni
+  escritura en bases de datos.
+- **Una base de datos para cada rama**: un worktree nuevo puede recibir su propia
+  copia de la base PostgreSQL, MySQL, MariaDB o SQLite local, eliminada con él
+  (`locdev git worktree add --copy-db`).
+- **`locdev.toml` y `locdev setup`**: haz commit de cómo se ejecuta el proyecto, y
+  un clon pasa a ser un sitio en marcha con un comando, mostrado antes de
+  ejecutarse.
+- **Inicio de sesión social en `.test`**: una dirección de retorno en `localhost`
+  que Google y otros aceptan, reenviada al sitio, y un proveedor de prueba que
+  no necesita cuenta (`locdev oauth`).
 
 ## [0.22.0] - 2026-12-27
 

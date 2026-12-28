@@ -33,6 +33,7 @@
 | `locdev-services`   | データベースとキャッシュ: インストール、インスタンス、コールドバックアップ。                                            |
 | `locdev-db`         | Database Manager: PostgreSQL、MySQL/MariaDB、SQLite、Redis/Valkey のドライバー。                                        |
 | `locdev-mail`       | Mailbox: キャプチャ専用の SMTP、メッセージの保存と分析。                                                                |
+| `locdev-webhooks`   | Webhook の判別、署名の確認と作成、サンプル、各サイトが受け取ったもの。                                                  |
 | `locdev-storage`    | ストレージ: S3 互換のサーバーとクライアント、署名、サービス、アップロード用コード。                                     |
 | `locdev-subdomains` | パスだけでルーティングするフレームワークでサブドメインに応答するコード。                                                |
 | `locdev-inject`     | 確認済みのコードをプロジェクトに書き込む処理 (サブドメインとストレージで共用)。                                         |

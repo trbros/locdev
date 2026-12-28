@@ -123,10 +123,18 @@ La CLI solo lee el repositorio. Para cambiarlo, usa el propio `git` o la aplicac
 - **Copiar los archivos .env que falten**: se copian los `.env*` sin seguimiento de la carpeta principal (no están en Git); nada se sobrescribe.
 
 ```bash
-locdev git worktree add feature/login --create --site-for-it --copy-env
+locdev git worktree add feature/login --create --site-for-it --copy-db
 locdev git worktree list
 locdev git worktree remove ../tienda-feature-login
 locdev git worktree prune
 ```
 
 Eliminar uno tiene la misma protección que las otras operaciones destructivas de Git: la vista previa lista la carpeta y cada cambio sin commit, pide el nombre de la carpeta (y la contraseña de LocDev, si hay una), guarda una instantánea de los cambios con seguimiento en `refs/locdev/backups/` y elimina el sitio registrado para esa carpeta. Los cambios sin commit lo bloquean salvo que lo fuerces. La rama y sus commits siguen en el repositorio.
+
+### Una base de datos para la rama
+
+Con la copia de la base local (`--copy-db`), la carpeta nueva recibe su propia copia de la base PostgreSQL, MySQL, MariaDB o SQLite local del sitio, y su `.env` apunta a ella. Puedes ejecutar migraciones en la rama sin tocar los datos de la carpeta principal. Al quitar el worktree también se elimina la copia, y la vista previa lo indica.
+
+- El original solo se lee. PostgreSQL solo copia una base que nadie esté usando, así que LocDev detiene el sitio principal un momento y lo inicia de nuevo. Cierra otros clientes si dice que está ocupada.
+- En MySQL y MariaDB se copian tablas y filas, pero no vistas, triggers ni rutinas: LocDev lista lo que quedó fuera, y las migraciones suelen recrearlo.
+- Una base en otro equipo no se copia, ni tampoco Redis: las dos ramas siguen usando la misma.

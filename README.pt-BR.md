@@ -74,6 +74,10 @@ Abra a URL exibida por `locdev domain blog`. O app desktop oferece as mesmas ope
 | [Ambiente e secrets](https://locdev.app/pt-BR/docs/environment) | Variáveis e perfis compartilhados, secrets cifrados e injeção somente no processo, preservando valores do `.env` do projeto. Sincronização revisada, backups e histórico ao gravar arquivos de ambiente. |
 | [Mailbox e Email Studio](https://locdev.app/pt-BR/docs/email-studio) | SMTP local apenas de captura, caixas por site, anexos e integração por framework. Blocos visuais de e-mail, Mailables, componentes e prévias estáticas ou pelo framework, preservando o Blade fora dos blocos gerenciados. |
 | [Armazenamento de arquivos](https://locdev.app/pt-BR/docs/storage) | Um servidor compatível com S3 no seu computador, com uploads e links assinados de verdade, uma tela para ver os arquivos e código de upload para o seu framework. Contas opcionais do Amazon S3, Cloudflare R2, Spaces, B2, Wasabi e Supabase, com as chaves secretas criptografadas. |
+| [Webhooks](https://locdev.app/pt-BR/docs/webhooks) | Veja os webhooks que cada site recebe, confira as assinaturas, reenvie ou envie um exemplo assinado, para Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack e Standard Webhooks. |
+| [LocDev no celular](https://locdev.app/pt-BR/docs/mobile) | Veja, inicie e pare projetos pelo app para Android e iOS, na rede local. Com acesso completo: arquivos, terminal, atualização de pacotes e Git. |
+| [Arquivo do projeto e login social](https://locdev.app/pt-BR/docs/project-file) | O `locdev.toml` e o `locdev setup` levam do clone ao site no ar. "Entrar com o Google" funciona no `.test`, e um provedor de teste dispensa conta. |
+| [Agentes de IA](https://locdev.app/pt-BR/docs/mcp) | O `locdev mcp` entrega ao Claude Code, Cursor, Codex e VS Code seus sites, erros, e-mails, webhooks e dados só para leitura. |
 | [Arquivos de configuração](https://locdev.app/pt-BR/docs/config-files) | Formulários para opções reconhecidas, edição de código, análise, diffs, backups e histórico. JSON e JS/TS são analisados sem executar a configuração do projeto; valores calculados podem ficar somente para leitura. |
 | [Git e GitHub](https://locdev.app/pt-BR/docs/git) | Alterações, commits, branches, stashes, remotos e worktrees que podem virar sites. Operações destrutivas têm prévia, confirmação e backups. Integração de conta do GitHub, issues, pull requests e execuções de workflows. |
 | [GitHub Actions](https://locdev.app/pt-BR/docs/actions) | Templates por stack, edição visual e YAML, validação de segurança, sugestões de correção, instalação opcional do actionlint e histórico local de workflows. |
@@ -108,7 +112,9 @@ O manual completo está em **[locdev.app/docs](https://locdev.app/docs)**. Os li
 - [Frameworks e stacks](https://locdev.app/pt-BR/docs/frameworks)
 - [Servidores de desenvolvimento](https://locdev.app/pt-BR/docs/servers)
 - [Novo projeto](https://locdev.app/pt-BR/docs/new-project)
+- [Arquivo do projeto (locdev.toml)](https://locdev.app/pt-BR/docs/project-file)
 - [Editor de código](https://locdev.app/pt-BR/docs/editors)
+- [Agentes de IA (MCP)](https://locdev.app/pt-BR/docs/mcp)
 - [Debug Center](https://locdev.app/pt-BR/docs/debug-center)
 - [Métricas de requisições](https://locdev.app/pt-BR/docs/metrics)
 - [Tinker](https://locdev.app/pt-BR/docs/tinker)
@@ -116,11 +122,14 @@ O manual completo está em **[locdev.app/docs](https://locdev.app/docs)**. Os li
 - [Serviços: bancos e caches](https://locdev.app/pt-BR/docs/services)
 - [Database Manager](https://locdev.app/pt-BR/docs/database)
 - [Mailbox](https://locdev.app/pt-BR/docs/mailbox)
+- [Webhooks](https://locdev.app/pt-BR/docs/webhooks)
 - [Armazenamento de arquivos](https://locdev.app/pt-BR/docs/storage)
+- [Login social](https://locdev.app/pt-BR/docs/social-login)
 - [Email Studio](https://locdev.app/pt-BR/docs/email-studio)
 - [Config Files](https://locdev.app/pt-BR/docs/config-files)
 - [Assistente de deploy](https://locdev.app/pt-BR/docs/deploy)
 - [Túneis](https://locdev.app/pt-BR/docs/tunnels)
+- [LocDev no celular](https://locdev.app/pt-BR/docs/mobile)
 - [Dependências, jobs e notificações](https://locdev.app/pt-BR/docs/dependencies)
 - [Git, GitHub e proteção](https://locdev.app/pt-BR/docs/git)
 - [GitHub Actions Builder](https://locdev.app/pt-BR/docs/actions)
@@ -143,11 +152,11 @@ Use `locdev --help` e `locdev <comando> --help` para consultar os argumentos exa
 | Área | CLI |
 | --- | --- |
 | Daemon e diagnóstico | `version`, `status`, `start`, `stop`, `restart`, `doctor` |
-| Sites e descoberta | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack` |
-| Rede e certificados | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel` |
+| Sites e descoberta | `add`, `list`, `edit`, `up`, `down`, `reload`, `logs`, `remove`, `park`, `stack`, `setup` |
+| Rede e certificados | `domain`, `subdomain`, `route`, `dns`, `tls`, `forward`, `lan`, `tunnel`, `mobile`, `oauth` |
 | Runtimes | `runtime`, `tools` |
-| Serviços e dados | `service`, `db`, `env`, `mail`, `storage` |
-| Ferramentas de desenvolvimento | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor` |
+| Serviços e dados | `service`, `db`, `env`, `mail`, `storage`, `webhook` |
+| Ferramentas de desenvolvimento | `new`, `config`, `email`, `debug`, `metrics`, `tinker`, `editor`, `mcp` |
 | Código e automação | `git`, `github`, `actions`, `deps`, `deploy`, `jobs`, `notifications`, `settings`, `startup`, `update` |
 
 <a id="network"></a>

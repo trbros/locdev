@@ -123,10 +123,18 @@ CLI はリポジトリを読むだけです。変更するには `git` そのも
 - **足りない .env ファイルをコピー**: メインフォルダーの追跡されていない `.env*` (Git には含まれない) をコピーします。上書きはしません。
 
 ```bash
-locdev git worktree add feature/login --create --site-for-it --copy-env
+locdev git worktree add feature/login --create --site-for-it --copy-db
 locdev git worktree list
 locdev git worktree remove ../shop-feature-login
 locdev git worktree prune
 ```
 
 削除は Git の他の破壊的な操作と同じく保護されます。プレビューがフォルダーと未コミットの変更をすべて示し、フォルダー名 (設定されていれば LocDev のパスワードも) を求め、追跡中の変更のスナップショットを `refs/locdev/backups/` に保存し、そのフォルダーに登録されたサイトを削除します。未コミットの変更があると、強制しない限り削除できません。ブランチとコミットはリポジトリに残ります。
+
+### ブランチ専用のデータベース
+
+ローカルデータベースのコピー（`--copy-db`）を選ぶと、新しいフォルダーにサイトのローカルの PostgreSQL、MySQL、MariaDB、SQLite データベースのコピーが作られ、その `.env` がコピーを指します。元のフォルダーのデータに触れずに、ブランチでマイグレーションを実行できます。worktree を削除するとコピーも削除され、プレビューにも表示されます。
+
+- 元のデータベースは読み取るだけです。PostgreSQL は誰も使っていないデータベースしかコピーできません。そのため LocDev は元のサイトを一時的に停止し、また起動します。使用中と表示されたら、ほかのクライアントを閉じてください。
+- MySQL と MariaDB ではテーブルと行がコピーされますが、ビュー、トリガー、ルーチンは対象外です。残ったものは LocDev が一覧で示し、多くはマイグレーションで作り直せます。
+- 別のパソコンにあるデータベースと Redis はコピーされず、両方のブランチが同じものを使います。

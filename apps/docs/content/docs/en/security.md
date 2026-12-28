@@ -53,6 +53,13 @@ LocDev touches DNS, certificates and processes, so it was designed to need littl
 
 - They come only from each language's official registry, with the checks each one offers, and nothing runs before you see the commands. Packages reported as malware in OSV aren't installed, and install scripts are off by default. That lowers the risk; it doesn't prove that a package is safe ([Dependencies](/docs/dependencies)).
 
+## Phone, webhooks and agents
+
+- [Phone access](/docs/mobile) is off until you turn it on. It listens on the local network (TCP 47831), only for private addresses, with TLS, and the phone checks the certificate's fingerprint. Each phone has its own key, and the computer keeps only a hash of it. Full access includes a terminal: it has the power of your user.
+- [Webhooks](/docs/webhooks) carry customers' data: they stay in files only your user can read, and signing secrets are read from the site's environment without being copied.
+- [`locdev mcp`](/docs/mcp) runs only when an agent starts it, and shows no secrets. What the agent reads goes to the AI service it uses.
+- [`locdev setup`](/docs/project-file) runs commands that come from the repository, after showing them.
+
 ## Reporting vulnerabilities
 
 Please report security problems privately to the maintainers before disclosing them publicly.

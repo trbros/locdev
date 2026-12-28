@@ -1,0 +1,48 @@
+# LocDev en el móvil
+
+La app LocDev para Android e iOS habla con este equipo por tu red local: mira qué proyectos están en marcha, inícialos y detenlos, lee logs y correos capturados y, si lo permites, edita código, ejecuta comandos y actualiza paquetes. Nada pasa por un servidor nuestro.
+
+## Emparejar
+
+1. Pon el equipo y el móvil en la misma red.
+2. En el equipo, abre **Configuración → Móvil**, permite que se conecten los móviles emparejados y elige **Mostrar el código**.
+3. En la app, elige conectar un equipo y escanea el código. Para escribirlo, introduce la dirección y los seis dígitos, y comprueba que el móvil muestra los mismos caracteres que el equipo.
+
+```bash
+locdev mobile pair            # ve, inicia y detiene
+locdev mobile pair --full     # también edita archivos y ejecuta comandos
+locdev mobile list
+locdev mobile access ID watch # quita el acceso completo
+locdev mobile remove ID
+locdev mobile off             # ningún móvil se conecta; se conservan los emparejados
+```
+
+El código sirve para un móvil y dura cinco minutos. Después, la app vuelve sola.
+
+## Qué puede hacer el móvil
+
+| Acceso   | Qué incluye                                                                                                    |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| Normal   | proyectos, servicios, logs, peticiones, correos capturados, iniciar, detener, reiniciar, abrir en la red local |
+| Completo | todo eso, más los archivos del proyecto, una terminal, actualización de paquetes y Git                         |
+
+> [!WARNING]
+> El acceso completo tiene el mismo poder que tu terminal: quien tenga el móvil desbloqueado puede ejecutar comandos en tu equipo. Dáselo solo a tu propio móvil.
+
+Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efecto inmediato. **Si pierdes el móvil, desemparéjalo.** Ni con acceso completo un móvil puede emparejar otros, cambiar la contraseña de LocDev o apagarlo.
+
+## Cómo está protegido
+
+- LocDev escucha en el puerto 47831 solo mientras el acceso desde el móvil está activado, y solo responde a direcciones de red privada.
+- La conexión está cifrada, y el móvil comprueba el certificado del equipo con la huella que lleva el QR.
+- El equipo guarda solo un hash de la clave de cada móvil. El móvil guarda la clave en el almacén seguro del sistema.
+- Cinco códigos erróneos cancelan el emparejamiento, y LocDev te avisa cuando se empareja un móvil.
+
+## Si no se conecta
+
+- El firewall del sistema puede pedir permiso para `locdevd`, o bloquearlo sin avisar. Permite el puerto TCP 47831 en redes privadas.
+- Las redes de invitados y algunos routers impiden que los dispositivos se hablen. Prueba otra red.
+- La dirección del equipo puede haber cambiado: empareja de nuevo.
+- La app solo encuentra equipos por IPv4, y no por internet ni por una VPN con direcciones públicas.
+
+El puerto está en [`config.toml`](/docs/configuration), en `[mobile]`; la app espera el 47831. La conexión se probó con el código de la propia app en un equipo, todavía no en móviles físicos.

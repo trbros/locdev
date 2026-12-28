@@ -123,10 +123,18 @@ The CLI only reads the repository. To change it, use `git` itself or the app.
 - **Copy the .env files it lacks**: the untracked `.env*` files of the main folder (they aren't in Git) are copied; nothing is overwritten.
 
 ```bash
-locdev git worktree add feature/login --create --site-for-it --copy-env
+locdev git worktree add feature/login --create --site-for-it --copy-db
 locdev git worktree list
 locdev git worktree remove ../shop-feature-login
 locdev git worktree prune
 ```
 
 Removing one is guarded like the other destructive Git operations: the preview lists the folder and every uncommitted change, asks for the folder's name (and the LocDev password when one is set), saves a snapshot of tracked changes under `refs/locdev/backups/` and removes the site registered for that folder. Uncommitted changes block it unless you remove it with force. The branch and its commits stay in the repository.
+
+### A database for the branch
+
+With **Give it a copy of the local database** (`--copy-db`), the new folder gets its own copy of the site's local PostgreSQL, MySQL, MariaDB or SQLite database, and its `.env` points to it. You can run migrations on the branch without touching the data of the main folder. Removing the worktree also drops the copy, and the preview says so.
+
+- The original is only read. PostgreSQL copies a database only while nobody is using it, so LocDev stops the main site for a moment and starts it again. Close other clients if it says it's busy.
+- In MySQL and MariaDB, tables and rows are copied, but views, triggers and routines aren't: LocDev lists what stayed behind, and migrations usually recreate it.
+- A database on another computer isn't copied, and Redis isn't either: both branches keep using the same one.
