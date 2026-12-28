@@ -12,6 +12,7 @@ mod env;
 mod forward;
 mod lan;
 mod mail;
+mod mcp;
 mod observe;
 mod output;
 mod park;
@@ -297,6 +298,12 @@ enum Command {
     /// File uploads: LocDev's S3-compatible storage, or a real service (Amazon S3, Cloudflare R2…).
     #[command(subcommand)]
     Storage(storage::StorageCommand),
+    /// LocDev for coding agents (Claude Code, Cursor, Codex…): a Model Context Protocol server on stdin and stdout.
+    Mcp {
+        /// Only the tools that change nothing.
+        #[arg(long)]
+        read_only: bool,
+    },
     /// Webhooks your sites received: see them, send them again, or send a sample (Stripe, GitHub, Mercado Pago…).
     #[command(subcommand)]
     Webhook(webhook::WebhookCommand),
@@ -755,6 +762,7 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Config(command) => return config::run(command, &paths, out).await,
         Command::Deploy(command) => return deploy::run(command, &paths, out).await,
         Command::Storage(command) => return storage::run(command, &paths, out).await,
+        Command::Mcp { read_only } => return mcp::run(paths, read_only).await,
         Command::Webhook(command) => return webhook::run(command, &paths, out).await,
         Command::Mail(command) => return mail::run(command, &paths, out).await,
         Command::New(args) => return email::new(args, &paths, out).await,

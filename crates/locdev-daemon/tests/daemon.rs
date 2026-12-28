@@ -4871,7 +4871,7 @@ async fn webhooks_are_kept_checked_and_sent_again() {
         })
         .await
         .unwrap();
-    let Response::Status (status) = daemon.call(Request::Status).await.unwrap() else {
+    let Response::Status(status) = daemon.call(Request::Status).await.unwrap() else {
         panic!()
     };
     let proxy = status.proxy.port.unwrap();
