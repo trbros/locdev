@@ -5159,6 +5159,7 @@ async fn locdev_toml_sets_a_clone_up() {
     let out = finish(Request::ProjectTerminal {
         name: "shop".into(),
         command: Some("pwd; exit 3".into()),
+        shell: None,
     })
     .await;
     assert_eq!(out.info.code, Some(3));
@@ -5388,7 +5389,57 @@ async fn a_paired_phone_sees_and_controls_the_sites() {
     );
     assert_eq!(phone.ask(write("three", version)).await["type"], "error");
     assert_eq!(phone.ask(Request::Shutdown).await["type"], "error");
-    drop(phone);
+
+    // A terminal's output comes by itself, soon after each key.
+    let shells = phone.ask(Request::ListShells).await;
+    assert!(
+        shells["shells"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["id"] == "sh")
+    );
+    let opened = phone
+        .ask(Request::ProjectTerminal {
+            name: "shop".into(),
+            command: None,
+            shell: Some("sh".into()),
+        })
+        .await;
+    let terminal = opened["id"].as_u64().unwrap();
+    phone.send(json!({"follow": terminal, "from": 0})).await;
+    let mut said = String::new();
+    while !said.trim_end().ends_with(['$', '#']) {
+        let message = phone.next().await.unwrap();
+        said.push_str(message["terminal"]["data"].as_str().unwrap_or_default());
+    }
+    phone
+        .send(json!({"id": 900, "request": {
+            "type": "terminal_write", "id": terminal, "data": "echo $((40+2))-é; exit 5\r",
+        }}))
+        .await;
+    let code = loop {
+        let message = phone.next().await.unwrap();
+        let part = &message["terminal"];
+        said.push_str(part["data"].as_str().unwrap_or_default());
+        if part["running"] == false {
+            break part["code"].clone();
+        }
+    };
+    assert!(said.contains("42-é"), "{said}");
+    assert_eq!(code, 5);
+
+    // LocDev quit on the computer: the phone knows at once and can't come
+    // back until it's open again; it's still paired.
+    let pause = |paused| daemon.call(Request::MobilePause { paused });
+    let quit = std::time::Instant::now();
+    pause(true).await.unwrap();
+    while phone.next().await.is_some() {}
+    assert!(quit.elapsed() < Duration::from_secs(1));
+    assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());
+    pause(false).await.unwrap();
+    // Any free port in tests.
+    let port = mobile(&daemon, Request::MobileStatus).await.port;
 
     // The key comes back without a code, until the phone is removed.
     let mut phone = Phone::connect(port, pin, json!({"key": key})).await;

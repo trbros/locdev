@@ -944,6 +944,11 @@ pub enum Request {
     MobileRemove {
         id: String,
     },
+    /// LocDev's window was quit or opened: phones are let go at once and come
+    /// back by themselves. Lasts until the daemon starts again.
+    MobilePause {
+        paused: bool,
+    },
     /// A folder of the site (`""` is its own).
     SiteFiles {
         name: String,
@@ -954,6 +959,28 @@ pub enum Request {
         name: String,
         path: String,
     },
+    /// Files of the site whose path has `query`, without installed packages.
+    SiteFileFind {
+        name: String,
+        query: String,
+    },
+    SiteFolderCreate {
+        name: String,
+        path: String,
+    },
+    /// Renames or moves within the site; `to` can't exist yet.
+    SiteFileMove {
+        name: String,
+        path: String,
+        to: String,
+    },
+    /// A file, or a folder with nothing in it.
+    SiteFileDelete {
+        name: String,
+        path: String,
+    },
+    /// The shells of this computer, the user's own first.
+    ListShells,
     /// `version`: the one that was read; `None` makes a new file.
     SiteFileWrite {
         name: String,
@@ -976,11 +1003,13 @@ pub enum Request {
         name: String,
     },
     /// A terminal in the site's folder with its runtimes and variables:
-    /// `command`, or the user's shell.
+    /// `command`, or a shell (`ListShells`; the user's own when omitted).
     ProjectTerminal {
         name: String,
         #[serde(default)]
         command: Option<String>,
+        #[serde(default)]
+        shell: Option<String>,
     },
     /// A site's auxiliary processes (queue worker, scheduler…), offered or added.
     ProjectProcesses {
@@ -1452,6 +1481,9 @@ pub enum Response {
         files: Vec<crate::mobile::SiteFile>,
     },
     SiteFile(crate::mobile::SiteFileText),
+    Shells {
+        shells: Vec<crate::scaffold::Shell>,
+    },
     ProjectFile(crate::project_file::ProjectFileView),
     Terminal(crate::scaffold::TerminalInfo),
     Terminals {

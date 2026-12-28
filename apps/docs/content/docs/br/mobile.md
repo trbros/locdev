@@ -21,15 +21,23 @@ O código vale para um celular e por cinco minutos. Depois disso, o app volta so
 
 ## O que o celular pode fazer
 
-| Acesso   | O que inclui                                                                                              |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| Normal   | projetos, serviços, logs, requisições, e-mails capturados, iniciar, parar, reiniciar, abrir na rede local |
-| Completo | tudo isso, mais os arquivos do projeto, um terminal, atualização de pacotes e Git                         |
+| Acesso   | O que inclui                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------- |
+| Normal   | projetos, serviços, logs, requisições, e-mails capturados, iniciar, parar, reiniciar, abrir na rede local           |
+| Completo | tudo isso, mais arquivos, terminal, banco de dados, processos, atualização de pacotes, Git, link público e webhooks |
 
 > [!WARNING]
 > O acesso completo tem o mesmo poder do seu terminal: quem estiver com o celular desbloqueado roda comandos no seu computador. Dê só ao seu próprio celular.
 
 Dá para mudar o acesso ou desparear um celular a qualquer momento, e vale na hora. **Se perder o celular, despareie-o.** Mesmo com acesso completo, um celular não pareia outros, não muda a senha do LocDev nem o desliga.
+
+## No app
+
+- **Vários computadores**: pareie quantos quiser e troque pelo nome no topo da tela. Todos ficam conectados enquanto o app está aberto.
+- **Conexão**: ao fechar o LocDev ou o daemon, o app mostra na hora que o computador saiu. Quando ele volta, o app se reconecta sozinho. Fechar só o app do LocDev não para os sites.
+- **Terminal**: os shells deste computador, em abas: bash, zsh e fish; no Windows, PowerShell, Prompt de Comando, Git Bash e WSL. O terminal continua aberto se a conexão cair.
+- **Editor**: cores para cada linguagem e framework, detectados pelo nome e pelo conteúdo do arquivo. No Android, dá para abrir o arquivo com outro editor instalado, e o que você salvar lá volta para o computador.
+- **Bloqueio**: em Configurações → Segurança, o app pede a digital, o rosto ou o PIN do celular.
 
 ## Como é protegido
 
@@ -42,7 +50,7 @@ Dá para mudar o acesso ou desparear um celular a qualquer momento, e vale na ho
 
 - O firewall do sistema pode pedir para liberar o `locdevd`, ou bloqueá-lo em silêncio. Libere a porta TCP 47831 em redes privadas.
 - Redes de visitantes e alguns roteadores impedem que os aparelhos conversem. Tente outra rede.
-- O endereço do computador pode ter mudado: pareie de novo.
+- O endereço do computador pode ter mudado. O app procura o computador na mesma rede pelo certificado dele; se não achar, pareie de novo.
 - O app só encontra computadores por IPv4, e não pela internet nem por uma VPN com endereços públicos.
 
 A porta fica no [`config.toml`](/docs/configuration), em `[mobile]`; o app espera a 47831. A conexão foi testada com o código do próprio app em um computador, ainda não em celulares físicos.

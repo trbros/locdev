@@ -44,10 +44,13 @@ pub struct Seen<'a> {
 #[derive(Debug, Default)]
 pub struct Metrics {
     sites: Mutex<HashMap<String, Site>>,
+    /// Changes with every request, for who shows them live.
+    pub pulse: tokio::sync::watch::Sender<()>,
 }
 
 impl Metrics {
     pub fn record(&self, seen: Seen<'_>) {
+        self.pulse.send_replace(());
         let mut sites = self.sites.lock().unwrap();
         let site = sites.entry(seen.site.to_string()).or_insert_with(|| Site {
             since: seen.at,

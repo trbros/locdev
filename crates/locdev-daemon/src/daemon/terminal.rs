@@ -18,6 +18,7 @@ use std::time::Duration;
 use locdev_core::scaffold::{Step, TerminalInfo, TerminalOutput};
 use locdev_core::{AppError, ErrorCode};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize};
+use tokio::sync::watch;
 use tracing::{info, warn};
 
 /// Output kept per terminal; older output is dropped (and the client told).
@@ -43,6 +44,8 @@ pub struct Session {
     size: Mutex<PtySize>,
     killer: Mutex<Option<Box<dyn ChildKiller + Send + Sync>>>,
     killed: AtomicBool,
+    /// Changes with the output and the state, for who follows it.
+    moved: watch::Sender<()>,
 }
 
 struct Pty {
@@ -74,6 +77,7 @@ impl Terminals {
             }),
             killer: Mutex::new(None),
             killed: AtomicBool::new(false),
+            moved: watch::Sender::new(()),
         });
         let mut sessions = self.sessions.lock().unwrap();
         // Forget the oldest finished ones.
@@ -111,17 +115,31 @@ impl Terminals {
         out
     }
 
-    pub fn read(&self, id: u64, from: u64) -> Result<TerminalOutput, AppError> {
+    /// Tells when `read` has something new.
+    pub fn follow(&self, id: u64) -> Result<watch::Receiver<()>, AppError> {
+        Ok(self.get(id)?.moved.subscribe())
+    }
+
+    /// At most `max` bytes from `from` on; `next` says where to go on.
+    pub fn read(&self, id: u64, from: u64, max: usize) -> Result<TerminalOutput, AppError> {
         let session = self.get(id)?;
+        let info = session.info();
         let (start, bytes) = &*session.buffer.lock().unwrap();
         let end = start + bytes.len() as u64;
         let from = from.min(end);
         let truncated = from < *start;
         let skip = from.saturating_sub(*start) as usize;
+        let mut part = &bytes[skip..];
+        part = &part[..part.len().min(max)];
+        // A character cut in half waits for its end, unless none comes.
+        let whole = whole_chars(part);
+        if whole > 0 || info.running {
+            part = &part[..whole];
+        }
         Ok(TerminalOutput {
-            info: session.info(),
-            data: String::from_utf8_lossy(&bytes[skip..]).into_owned(),
-            next: end,
+            info,
+            data: String::from_utf8_lossy(part).into_owned(),
+            next: start + (skip + part.len()) as u64,
             truncated,
         })
     }
@@ -203,6 +221,7 @@ impl Session {
             buffer.1.drain(..drop);
             buffer.0 += drop as u64;
         }
+        self.moved.send_replace(());
     }
 
     /// A line from LocDev itself (dimmed), between the programs' output.
@@ -314,9 +333,29 @@ impl Session {
             Some(code) => self.note(&format!("Stopped: exit code {code}.")),
             None => self.note("Stopped."),
         }
+        self.moved.send_replace(());
         if self.pty.lock().unwrap().take().is_some() {
             warn!(terminal = self.id(), "terminal finished while a step ran");
         }
+    }
+}
+
+/// How much of `bytes` doesn't end in the middle of a UTF-8 character.
+fn whole_chars(bytes: &[u8]) -> usize {
+    match std::str::from_utf8(bytes) {
+        // `None`: only its end is missing. Other bytes that aren't UTF-8 are
+        // the program's own, further back or here.
+        Err(e) if e.error_len().is_none() => e.valid_up_to(),
+        Err(_) => {
+            let tail = bytes.len().saturating_sub(3);
+            (tail..bytes.len())
+                .find(|&i| {
+                    let rest = std::str::from_utf8(&bytes[i..]);
+                    rest.is_err_and(|e| e.valid_up_to() == 0 && e.error_len().is_none())
+                })
+                .unwrap_or(bytes.len())
+        }
+        Ok(_) => bytes.len(),
     }
 }
 
@@ -339,4 +378,34 @@ fn program_for(program: &str, env: &[(String, String)], step: &[(String, String)
     locdev_scaffold::tools::find(program, &path)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|| program.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn output_is_never_cut_inside_a_character() {
+        let terminals = Terminals::default();
+        let session = terminals.open("test".into(), 1).unwrap();
+        let id = session.id();
+        let bytes = "olá ✓".as_bytes();
+        session.push(&bytes[..bytes.len() - 1]);
+        let first = terminals.read(id, 0, 1024).unwrap();
+        assert_eq!(first.data, "olá ");
+        session.push(&bytes[bytes.len() - 1..]);
+        let second = terminals.read(id, first.next, 1024).unwrap();
+        assert_eq!(
+            (second.data.as_str(), second.next),
+            ("✓", bytes.len() as u64)
+        );
+        // In parts, too.
+        assert_eq!(terminals.read(id, 0, 3).unwrap().data, "ol");
+        // Something that isn't text doesn't hold the rest back.
+        session.push(&[0xff, b'a', 0xe2]);
+        assert_eq!(
+            terminals.read(id, second.next, 64).unwrap().data,
+            "\u{fffd}a"
+        );
+    }
 }

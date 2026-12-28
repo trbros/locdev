@@ -72,7 +72,11 @@ pub struct Supervisor {
     limits: LogLimits,
     /// Where every output line is also sent (the Debug Center), once set.
     tap: std::sync::OnceLock<Tap>,
+    /// Changes with every line and every state, for who shows them live.
+    pulse: Pulse,
 }
+
+type Pulse = Arc<watch::Sender<()>>;
 
 /// Output lines with the id of the process that wrote them.
 pub type Tap = tokio::sync::mpsc::UnboundedSender<(String, LogLine)>;
@@ -87,6 +91,7 @@ struct Proc {
     restarts: Mutex<VecDeque<Instant>>,
     id: String,
     tap: Option<Tap>,
+    pulse: Pulse,
 }
 
 #[derive(Default)]
@@ -129,10 +134,11 @@ impl LogFile {
 }
 
 impl Proc {
-    fn new(id: &str, file: Option<LogFile>, tap: Option<Tap>) -> Self {
+    fn new(id: &str, file: Option<LogFile>, tap: Option<Tap>, pulse: Pulse) -> Self {
         Self {
             id: id.to_string(),
             tap,
+            pulse,
             info: watch::Sender::new(ProcessInfo::default()),
             logs: Mutex::new(LogBuffer {
                 file,
@@ -170,6 +176,7 @@ impl Proc {
             logs.lines.pop_front();
         }
         logs.lines.push_back(line);
+        self.pulse.send_replace(());
     }
 
     fn is_active(&self) -> bool {
@@ -200,12 +207,18 @@ impl Supervisor {
             state_file: Some(state_file),
             limits,
             tap: std::sync::OnceLock::new(),
+            pulse: Arc::new(watch::Sender::new(())),
         }
     }
 
     /// Sends every output line to `tap` from now on (set once, at startup).
     pub fn set_tap(&self, tap: Tap) {
         let _ = self.tap.set(tap);
+    }
+
+    /// Tells when `info` or `logs` have something new.
+    pub fn pulse(&self) -> watch::Receiver<()> {
+        self.pulse.subscribe()
     }
 
     /// Process ends as they happen: `(id, final state)`.
@@ -228,7 +241,12 @@ impl Supervisor {
                     path,
                     max: self.limits.file_bytes,
                 });
-                Arc::new(Proc::new(id, file, self.tap.get().cloned()))
+                Arc::new(Proc::new(
+                    id,
+                    file,
+                    self.tap.get().cloned(),
+                    self.pulse.clone(),
+                ))
             })
             .clone()
     }
@@ -314,6 +332,7 @@ impl Supervisor {
                 restarts,
                 ..Default::default()
             });
+            proc.pulse.send_replace(());
             AppError::new(ErrorCode::NotRunnable, message)
         };
 
@@ -381,6 +400,7 @@ impl Supervisor {
             ..Default::default()
         };
         proc.info.send_replace(info.clone());
+        proc.pulse.send_replace(());
         *proc.spec.lock().unwrap() = Some(spec.clone());
         self.save_running();
 
@@ -422,6 +442,7 @@ impl Supervisor {
                 info.exit_code = exit_code;
                 info.message = message;
             });
+            proc.pulse.send_replace(());
             let _ = this
                 .events
                 .send((spec.id.clone(), proc.info.borrow().clone()));
@@ -456,6 +477,7 @@ impl Supervisor {
             proc.info.send_modify(|info| {
                 info.message = Some(format!("gave up after {MAX_RESTARTS} automatic restarts"));
             });
+            proc.pulse.send_replace(());
             return;
         }
         let delay = Duration::from_secs(1 << recent.min(5));

@@ -102,6 +102,16 @@ const SPLASH_MAX: Duration = Duration::from_secs(8);
 /// Length of the splash's exit animation (see splash.css).
 const SPLASH_EXIT: Duration = Duration::from_millis(140);
 
+/// Quitting doesn't wait longer than this for the daemon.
+const EXIT_WAIT: Duration = Duration::from_millis(800);
+
+/// Lets go of the phones connected to this computer, or lets them back in.
+async fn pause_phones(paused: bool) {
+    if let Ok(paths) = Paths::resolve() {
+        let _ = locdev_ipc::request(&paths, Request::MobilePause { paused }).await;
+    }
+}
+
 /// The daemon start begun at launch. It runs while the splash is up and the
 /// main window loads hidden, so neither waits for the other.
 struct Boot {
@@ -132,6 +142,7 @@ fn boot(app: &tauri::App) {
                     "Daemon running"
                 };
                 splash(&handle, "stage", &["daemon", "ok", text]);
+                pause_phones(false).await;
                 // The daemon answers `Status` once its listeners are up, so
                 // these are the real states, not a guess.
                 if let Ok(status) = daemon_status().await {
@@ -610,8 +621,17 @@ pub fn run() {
             updater::app_update_install,
             updater::app_restart
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running LocDev");
+        .build(tauri::generate_context!())
+        .expect("error while running LocDev")
+        .run(|_, event| {
+            // Quit here means gone on the phone too, although the daemon
+            // keeps serving the sites; `boot` lets phones back in.
+            if let tauri::RunEvent::Exit = event {
+                tauri::async_runtime::block_on(async {
+                    let _ = tokio::time::timeout(EXIT_WAIT, pause_phones(true)).await;
+                });
+            }
+        });
 }
 
 #[cfg(test)]

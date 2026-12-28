@@ -1,13 +1,13 @@
 //! `locdev.toml` and terminals in a site's folder. Setting a site up runs
 //! in a terminal, so its questions can be answered and nothing is hidden.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use locdev_core::model::{DevServerMode, ProcessRole, Project};
 use locdev_core::project_file::{NAME, ProjectFile, ProjectFileView, WantedService, WantedState};
 use locdev_core::protocol::{Request, Response};
-use locdev_core::scaffold::{Step, TerminalInfo};
+use locdev_core::scaffold::{Shell, Step, TerminalInfo};
 use locdev_core::{AppError, ErrorCode};
 
 use super::Daemon;
@@ -30,23 +30,68 @@ fn shell_step(label: &str, command: &str, cwd: &Path) -> Step {
     }
 }
 
-/// The user's interactive shell.
-fn shell(cwd: &Path) -> Step {
-    let (program, args) = if cfg!(windows) {
-        ("powershell".to_string(), vec!["-NoLogo".to_string()])
-    } else {
-        let shell = std::env::var("SHELL")
-            .ok()
-            .filter(|s| Path::new(s).is_file());
-        (shell.unwrap_or_else(|| "/bin/sh".into()), Vec::new())
+/// The interactive shells of this computer, the user's own first.
+pub(super) fn shells() -> Vec<Shell> {
+    let path = std::env::var("PATH").unwrap_or_default();
+    let mut found: Vec<Shell> = Vec::new();
+    let mut add = |id: &str, name: &str, program: Option<PathBuf>, args: &[&str]| {
+        let known = found.iter().any(|s| s.id == id);
+        if let Some(program) = program.filter(|_| !known) {
+            found.push(Shell {
+                id: id.into(),
+                name: name.into(),
+                program: program.to_string_lossy().into_owned(),
+                args: args.iter().map(|a| a.to_string()).collect(),
+            });
+        }
     };
-    Step {
-        label: "Terminal".into(),
-        program,
-        args,
+    let on_path = |program: &str| locdev_scaffold::tools::find(program, &path);
+    if cfg!(windows) {
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into()))
+            .join("System32");
+        let file = |path: PathBuf| path.is_file().then_some(path);
+        add(
+            "powershell",
+            "Windows PowerShell",
+            file(system.join("WindowsPowerShell\\v1.0\\powershell.exe")),
+            &["-NoLogo"],
+        );
+        add("pwsh", "PowerShell", on_path("pwsh"), &["-NoLogo"]);
+        add("cmd", "Command Prompt", file(system.join("cmd.exe")), &[]);
+        // `bash` on the PATH may be WSL's; Git's own is next to `git`.
+        let git = on_path("git").and_then(|git| {
+            let root = git.parent()?.parent()?;
+            file(root.join("bin\\bash.exe"))
+        });
+        add("git-bash", "Git Bash", git, &["--login", "-i"]);
+        add("wsl", "WSL", file(system.join("wsl.exe")), &[]);
+    } else {
+        if let Some(own) = std::env::var_os("SHELL").map(PathBuf::from)
+            && own.is_file()
+            && let Some(id) = own.file_name().and_then(|n| n.to_str())
+        {
+            add(id, id, Some(own.clone()), &[]);
+        }
+        for id in ["bash", "zsh", "fish", "pwsh", "sh"] {
+            add(id, id, on_path(id), &[]);
+        }
+        add("sh", "sh", Some("/bin/sh".into()), &[]);
+    }
+    found
+}
+
+fn shell(id: Option<&str>, cwd: &Path) -> Result<Step, AppError> {
+    let shell = shells()
+        .into_iter()
+        .find(|s| id.is_none_or(|id| s.id == id))
+        .ok_or_else(|| AppError::not_found("that shell isn't on this computer"))?;
+    Ok(Step {
+        label: shell.name,
+        program: shell.program,
+        args: shell.args,
         cwd: cwd.to_path_buf(),
         env: Vec::new(),
-    }
+    })
 }
 
 impl Daemon {
@@ -142,12 +187,13 @@ impl Daemon {
         &self,
         name: &str,
         command: Option<String>,
+        shell_id: Option<String>,
     ) -> Result<TerminalInfo, AppError> {
         let project = self.project(name).await?;
         let env = self.command_env(&project).await?;
         let step = match command.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
             Some(command) => shell_step(command, command, &project.path),
-            None => shell(&project.path),
+            None => shell(shell_id.as_deref(), &project.path)?,
         };
         let me = self.me()?;
         let session = self.terminals.open(format!("{name}: {}", step.label), 1)?;
@@ -382,8 +428,12 @@ impl Daemon {
             Request::SetupProject { name } => {
                 Ok(Response::Terminal(self.setup_project(&name).await?))
             }
-            Request::ProjectTerminal { name, command } => Ok(Response::Terminal(
-                self.project_terminal(&name, command).await?,
+            Request::ProjectTerminal {
+                name,
+                command,
+                shell,
+            } => Ok(Response::Terminal(
+                self.project_terminal(&name, command, shell).await?,
             )),
             _ => unreachable!("routed here"),
         }

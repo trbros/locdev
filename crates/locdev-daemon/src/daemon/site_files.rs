@@ -90,6 +90,104 @@ pub fn read(root: &Path, path: &str) -> Result<SiteFileText, AppError> {
     })
 }
 
+/// Folders of installed packages and builds: never what someone looks for.
+const SKIPPED: [&str; 8] = [
+    ".git",
+    "node_modules",
+    "vendor",
+    ".next",
+    ".nuxt",
+    ".venv",
+    "target",
+    "dist",
+];
+const MAX_FOUND: usize = 100;
+const MAX_LOOKED: usize = 50_000;
+
+/// Files whose path has every word of `query`, the shortest paths first.
+/// `name` is the path from the site's folder. Links aren't followed.
+pub fn find(root: &Path, query: &str) -> Result<Vec<SiteFile>, AppError> {
+    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    let mut found = Vec::new();
+    if words.is_empty() {
+        return Ok(found);
+    }
+    let mut folders = std::collections::VecDeque::from([(root.canonicalize()?, String::new())]);
+    let mut looked = 0;
+    'all: while let Some((folder, prefix)) = folders.pop_front() {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            looked += 1;
+            if looked > MAX_LOOKED || found.len() >= MAX_FOUND {
+                break 'all;
+            }
+            let (Ok(name), Ok(kind)) = (entry.file_name().into_string(), entry.file_type()) else {
+                continue;
+            };
+            let path = format!("{prefix}{name}");
+            if kind.is_dir() {
+                if !SKIPPED.contains(&name.as_str()) {
+                    folders.push_back((entry.path(), format!("{path}/")));
+                }
+            } else if kind.is_file() {
+                let lower = path.to_lowercase();
+                if words.iter().all(|w| lower.contains(w)) {
+                    found.push(SiteFile {
+                        name: path,
+                        dir: false,
+                        size: entry.metadata().map_or(0, |m| m.len()),
+                    });
+                }
+            }
+        }
+    }
+    found.sort_by_key(|f| (f.name.len(), f.name.clone()));
+    Ok(found)
+}
+
+/// An entry itself: neither the site's folder nor where a link leads.
+fn entry(root: &Path, path: &str) -> Result<PathBuf, AppError> {
+    let relative = Path::new(path);
+    let name = relative
+        .file_name()
+        .ok_or_else(|| AppError::invalid("the site's own folder can't be changed here"))?;
+    let parent = relative.parent().and_then(Path::to_str).unwrap_or_default();
+    // Also refuses `.git` itself.
+    let real = resolve(root, parent)?.join(name);
+    if name.eq_ignore_ascii_case(".git") || path.contains(['\\', ':']) {
+        return Err(AppError::invalid("this entry can't be changed here"));
+    }
+    Ok(real)
+}
+
+pub fn create_folder(root: &Path, path: &str) -> Result<(), AppError> {
+    Ok(std::fs::create_dir(entry(root, path)?)?)
+}
+
+pub fn rename(root: &Path, path: &str, to: &str) -> Result<(), AppError> {
+    let (from, new) = (entry(root, path)?, entry(root, to)?);
+    if new.symlink_metadata().is_ok() {
+        return Err(AppError::new(
+            ErrorCode::Conflict,
+            format!("{to} exists already"),
+        ));
+    }
+    Ok(std::fs::rename(from, new)?)
+}
+
+/// A folder only goes when it's empty: a slip on a phone's screen can't take
+/// a whole project with it.
+pub fn delete(root: &Path, path: &str) -> Result<(), AppError> {
+    let real = entry(root, path)?;
+    let kind = real.symlink_metadata()?.file_type();
+    if kind.is_dir() {
+        if std::fs::read_dir(&real)?.next().is_some() {
+            return Err(AppError::invalid(format!("{path} isn't empty")));
+        }
+        return Ok(std::fs::remove_dir(real)?);
+    }
+    Ok(std::fs::remove_file(real)?)
+}
+
 /// Writes over the version that was read, or a new file when `before` is
 /// `None`; anything else is a conflict and nothing is written.
 pub fn write(
@@ -143,6 +241,42 @@ mod tests {
         assert_eq!(read(root, "a.txt").unwrap().text, "two");
         std::fs::write(root.join("b.bin"), [0, 1, 255]).unwrap();
         assert!(read(root, "b.bin").is_err());
+    }
+
+    #[test]
+    fn finds_creates_moves_and_deletes() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for folder in ["app/Models", "node_modules/user", ".git"] {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        std::fs::write(root.join("app/Models/User.php"), "x").unwrap();
+        std::fs::write(root.join("node_modules/user/User.php"), "x").unwrap();
+        let found = find(root, "user models").unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "app/Models/User.php");
+
+        create_folder(root, "app/Http").unwrap();
+        assert!(create_folder(root, "app/Http").is_err());
+        rename(root, "app/Models/User.php", "app/Http/User.php").unwrap();
+        std::fs::write(root.join("app/b.php"), "y").unwrap();
+        assert!(rename(root, "app/b.php", "app/Http/User.php").is_err());
+        assert!(delete(root, "app/Http").is_err());
+        delete(root, "app/Http/User.php").unwrap();
+        delete(root, "app/Http").unwrap();
+        for path in ["", ".", "..", "../x", ".git", ".git/x", "app/.."] {
+            assert!(delete(root, path).is_err(), "{path}");
+            assert!(rename(root, path, "z").is_err(), "{path}");
+        }
+        #[cfg(unix)]
+        {
+            // The link goes, not what it leads to.
+            let kept = tempfile::tempdir().unwrap();
+            std::os::unix::fs::symlink(kept.path(), root.join("out")).unwrap();
+            assert!(delete(root, "out/x").is_err());
+            delete(root, "out").unwrap();
+            assert!(kept.path().exists());
+        }
     }
 
     #[test]

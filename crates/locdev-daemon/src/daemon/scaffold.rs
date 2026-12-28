@@ -253,9 +253,9 @@ impl Daemon {
             Request::ListTerminals => Ok(Response::Terminals {
                 terminals: self.terminals.list(),
             }),
-            Request::TerminalRead { id, from } => {
-                Ok(Response::TerminalOutput(self.terminals.read(id, from)?))
-            }
+            Request::TerminalRead { id, from } => Ok(Response::TerminalOutput(
+                self.terminals.read(id, from, usize::MAX)?,
+            )),
             Request::TerminalWrite { id, data } => {
                 self.terminals.write(id, &data)?;
                 Ok(Response::Ok)
