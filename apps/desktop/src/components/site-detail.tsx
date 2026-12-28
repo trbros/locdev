@@ -33,6 +33,7 @@ import { GitTab } from "@/components/git";
 import { GithubTab } from "@/components/github";
 import { PhpExtensionsSection, SiteMetricsTab, SiteTinkerTab } from "@/components/insights";
 import { MailSection } from "@/components/mail-setup";
+import { ProjectFileSection } from "@/components/project-file";
 import { SiteReadme } from "@/components/readme";
 import { tx } from "@/lib/i18n-jsx";
 
@@ -262,6 +263,8 @@ function Overview({ site }: { site: ProjectView }) {
           </Spec>
         )}
       </dl>
+
+      <ProjectFileSection site={site} />
 
       <StackSection site={site} />
 

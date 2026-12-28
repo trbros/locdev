@@ -11,6 +11,7 @@ use locdev_core::model::{
     RuntimeInfo, RuntimeKind, TerminalRuntimes, TlsStatus, now_ms,
 };
 use locdev_core::paths::Paths;
+use locdev_core::project_file::ProjectFile;
 use locdev_core::protocol::{JobAction, PROTOCOL_VERSION, Request, Response};
 use locdev_core::{AppError, ErrorCode, project_domain, project_name};
 use locdev_dns::DnsServer;
@@ -50,6 +51,7 @@ mod packages;
 mod park;
 mod phpini;
 mod procs;
+mod project_file;
 mod readme;
 mod remote;
 mod scaffold;
@@ -1200,6 +1202,11 @@ impl Daemon {
             | Request::RefreshDefinitions { .. }
             | Request::RollbackDefinitions => self.stack_request(request).await,
 
+            Request::ProjectFile { .. }
+            | Request::SaveProjectFile { .. }
+            | Request::SetupProject { .. }
+            | Request::ProjectTerminal { .. } => self.project_file_request(request).await,
+
             Request::ProjectProcesses { .. }
             | Request::ControlProcess { .. }
             | Request::SetProcess { .. }
@@ -1574,6 +1581,9 @@ impl Daemon {
         auto_start: bool,
     ) -> Result<Project, AppError> {
         let detection = locdev_frameworks::detect(&self.catalog(), &path);
+        // A mistake in the file doesn't stop the site: `locdev setup` tells.
+        let file = ProjectFile::read(&path).ok().flatten().unwrap_or_default();
+        let name = name.or(file.name.clone());
         let name = project_name(name.as_deref().unwrap_or(&detection.name))?;
         if let Some(port) = self.forwards.port_of(&name) {
             return Err(AppError::new(
@@ -1587,6 +1597,7 @@ impl Daemon {
         let command = command
             .map(|c| c.trim().to_string())
             .filter(|c| !c.is_empty())
+            .or(file.command.clone())
             .or(detection.command);
         let port = match port {
             Some(port) => {
@@ -1596,7 +1607,7 @@ impl Daemon {
             None if command.is_some() => Some(self.allocate_port(registry)?),
             None => None,
         };
-        Ok(Project {
+        let mut project = Project {
             domain: project_domain(&name)?,
             name,
             path,
@@ -1606,7 +1617,11 @@ impl Daemon {
             auto_start,
             dev_server,
             ..Default::default()
-        })
+        };
+        let command = project.command.take();
+        Self::apply_project_file(&mut project, file);
+        project.command = command;
+        Ok(project)
     }
 
     /// Picks the first port in the configured range that no project claims

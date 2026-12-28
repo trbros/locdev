@@ -2374,7 +2374,7 @@
   "{n} server is never asked about.": "{n} 個のサーバーは確認しません。",
   "{n} servers are never asked about.": "{n} 個のサーバーは確認しません。",
   "Want to open them at .test addresses with HTTPS? LocDev only points each address at a port: you keep starting and stopping them as you do today.": "HTTPS 付きの .test アドレスで開きますか? LocDev は各アドレスをポートに向けるだけで、起動と停止は今までどおりです。",
-  "Set up": "設定する",
+  "Set up": "セットアップ",
   "Add these sites": "これらのサイトを追加",
   ".test addresses": ".test アドレス",
   "shop.test opens the site in this computer's browsers.": "shop.test でこのコンピューターのブラウザーからサイトを開けます。",
@@ -2646,5 +2646,14 @@
   "the site isn't running": "サイトが起動していません",
   "the site didn't answer in 30 seconds": "サイトが 30 秒以内に応答しませんでした",
   "the site closed the connection": "サイトが接続を閉じました",
-  "Give it a copy of the local database, removed with the worktree": "ローカルデータベースのコピーを割り当てる（worktree と一緒に削除）"
+  "Give it a copy of the local database, removed with the worktree": "ローカルデータベースのコピーを割り当てる（worktree と一緒に削除）",
+  "will be started": "起動されます",
+  "will be created": "作成されます",
+  "install it first, in Services": "先に「サービス」でインストールしてください",
+  "The site wasn't set up": "サイトをセットアップできませんでした",
+  "locdev.toml written in the site's folder": "サイトのフォルダーに locdev.toml を書き込みました",
+  "locdev.toml wasn't written": "locdev.toml を書き込めませんでした",
+  "Commit it, and a teammate runs this project with `locdev setup`": "コミットすると、チームメンバーは `locdev setup` でこのプロジェクトを動かせます",
+  "Write a locdev.toml from this site": "このサイトから locdev.toml を作成",
+  "What this project asks for. Set up runs the commands below on your computer.": "このプロジェクトに必要なものです。「セットアップ」は以下のコマンドをお使いのコンピューターで実行します。"
 }

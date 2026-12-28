@@ -34,7 +34,7 @@ impl Output {
 
     pub fn webhooks(&self, webhooks: &[WebhookSummary]) {
         if self.json {
-            return self.print_json(&webhooks);
+            return self.print_json(webhooks);
         }
         if webhooks.is_empty() {
             return self.note("No webhooks yet. `locdev tunnel start` gives the site a public address; `locdev webhook send` makes one up.");
@@ -126,7 +126,7 @@ impl Output {
 
     pub fn webhook_samples(&self, samples: &[WebhookSample]) {
         if self.json {
-            return self.print_json(&samples);
+            return self.print_json(samples);
         }
         for s in samples {
             println!("{:<14} {}", s.provider.id().replace('_', "-"), s.event);

@@ -925,6 +925,26 @@ pub enum Request {
     },
     /// Goes back to the previous definitions (or the bundled ones).
     RollbackDefinitions,
+    /// The site's `locdev.toml` and what setting it up would do.
+    ProjectFile {
+        name: String,
+    },
+    /// Writes the site's settings to a new `locdev.toml`.
+    SaveProjectFile {
+        name: String,
+    },
+    /// Does what `locdev.toml` says, in a terminal: `.env`, services and the
+    /// setup commands.
+    SetupProject {
+        name: String,
+    },
+    /// A terminal in the site's folder with its runtimes and variables:
+    /// `command`, or the user's shell.
+    ProjectTerminal {
+        name: String,
+        #[serde(default)]
+        command: Option<String>,
+    },
     /// A site's auxiliary processes (queue worker, scheduler…), offered or added.
     ProjectProcesses {
         name: String,
@@ -1390,6 +1410,7 @@ pub enum Response {
         tools: Vec<crate::scaffold::Tool>,
     },
     ProjectPlan(crate::scaffold::ProjectPlan),
+    ProjectFile(crate::project_file::ProjectFileView),
     Terminal(crate::scaffold::TerminalInfo),
     Terminals {
         terminals: Vec<crate::scaffold::TerminalInfo>,

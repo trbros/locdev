@@ -48,7 +48,7 @@ impl ServicesState {
     }
 }
 
-fn svc_id(name: &str) -> String {
+pub(super) fn svc_id(name: &str) -> String {
     format!("@svc:{name}")
 }
 
@@ -75,7 +75,7 @@ fn confirm_name(name: &str, confirm: Option<&str>, what: &str) -> Result<(), App
 }
 
 impl Daemon {
-    async fn service_installs(&self, refresh: bool) -> Vec<ServiceInstall> {
+    pub(super) async fn service_installs(&self, refresh: bool) -> Vec<ServiceInstall> {
         if !refresh && let Some(cached) = self.services.installs.lock().unwrap().clone() {
             return cached;
         }

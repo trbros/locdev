@@ -5099,3 +5099,72 @@ async fn a_worktree_can_have_its_own_database() {
     assert!(file.is_file());
     assert!(!dir.path().join("shop-feature-x").exists());
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn locdev_toml_sets_a_clone_up() {
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("locdev.toml"),
+        "name = \"shop\"\ncommand = \"python3 -m http.server {port}\"\nenv = \".env.example\"\nsetup = [\"echo $PWD > made\", \"cat .env\"]\n[processes]\nqueue = \"sleep 60\"\n",
+    )
+    .unwrap();
+    std::fs::write(dir.path().join(".env.example"), "A=from-example\n").unwrap();
+    let request = Request::AddProject {
+        path: dir.path().to_path_buf(),
+        name: None,
+        command: None,
+        port: None,
+        auto_start: false,
+    };
+    let Response::Project { project } = daemon.call(request).await.unwrap() else {
+        panic!()
+    };
+    assert_eq!(project.project.name, "shop");
+    assert!(project.project.command.unwrap().contains("http.server"));
+    // Adding runs nothing, and turns no process on.
+    assert!(!dir.path().join("made").exists());
+    let queue = &project.project.processes["queue"];
+    assert_eq!(queue.mode, locdev_core::model::DevServerMode::Ask);
+
+    let finish = async |request| {
+        let Response::Terminal(info) = daemon.call(request).await.unwrap() else {
+            panic!()
+        };
+        for _ in 0..100 {
+            let read = Request::TerminalRead {
+                id: info.id,
+                from: 0,
+            };
+            let Response::TerminalOutput(out) = daemon.call(read).await.unwrap() else {
+                panic!()
+            };
+            if !out.info.running {
+                return out;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("the terminal never ended");
+    };
+    let out = finish(Request::SetupProject {
+        name: "shop".into(),
+    })
+    .await;
+    assert_eq!(out.info.code, Some(0), "{}", out.data);
+    assert!(out.data.contains("A=from-example"), "{}", out.data);
+    assert!(dir.path().join("made").exists());
+
+    let out = finish(Request::ProjectTerminal {
+        name: "shop".into(),
+        command: Some("pwd; exit 3".into()),
+    })
+    .await;
+    assert_eq!(out.info.code, Some(3));
+    let refused = daemon
+        .call(Request::SaveProjectFile {
+            name: "shop".into(),
+        })
+        .await;
+    assert!(refused.is_err());
+}

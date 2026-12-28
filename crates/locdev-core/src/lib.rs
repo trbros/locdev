@@ -23,6 +23,7 @@ pub mod park;
 pub mod paths;
 pub mod phpini;
 pub mod process;
+pub mod project_file;
 pub mod protocol;
 pub mod readme;
 pub mod remote;
