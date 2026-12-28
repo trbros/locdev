@@ -20,14 +20,6 @@ ifdef SANDBOX
 export LOCDEV_HOME := $(DEV)/home
 endif
 
-# O terminal do VS Code em snap exporta caminhos de GTK/GIO do snap; o app
-# carrega as bibliotecas do snap e cai com "symbol lookup error" (libpthread).
-ifdef SNAP
-APP_ENV := env -u SNAP -u GTK_PATH -u GTK_EXE_PREFIX -u GTK_IM_MODULE_FILE -u GIO_MODULE_DIR \
-	-u GSETTINGS_SCHEMA_DIR -u GDK_PIXBUF_MODULE_FILE -u GDK_PIXBUF_MODULEDIR -u LOCPATH \
-	$(if $(XDG_DATA_DIRS_VSCODE_SNAP_ORIG),XDG_DATA_DIRS=$(XDG_DATA_DIRS_VSCODE_SNAP_ORIG))
-endif
-
 ## ── Geral ─────────────────────────────────────────────────────────────────
 
 .PHONY: help
@@ -181,14 +173,14 @@ service-uninstall: build ## Remove o daemon do login
 app: ## Abre o app de verdade (Tauri dev, ligado ao daemon real)
 	@pkg-config --exists webkit2gtk-4.1 2>/dev/null || [ "$$(uname)" != Linux ] || \
 		(echo "falta o WebKitGTK: sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev"; exit 1)
-	cd $(DESKTOP) && $(APP_ENV) pnpm tauri dev
+	cd $(DESKTOP) && pnpm tauri dev
 app-mock: ## Abre a interface no navegador com daemon simulado (http://localhost:1420)
 	@(sleep 2 && $(OPEN) http://localhost:1420 >/dev/null 2>&1 &) ; cd $(DESKTOP) && pnpm dev
 app-build: ## Gera os instaladores (target/release/bundle); assinados para o atualizador se houver .updater-keys/
 	@if [ -f .updater-keys/locdev-updater.key ]; then \
 		cd $(DESKTOP) && TAURI_SIGNING_PRIVATE_KEY="$$(cat ../../.updater-keys/locdev-updater.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" pnpm tauri build; \
 	else \
-		cd $(DESKTOP) && pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'; \
+		cd $(DESKTOP) && pnpm tauri build; \
 	fi
 sidecars: ## Compila locdevd/locdev como sidecars do app (debug)
 	cd $(DESKTOP) && node scripts/prepare-sidecars.mjs --debug

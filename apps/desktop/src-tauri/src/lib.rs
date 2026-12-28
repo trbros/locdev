@@ -563,10 +563,14 @@ fn app_info(app: AppHandle) -> Result<AppInfo, CommandError> {
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     *OPEN_NOTIFICATION.lock().unwrap() = notification_arg(&args);
-    tauri::Builder::default()
-        // First, so a second launch only brings this one forward (also the way
-        // back on desktops without a tray).
-        .plugin(tauri_plugin_single_instance::init(|app, argv, _| {
+    let app = tauri::Builder::default();
+    // First, so a second launch only brings this one forward (also the way
+    // back on desktops without a tray). Not in a development build: with the
+    // installed LocDev open, it would open that one instead.
+    let app = if cfg!(debug_assertions) {
+        app
+    } else {
+        app.plugin(tauri_plugin_single_instance::init(|app, argv, _| {
             // A click on an OS notification launches the app with what to open.
             if let Some(target) = notification_arg(&argv) {
                 *OPEN_NOTIFICATION.lock().unwrap() = Some(target.clone());
@@ -574,7 +578,8 @@ pub fn run() {
             }
             show_main(app)
         }))
-        .plugin(tauri_plugin_dialog::init())
+    };
+    app.plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
