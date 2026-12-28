@@ -9096,6 +9096,14 @@
               "default": null
             },
             {
+              "name": "--copy-db",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Give it its own copy of the site's local database (implies --copy-env)",
+              "default": null
+            },
+            {
               "name": "--site",
               "positional": false,
               "required": false,

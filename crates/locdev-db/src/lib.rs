@@ -3,6 +3,7 @@
 //! NULL); identifiers the manager writes come from the database's own
 //! catalog, and every value is a parameter.
 
+pub mod copy;
 pub mod detect;
 pub mod resp;
 pub mod sql;

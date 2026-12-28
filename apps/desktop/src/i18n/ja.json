@@ -2645,5 +2645,6 @@
   "Headers": "ヘッダー",
   "the site isn't running": "サイトが起動していません",
   "the site didn't answer in 30 seconds": "サイトが 30 秒以内に応答しませんでした",
-  "the site closed the connection": "サイトが接続を閉じました"
+  "the site closed the connection": "サイトが接続を閉じました",
+  "Give it a copy of the local database, removed with the worktree": "ローカルデータベースのコピーを割り当てる（worktree と一緒に削除）"
 }

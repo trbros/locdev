@@ -1570,6 +1570,7 @@ export type GitOp =
       path?: string | null;
       site?: boolean;
       copy_env?: boolean;
+      copy_database?: boolean;
     }
   | { op: "worktree_remove"; path: string; force?: boolean }
   | { op: "worktree_prune" };
@@ -3226,14 +3227,7 @@ export type InsightsResponse =
 // Webhooks (crates/locdev-core/src/webhooks.rs): what the sites received.
 
 export type WebhookProvider =
-  | "stripe"
-  | "github"
-  | "mercado_pago"
-  | "shopify"
-  | "paddle"
-  | "slack"
-  | "standard"
-  | "other";
+  "stripe" | "github" | "mercado_pago" | "shopify" | "paddle" | "slack" | "standard" | "other";
 
 export interface WebhookSettings {
   /** Kept whatever the request's headers say. */

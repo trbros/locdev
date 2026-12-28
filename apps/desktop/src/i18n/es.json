@@ -2645,5 +2645,6 @@
   "Headers": "Cabeceras",
   "the site isn't running": "el sitio no está en marcha",
   "the site didn't answer in 30 seconds": "el sitio no respondió en 30 segundos",
-  "the site closed the connection": "el sitio cerró la conexión"
+  "the site closed the connection": "el sitio cerró la conexión",
+  "Give it a copy of the local database, removed with the worktree": "Darle una copia de la base de datos local, que se borra con el worktree"
 }

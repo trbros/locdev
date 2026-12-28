@@ -61,8 +61,16 @@ impl Daemon {
     ) -> Result<Option<DestructivePreview>, AppError> {
         let password = self.security.password_required();
         let backups = self.security.backups();
-        self.with_repo(project, move |repo| preview(repo, &op, password, backups))
-            .await
+        let database = self.branch_copy(project, &op).await;
+        let mut preview = self
+            .with_repo(project, move |repo| preview(repo, &op, password, backups))
+            .await?;
+        if let (Some(preview), Some((_, name))) = (&mut preview, database) {
+            preview
+                .lost
+                .push(format!("the database {name} (this branch's copy)"));
+        }
+        Ok(preview)
     }
 
     /// Runs `op`; destructive ones only with a matching confirmation.
@@ -73,6 +81,8 @@ impl Daemon {
         confirm: Option<Confirmation>,
     ) -> Result<GitResult, AppError> {
         let preview = self.git_preview(project, op.clone()).await?;
+        // Read while its `.env` is still there.
+        let database = self.branch_copy(project, &op).await;
         if let Err(error) = self.check_confirmation(preview.as_ref(), confirm) {
             // Refusals are part of the history too.
             self.git_log_append(
@@ -102,7 +112,147 @@ impl Daemon {
                 self.stop_all_of(&site).await;
             }
         }
-        self.finish_git(project, op, preview.is_some()).await
+        let mut result = self.finish_git(project, op, preview.is_some()).await?;
+        if let Some((at, name)) = database {
+            match locdev_db::copy::drop_database(&at, &name).await {
+                Ok(()) => result
+                    .message
+                    .push_str(&format!("; database {name} dropped")),
+                Err(e) => result
+                    .output
+                    .push_str(&format!("\ndatabase {name} not dropped: {e}")),
+            }
+        }
+        Ok(result)
+    }
+
+    /// The copy LocDev made for the working tree `op` removes, and where it is.
+    async fn branch_copy(
+        &self,
+        project: &Project,
+        op: &GitOp,
+    ) -> Option<(locdev_db::Resolved, String)> {
+        let GitOp::WorktreeRemove { path, .. } = op else {
+            return None;
+        };
+        let site = self
+            .registry
+            .lock()
+            .await
+            .all()
+            .iter()
+            .find(|p| p.name != project.name && locdev_git::same_path(&p.path, path))
+            .cloned()?;
+        let name = site.branch_database.clone()?;
+        // Only while the branch still points at it, on this computer.
+        let at = self
+            .site_connections(&site)
+            .into_iter()
+            .find(|c| !c.public.remote && c.public.database.as_deref() == Some(name.as_str()))?;
+        Some((at, name))
+    }
+
+    /// Copies the site's local database for a new working tree and points
+    /// the tree's `.env` files at the copy. Says what it did, and what it
+    /// couldn't do.
+    async fn branch_database(
+        &self,
+        project: &Project,
+        tree: &Path,
+        branch: &str,
+    ) -> (Option<String>, Vec<String>) {
+        use locdev_core::db::DbEngine;
+        use locdev_db::copy;
+
+        let mut notes = Vec::new();
+        let connections = self.site_connections(project);
+        let files: Vec<_> = connections
+            .iter()
+            .filter_map(|c| c.sqlite_path.clone())
+            .filter(|p| p.is_file())
+            .collect();
+        for file in &files {
+            let Ok(relative) = file.strip_prefix(&project.path) else {
+                notes.push(format!(
+                    "{} is outside the project: both branches use it",
+                    file.display()
+                ));
+                continue;
+            };
+            let (from, to) = (file.clone(), tree.join(relative));
+            let copied = tokio::task::spawn_blocking(move || copy::copy_sqlite(&from, &to)).await;
+            match copied {
+                Ok(Ok(())) => notes.push(format!("copied the database {}", relative.display())),
+                Ok(Err(e)) => notes.push(format!("database not copied: {e}")),
+                Err(e) => notes.push(format!("database not copied: {e}")),
+            }
+        }
+        if !files.is_empty() {
+            // An absolute path in the copied files would still be the other's.
+            let (old, new) = (project.path.to_string_lossy(), tree.to_string_lossy());
+            edit_env(tree, |text| {
+                let database =
+                    |l: &str| l.starts_with("DB_DATABASE=") || l.starts_with("DATABASE_URL=");
+                let made: Vec<String> = text
+                    .split('\n')
+                    .map(|l| match database(l) {
+                        true => l.replace(old.as_ref(), new.as_ref()),
+                        false => l.to_string(),
+                    })
+                    .collect();
+                Some(made.join("\n")).filter(|made| made != text)
+            });
+        }
+
+        let server = connections.into_iter().find(|c| {
+            matches!(c.public.engine, DbEngine::Postgres | DbEngine::Mysql)
+                && c.public.database.is_some()
+        });
+        let Some(server) = server else {
+            if files.is_empty() {
+                notes.push("no database found in the site's .env".into());
+            }
+            return (None, notes);
+        };
+        let old = server.public.database.clone().unwrap_or_default();
+        if server.public.remote {
+            notes.push(format!(
+                "the database {old} isn't on this computer: not copied, both branches use it"
+            ));
+            return (None, notes);
+        }
+        let new = copy::branch_name(&old, branch);
+        // PostgreSQL copies only a database nobody is using.
+        let id = locdev_core::model::ProcessRole::Main.id(&project.name);
+        let pause = server.public.engine == DbEngine::Postgres && self.supervisor.is_active(&id);
+        if pause {
+            self.stop_all_of(&project.name).await;
+        }
+        let copied = copy::copy_database(&server, &new).await;
+        if pause && let Err(e) = self.launch(project).await {
+            notes.push(format!(
+                "{} didn't start again: {}",
+                project.name, e.message
+            ));
+        }
+        match copied {
+            Err(e) => {
+                notes.push(format!("database not copied, both branches use {old}: {e}"));
+                return (None, notes);
+            }
+            Ok(left) => {
+                notes.push(format!("copied the database {old} to {new}"));
+                if !left.is_empty() {
+                    notes.push(format!("not copied: {}", left.join(", ")));
+                }
+            }
+        }
+        if !edit_env(tree, |text| copy::retarget(text, &old, &new)) {
+            notes.push(format!(
+                "the .env files don't name {old}: point this branch at {new} yourself"
+            ));
+        }
+        (Some(new), notes)
     }
 
     fn check_confirmation(
@@ -715,6 +865,7 @@ impl Daemon {
             path,
             site,
             copy_env,
+            copy_database,
         } = op
         else {
             return Ok(op);
@@ -744,7 +895,8 @@ impl Daemon {
             start,
             path: Some(path),
             site,
-            copy_env,
+            copy_env: copy_env || copy_database,
+            copy_database,
         })
     }
 
@@ -762,6 +914,8 @@ impl Daemon {
                 path: Some(path),
                 site,
                 copy_env,
+                copy_database,
+                branch,
                 ..
             } => {
                 if *copy_env {
@@ -772,13 +926,35 @@ impl Daemon {
                             .push_str(&format!("\ncopied {}", copied.join(", ")));
                     }
                 }
+                let database = if *copy_database {
+                    let (database, notes) = self.branch_database(project, path, branch).await;
+                    for note in notes {
+                        result.output.push_str(&format!("\n{note}"));
+                    }
+                    database
+                } else {
+                    None
+                };
                 if *site {
                     let name = path
                         .file_name()
                         .map(|n| slug(&n.to_string_lossy()))
                         .unwrap_or_default();
                     match self.add(path.clone(), Some(name), None, None, false).await {
-                        Ok(_) => result.message.push_str(" and registered as a site"),
+                        Ok(locdev_core::protocol::Response::Project { project: made }) => {
+                            result.message.push_str(" and registered as a site");
+                            if database.is_some() {
+                                let mut registry = self.registry.lock().await;
+                                let saved = registry
+                                    .get_mut(&made.project.name)
+                                    .map(|p| p.branch_database = database)
+                                    .and_then(|()| self.commit(&registry));
+                                if let Err(e) = saved {
+                                    result.output.push_str(&format!("\n{}", e.message));
+                                }
+                            }
+                        }
+                        Ok(_) => {}
                         Err(e) => result
                             .output
                             .push_str(&format!("\nnot registered as a site: {}", e.message)),
@@ -807,6 +983,20 @@ impl Daemon {
         }
         result
     }
+}
+
+/// Changes the `.env` files a site reads; `true` when one did change.
+fn edit_env(root: &Path, change: impl Fn(&str) -> Option<String>) -> bool {
+    let mut changed = false;
+    for name in [".env", ".env.local"] {
+        let file = root.join(name);
+        if let Ok(text) = std::fs::read_to_string(&file)
+            && let Some(made) = change(&text)
+        {
+            changed |= std::fs::write(&file, made).is_ok();
+        }
+    }
+    changed
 }
 
 /// Untracked `.env*` files of the main tree that `to` lacks; never overwrites.

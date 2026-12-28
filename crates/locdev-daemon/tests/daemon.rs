@@ -5007,3 +5007,95 @@ async fn webhooks_are_kept_checked_and_sent_again() {
         .unwrap();
     assert!(!folder.exists(), "gone with the site");
 }
+
+#[tokio::test]
+async fn a_worktree_can_have_its_own_database() {
+    use locdev_core::git::{Confirmation, GitOp};
+
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("shop");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::create_dir(root.join("database")).unwrap();
+    std::fs::write(root.join(".gitignore"), ".env\n*.sqlite\n").unwrap();
+    std::fs::write(root.join("database/keep"), "").unwrap();
+    let file = root.join("database/database.sqlite");
+    std::fs::write(
+        root.join(".env"),
+        format!("DB_CONNECTION=sqlite\nDB_DATABASE={}\n", file.display()),
+    )
+    .unwrap();
+    for args in [
+        &["init", "--quiet", "--initial-branch=main"][..],
+        &["config", "user.name", "T"],
+        &["config", "user.email", "t@example.com"],
+        &["config", "commit.gpgsign", "false"],
+        &["add", "-A"],
+        &["commit", "--quiet", "-m", "first"],
+    ] {
+        let git = Command::new("git").arg("-C").arg(&root).args(args).status();
+        assert!(git.unwrap().success());
+    }
+    daemon
+        .call(Request::AddProject {
+            path: root.clone(),
+            name: Some("shop".into()),
+            command: None,
+            port: None,
+            auto_start: false,
+        })
+        .await
+        .unwrap();
+    let query = async |site: &str, sql: &str| {
+        let request = Request::DbQuery {
+            connection: format!("project:{site}:0"),
+            sql: sql.into(),
+            confirm: None,
+            allow_remote: false,
+        };
+        daemon.call(request).await
+    };
+    let create = Request::DbCreateDatabase {
+        connection: "project:shop:0".into(),
+        database: None,
+    };
+    daemon.call(create).await.unwrap();
+    query("shop", "CREATE TABLE t (n INTEGER)").await.unwrap();
+
+    let op = GitOp::WorktreeAdd {
+        branch: "feature/x".into(),
+        create: true,
+        start: None,
+        path: None,
+        site: true,
+        copy_env: false,
+        copy_database: true,
+    };
+    let request = Request::Git {
+        name: "shop".into(),
+        op,
+        confirm: None,
+    };
+    daemon.call(request).await.unwrap();
+    // A migration on the branch stays on the branch.
+    query("shop-feature-x", "ALTER TABLE t ADD COLUMN extra TEXT")
+        .await
+        .unwrap();
+    assert!(query("shop-feature-x", "SELECT extra FROM t").await.is_ok());
+    assert!(query("shop", "SELECT extra FROM t").await.is_err());
+
+    let request = Request::Git {
+        name: "shop".into(),
+        op: GitOp::WorktreeRemove {
+            path: dir.path().join("shop-feature-x"),
+            force: true,
+        },
+        confirm: Some(Confirmation {
+            phrase: "shop-feature-x".into(),
+            password: None,
+        }),
+    };
+    daemon.call(request).await.unwrap();
+    assert!(file.is_file());
+    assert!(!dir.path().join("shop-feature-x").exists());
+}

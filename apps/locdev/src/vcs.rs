@@ -250,6 +250,9 @@ pub(crate) enum WorktreeCommand {
         /// Copy the untracked .env files the new folder lacks.
         #[arg(long)]
         copy_env: bool,
+        /// Give it its own copy of the site's local database (implies --copy-env).
+        #[arg(long)]
+        copy_db: bool,
         #[arg(long)]
         site: Option<String>,
     },
@@ -530,6 +533,7 @@ fn git_op(command: GitCommand) -> (GitOp, Option<String>, Confirm) {
             path,
             register,
             copy_env,
+            copy_db,
             site,
         }) => (
             GitOp::WorktreeAdd {
@@ -539,6 +543,7 @@ fn git_op(command: GitCommand) -> (GitOp, Option<String>, Confirm) {
                 path: path.map(std::path::absolute).transpose().unwrap_or(None),
                 site: register,
                 copy_env,
+                copy_database: copy_db,
             },
             none(site),
         ),
