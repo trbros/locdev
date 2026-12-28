@@ -49,15 +49,30 @@ The app ships the same CLI. The `.deb` and `.rpm` already put it in `/usr/bin`; 
 
 ## From source
 
-You'll need stable Rust, Node.js 20+ and pnpm. For the app on Linux, the WebKitGTK libraries too.
+To build from source you need Git, stable Rust ([rustup](https://rustup.rs)), Node.js 22.18+, pnpm (`npm install -g pnpm`; it switches to the version in each `package.json` by itself) and your system's build tools:
 
 ```bash
-# Linux: desktop app dependencies
-sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+# Linux (Debian, Ubuntu)
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
 
-cargo build --release              # locdev + locdevd in target/release
-cd apps/desktop && pnpm install
-pnpm tauri build                   # installers in target/release/bundle
+# macOS
+xcode-select --install
+
+# Windows: install the "Desktop development with C++" workload
+# https://visualstudio.microsoft.com/visual-cpp-build-tools/
 ```
 
-During development, `pnpm tauri dev` builds the sidecars in debug mode and opens the app.
+Run the app from source. If LocDev is installed, quit it from its tray icon (closing the window isn't enough) and run `locdev stop` first: both use the same ports and data.
+
+```bash
+git clone https://github.com/trbros/locdev.git
+cd locdev/apps/desktop
+pnpm install
+pnpm tauri dev                     # the first time takes several minutes
+pnpm tauri build                   # installers for your system, in target/release/bundle
+```
+
+`pnpm tauri dev` builds the daemon and the CLI, then the app, and opens its window. Keep the terminal open; `Ctrl+C` closes the app. The daemon goes on serving your sites: `./target/debug/locdev stop`, from the root of the repository, stops it. On Windows, stop it before building again, because a running program can't be replaced.
+
+The [README](https://github.com/trbros/locdev#development) has the packages for Fedora and Arch and the other commands.

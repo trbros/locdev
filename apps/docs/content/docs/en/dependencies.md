@@ -48,6 +48,8 @@ Commands run without a shell (program and arguments kept apart), in the site's f
 
 **Install packages**, at the top of the tab, searches the official registry of the project's language and installs with the project's own manager. In the terminal:
 
+![Packages found in the registry, with what to know before installing](screenshot:package-search)
+
 ```bash
 locdev deps search zod --site shop
 locdev deps add zod --site shop

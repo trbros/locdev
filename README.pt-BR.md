@@ -75,7 +75,7 @@ Abra a URL exibida por `locdev domain blog`. O app desktop oferece as mesmas ope
 | [Mailbox e Email Studio](https://locdev.app/pt-BR/docs/email-studio) | SMTP local apenas de captura, caixas por site, anexos e integração por framework. Blocos visuais de e-mail, Mailables, componentes e prévias estáticas ou pelo framework, preservando o Blade fora dos blocos gerenciados. |
 | [Armazenamento de arquivos](https://locdev.app/pt-BR/docs/storage) | Um servidor compatível com S3 no seu computador, com uploads e links assinados de verdade, uma tela para ver os arquivos e código de upload para o seu framework. Contas opcionais do Amazon S3, Cloudflare R2, Spaces, B2, Wasabi e Supabase, com as chaves secretas criptografadas. |
 | [Webhooks](https://locdev.app/pt-BR/docs/webhooks) | Veja os webhooks que cada site recebe, confira as assinaturas, reenvie ou envie um exemplo assinado, para Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack e Standard Webhooks. |
-| [LocDev no celular](https://locdev.app/pt-BR/docs/mobile) | Veja, inicie e pare projetos pelo app para Android e iOS, na rede local. Com acesso completo: arquivos, terminal, atualização de pacotes e Git. |
+| [LocDev no celular](https://locdev.app/pt-BR/docs/mobile) | Veja, inicie e pare projetos pelo app para Android e iOS, na rede local. Vários computadores ao mesmo tempo. Com acesso completo: um editor que também funciona com os outros editores do celular, terminal, bancos de dados, atualização de pacotes e Git. |
 | [Arquivo do projeto e login social](https://locdev.app/pt-BR/docs/project-file) | O `locdev.toml` e o `locdev setup` levam do clone ao site no ar. "Entrar com o Google" funciona no `.test`, e um provedor de teste dispensa conta. |
 | [Agentes de IA](https://locdev.app/pt-BR/docs/mcp) | O `locdev mcp` entrega ao Claude Code, Cursor, Codex e VS Code seus sites, erros, e-mails, webhooks e dados só para leitura. |
 | [Arquivos de configuração](https://locdev.app/pt-BR/docs/config-files) | Formulários para opções reconhecidas, edição de código, análise, diffs, backups e histórico. JSON e JS/TS são analisados sem executar a configuração do projeto; valores calculados podem ficar somente para leitura. |
@@ -87,6 +87,16 @@ Abra a URL exibida por `locdev domain blog`. O app desktop oferece as mesmas ope
 | [Métricas e Tinker](https://locdev.app/pt-BR/docs/metrics) | Contagem de requisições do proxy, classes de status, percentis de latência, caminhos mais acessados e requisições recentes, somente em memória. Snippets e console interativo do Laravel Tinker com PHP e ambiente do site. |
 | [Experiência desktop](https://locdev.app/pt-BR/docs/app) | Português brasileiro, inglês, espanhol e japonês; temas claro/escuro, atalhos configuráveis, paleta de comandos, bandeja, tarefas em segundo plano, notificações, atualizações e verificações de acessibilidade. |
 | [Diagnóstico e automação](https://locdev.app/pt-BR/docs/doctor) | O Doctor verifica portas, permissões, o domínio `.test`, HTTPS e runtimes; o `locdev doctor --fix` resolve o que dá e traz os sites do Laragon, Herd, Valet ou XAMPP. Inicialização opcional no login, modo offline, cancelamento e repetição de tarefas e configurações por automação. |
+
+### As telas mais novas
+
+| Armazenamento de arquivos | Webhooks |
+| --- | --- |
+| ![Armazenamento de arquivos](apps/docs/public/screenshots/pt-BR/dark/storage.webp) | ![Webhooks](apps/docs/public/screenshots/pt-BR/dark/webhooks.webp) |
+| **LocDev no celular** | **Buscar e instalar pacotes** |
+| ![LocDev no celular](apps/docs/public/screenshots/pt-BR/dark/phone-pair.webp) | ![Buscar e instalar pacotes](apps/docs/public/screenshots/pt-BR/dark/package-search.webp) |
+| **Subdomínios para qualquer framework** | **Primeiros passos** |
+| ![Subdomínios para qualquer framework](apps/docs/public/screenshots/pt-BR/dark/subdomain-files.webp) | ![Primeiros passos](apps/docs/public/screenshots/pt-BR/dark/first-steps.webp) |
 
 <a id="documentation"></a>
 
@@ -180,8 +190,6 @@ locdev tls trust
 
 O daemon concentra a lógica de negócio; CLI e desktop enviam pedidos por IPC local. A lógica de domínio fica em crates Rust. O desktop usa Tauri, React e Tailwind; a documentação usa Next.js e next-intl.
 
-Para desenvolver a partir do código, instale Rust estável (edition 2024), Node.js 22.18+ para os testes TypeScript do site e o pnpm indicado em cada `package.json`. O desktop também exige os [pré-requisitos de sistema do Tauri](https://v2.tauri.app/start/prerequisites/).
-
 ```text
 apps/locdev/       CLI + terminal UI
 apps/desktop/      Tauri + React
@@ -190,17 +198,53 @@ crates/            Rust: daemon, IPC, proxy, DNS, TLS, runtimes, tools
 tools/definitions/ Framework definitions
 ```
 
+Para compilar o código, instale Git, Rust estável ([rustup](https://rustup.rs)), Node.js 22.18+, pnpm (`npm install -g pnpm`; ele troca sozinho para a versão indicada em cada `package.json`) e as ferramentas de compilação do seu sistema:
+
 ```sh
-git clone https://github.com/trbros/locdev.git
-cd locdev
-cargo build
-cargo test
-cd apps/desktop
-pnpm install
-pnpm tauri dev
+# Debian, Ubuntu
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
+
+# Fedora
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel \
+  librsvg2-devel libxdo-devel
+sudo dnf group install "c-development"
+
+# Arch
+sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module \
+  libappindicator-gtk3 librsvg xdotool
+
+# macOS
+xcode-select --install
+
+# Windows: instale a carga de trabalho "Desenvolvimento para desktop com C++"
+# https://visualstudio.microsoft.com/visual-cpp-build-tools/
 ```
 
-`make check` executa as verificações do repositório. Consulte o [`Makefile`](Makefile) para os alvos do desktop, documentação, capturas e acessibilidade. `pnpm dev` em `apps/desktop` usa um daemon simulado para trabalhar na interface; `pnpm tauri dev` abre o app nativo. `LOCDEV_HOME` isola estado, configuração e IPC; portas ainda podem conflitar com outro daemon.
+Para abrir o app a partir do código: se o LocDev estiver instalado, encerre-o antes pelo ícone na bandeja (fechar a janela não basta) e execute `locdev stop`, porque os dois usam as mesmas portas e os mesmos dados.
+
+```sh
+git clone https://github.com/trbros/locdev.git
+cd locdev/apps/desktop
+pnpm install
+pnpm tauri dev   # a primeira vez leva vários minutos
+```
+
+`pnpm tauri dev` compila o daemon e a CLI, depois o app, e abre a janela. Deixe o terminal aberto; `Ctrl+C` fecha o app. O daemon continua servindo seus sites: `./target/debug/locdev stop`, na raiz do repositório, o encerra. No Windows, encerre-o antes de compilar de novo, porque um programa em execução não pode ser substituído.
+
+Para usar dados separados dos seus, defina `LOCDEV_HOME` com uma pasta vazia antes do último comando. As portas continuam as mesmas.
+
+Outros comandos, em `apps/desktop` salvo indicação:
+
+| Comando | O que faz |
+| --- | --- |
+| `pnpm tauri build` | Instaladores para o seu sistema, em `target/release/bundle` |
+| `pnpm dev` | Só a interface, no navegador, com um daemon simulado |
+| `cargo build` | Só a CLI e o daemon, em `target/debug` (na raiz) |
+| `cargo test` | Os testes em Rust (na raiz) |
+
+Com `make` (Linux e macOS), `make setup` e `make app` fazem o mesmo a partir da raiz, `make app-build` gera os instaladores e `make check` executa as verificações do repositório. `make help` lista os demais.
 
 Para configurar e publicar o site, leia [`apps/docs/README.pt-BR.md`](apps/docs/README.pt-BR.md).
 

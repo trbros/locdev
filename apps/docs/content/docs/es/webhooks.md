@@ -10,6 +10,8 @@ Abre **Herramientas → Webhooks**. Cada uno muestra las cabeceras y el cuerpo, 
 - **Desde este equipo:** herramientas como `stripe listen --forward-to` pueden enviar a la dirección `.test` del sitio.
 - **Sin ningún servicio:** envía un ejemplo: LocDev inventa un evento y lo firma con el secreto del propio sitio.
 
+![Los webhooks que recibió un sitio, con la firma comprobada](screenshot:webhooks)
+
 LocDev reconoce Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack y [Standard Webhooks](https://www.standardwebhooks.com) (Svix, Clerk, Resend) por sus cabeceras. Para otro servicio, añade su ruta en los ajustes de la página o con `locdev webhook paths /hooks/banco`: se guarda toda petición a ella.
 
 ## Enviar de nuevo

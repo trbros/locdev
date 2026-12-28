@@ -62,6 +62,8 @@ image.src = view; // save `key` with your data and make a new link when you need
 
 **Tools → Storage → Files** shows what each site uploaded, by folder, with a preview of images and text. You can send and delete files, and copy, open or download a file by a signed link that lasts from 1 minute to 7 days. **Recent requests** shows what the server answered and, when it refused, why: expired link, other type, other size, wrong key.
 
+![The site's files with a preview, and the requests the server received](screenshot:storage)
+
 ```bash
 locdev storage files shop --prefix uploads/
 locdev storage link uploads/photo.png --site shop --minutes 10

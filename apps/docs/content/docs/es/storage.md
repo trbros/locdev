@@ -62,6 +62,8 @@ image.src = view; // guarda `key` con tus datos y crea un enlace nuevo cuando lo
 
 **Herramientas → Almacenamiento → Archivos** muestra lo que subió cada sitio, por carpeta, con vista previa de imágenes y textos. Puedes enviar y borrar archivos, y copiar, abrir o descargar uno con un enlace firmado que dura de 1 minuto a 7 días. **Peticiones recientes** muestra lo que respondió el servidor y, cuando rechazó algo, el motivo: enlace vencido, otro tipo, otro tamaño, clave incorrecta.
 
+![Los archivos del sitio con vista previa y las solicitudes que recibió el servidor](screenshot:storage)
+
 ```bash
 locdev storage files tienda --prefix uploads/
 locdev storage link uploads/foto.png --site tienda --minutes 10

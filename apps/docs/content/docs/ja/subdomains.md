@@ -44,6 +44,8 @@ WebSocket はすべてのサブドメインで、HTTP でも HTTPS でもプロ�
 
 Laravel、Symfony、Rails、WordPress、ASP.NET Core、Go は、アドレスの名前でルートを選べます。Next.js、Nuxt、SvelteKit、Astro、Express、Django など多くのフレームワークはパスしか見ないため、`admin.shop.test/users` と `shop.test/users` は同じページになります。
 
+![アプリがサブドメインに応答するためのファイル(書き込む前の確認)](screenshot:subdomain-files)
+
 そのようなフレームワークのために、LocDev はプロジェクトに小さな**トランスポート**を追加します。サブドメインごとにパスを決めると、アプリが既存のルートで応答します。
 
 | アドレス                | ルール                    | アプリのルート         |

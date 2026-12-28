@@ -48,6 +48,8 @@ Los comandos se ejecutan sin shell (programa y argumentos separados), en la carp
 
 **Instalar paquetes**, arriba en la pestaña, busca en el registro oficial del lenguaje del proyecto e instala con el gestor del propio proyecto. En la terminal:
 
+![Paquetes encontrados en el registro, con lo que conviene saber antes de instalar](screenshot:package-search)
+
 ```bash
 locdev deps search zod --site tienda
 locdev deps add zod --site tienda

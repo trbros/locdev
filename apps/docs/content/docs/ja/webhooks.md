@@ -10,6 +10,8 @@
 - **このパソコンから:** `stripe listen --forward-to` などのツールは、サイトの `.test` アドレスに送れます。
 - **サービスなしで:** サンプルを送ると、LocDev が架空のイベントを作り、サイト自身のシークレットで署名します。
 
+![サイトが受け取った Webhook と署名の確認結果](screenshot:webhooks)
+
 LocDev は Stripe、GitHub、Mercado Pago、Shopify、Paddle、Slack、[Standard Webhooks](https://www.standardwebhooks.com)（Svix、Clerk、Resend）をヘッダーで見分けます。ほかのサービスは、ページの設定か `locdev webhook paths /hooks/bank` でパスを追加すると、そこへのリクエストをすべて保存します。
 
 ## もう一度送る

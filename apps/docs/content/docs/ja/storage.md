@@ -62,6 +62,8 @@ image.src = view; // `key` をデータと一緒に保存し、必要なとき�
 
 **ツール → ストレージ → ファイル** には、各サイトがアップロードしたものがフォルダーごとに表示され、画像とテキストはプレビューできます。ファイルの送信と削除のほか、1 分から 7 日まで有効な署名付きリンクのコピー、表示、ダウンロードができます。**最近のリクエスト** には、サーバーの応答と、拒否した理由 (期限切れ、種類やサイズの違い、キーの誤り) が表示されます。
 
+![サイトのファイルとプレビュー、サーバーが受け取ったリクエスト](screenshot:storage)
+
 ```bash
 locdev storage files shop --prefix uploads/
 locdev storage link uploads/photo.png --site shop --minutes 10

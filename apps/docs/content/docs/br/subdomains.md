@@ -44,6 +44,8 @@ WebSockets passam pelo proxy em todos os subdomínios, em HTTP e HTTPS.
 
 Laravel, Symfony, Rails, WordPress, ASP.NET Core e Go escolhem a rota pelo nome no endereço. Next.js, Nuxt, SvelteKit, Astro, Express, Django e muitos outros só olham o caminho: `admin.shop.test/users` e `shop.test/users` abrem a mesma página.
 
+![Os arquivos que fazem o app responder aos subdomínios, antes de serem escritos](screenshot:subdomain-files)
+
 Para esses, o LocDev adiciona um pequeno **transporte** ao projeto. Você diz qual caminho corresponde a cada subdomínio, e o app responde com as rotas que já tem:
 
 | Endereço                | Regra                     | Rota no app            |
