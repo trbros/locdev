@@ -40,6 +40,7 @@ const ROUTES = [
     "database",
     "mailbox",
     "storage",
+    "webhooks",
     "ports",
     "tunnels",
     "actions",

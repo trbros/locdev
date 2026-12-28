@@ -39,6 +39,7 @@ import {
   SlidersHorizontal,
   SquareTerminal,
   Stethoscope,
+  Webhook,
   Workflow,
   Wrench,
 } from "lucide-react";
@@ -112,6 +113,12 @@ export const TOOLS: SubDef[] = [
     label: t("Storage"),
     description: t("The files your sites upload, kept here or sent to S3, R2 and other services"),
     icon: Archive,
+  },
+  {
+    id: "webhooks",
+    label: t("Webhooks"),
+    description: t("What Stripe, GitHub, Mercado Pago and others sent to your sites, to check and send again"),
+    icon: Webhook,
   },
   {
     id: "ports",

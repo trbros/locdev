@@ -128,6 +128,13 @@ export function packageText(text: string): string {
 /** What `locdev-storage` says about a provider or a framework. */
 export const storageText = (text: string) => t(text);
 
+/** Why a webhook wasn't delivered: crates/locdev-proxy/src/hooks.rs. */
+export function webhookError(text: string) {
+  if (text === "the site isn't running") return t("the site isn't running");
+  if (text === "the site didn't answer in 30 seconds") return t("the site didn't answer in 30 seconds");
+  return text.replace("the site closed the connection", t("the site closed the connection"));
+}
+
 /** Never called, like planStepLabels: crates/locdev-deps/src/{search,add}.rs and crates/locdev-storage/src/{provider,kit}.rs. */
 export function packageAndStorageTexts(): string[] {
   return [
