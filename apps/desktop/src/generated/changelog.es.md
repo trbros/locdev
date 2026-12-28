@@ -65,6 +65,14 @@ App 0.23.0 con daemon y CLI 0.22.0.
   que Google y otros aceptan, reenviada al sitio, y un proveedor de prueba que
   no necesita cuenta (`locdev oauth`).
 
+### Corregido
+
+- **Compilar el código fuente**: `pnpm tauri dev` ya no se rinde mientras el
+  daemon compila por primera vez, abre su propia ventana aunque el LocDev
+  instalado esté en ejecución y funciona en la terminal de VS Code en snap.
+  `pnpm tauri build` genera los instaladores sin la clave de las
+  actualizaciones.
+
 ## [0.22.0] - 2026-12-27
 
 App 0.22.0 con daemon y CLI 0.21.0.

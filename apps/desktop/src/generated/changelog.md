@@ -70,6 +70,13 @@ App 0.23.0 with daemon and CLI 0.22.0.
   others accept, sent on to the site, and a test sign-in provider that needs
   no account (`locdev oauth`).
 
+### Fixed
+
+- **Building from source**: `pnpm tauri dev` no longer gives up while the daemon
+  compiles for the first time, opens its own window with the installed LocDev
+  running, and works in the terminal of a VS Code from snap. `pnpm tauri build`
+  makes the installers without the updates key.
+
 ## [0.22.0] - 2026-12-27
 
 App 0.22.0 with daemon and CLI 0.21.0.
