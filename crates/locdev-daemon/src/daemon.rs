@@ -364,6 +364,7 @@ impl Daemon {
             .unwrap_or((false, None));
             let mut tls = self.tls.lock().unwrap();
             tls.trusted = trusted;
+            self.routes.set_https_trusted(trusted);
             tls.browsers = browsers;
         }
         self.tls_status()

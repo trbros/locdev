@@ -135,6 +135,53 @@ fn site_list(routes: &[Route], suffix: &str, origin: &Origin) -> String {
     format!(r#"<ul class="sites">{items}</ul>"#)
 }
 
+/// Who to sign in as, for LocDev's own provider (`login.rs`).
+pub fn login(
+    asked: &std::collections::HashMap<String, String>,
+    people: &[(&str, &str)],
+    site: &str,
+) -> String {
+    let mut hidden: Vec<_> = asked.iter().filter(|(k, _)| *k != "as").collect();
+    hidden.sort();
+    let hidden: String = hidden
+        .iter()
+        .map(|(k, v)| {
+            format!(
+                r#"<input type="hidden" name="{}" value="{}">"#,
+                escape(k),
+                escape(v)
+            )
+        })
+        .collect();
+    let people: String = people
+        .iter()
+        .map(|(name, email)| {
+            format!(r#"<button name="as" value="{email}">{name}<span>{email}</span></button>"#)
+        })
+        .collect();
+    let body = format!(
+        r#"<style>
+  form {{ display:grid; gap:6px; margin-top:14px; }}
+  button, input {{ font:14px ui-monospace, monospace; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+                   background:none; color:var(--ink); text-align:left; cursor:pointer; width:100%; }}
+  button:hover, button:focus-visible, input:focus-visible {{ border-color:var(--ember); outline:none; }}
+  button span {{ display:block; font-size:12px; color:var(--muted); }}
+  .plain {{ border:0; color:var(--muted); padding:6px 12px; }}
+</style>
+<p>To <code>{}</code>, as one of these made-up people. No account, no password: this page only exists on your computer.</p>
+<form>{hidden}{people}</form>
+<form>{hidden}<input type="email" name="as" required placeholder="another@example.com" aria-label="E-mail"><button>Sign in as this e-mail</button></form>
+<form>{hidden}<button class="plain" name="as" value="nobody">Cancel, as if the person refused</button></form>"#,
+        escape(site)
+    );
+    layout("Sign in", "test login", &body)
+}
+
+pub fn login_problem(why: &str) -> String {
+    let body = format!("<p class=\"lede\">{}</p>", escape(why));
+    layout("Sign-in problem", "test login", &body)
+}
+
 fn layout(title: &str, tag: &str, body: &str) -> String {
     format!(
         r#"<!doctype html>

@@ -6,11 +6,14 @@ license.workspace = true
 
 [dependencies]
 locdev-core.workspace = true
+aws-lc-rs.workspace = true
+base64 = "0.22"
 bytes.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 rustls.workspace = true
+serde_json.workspace = true
 tokio = { workspace = true, features = ["fs"] }
 tokio-rustls.workspace = true
 tower-service.workspace = true

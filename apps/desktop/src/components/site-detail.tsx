@@ -34,6 +34,7 @@ import { GithubTab } from "@/components/github";
 import { PhpExtensionsSection, SiteMetricsTab, SiteTinkerTab } from "@/components/insights";
 import { MailSection } from "@/components/mail-setup";
 import { ProjectFileSection } from "@/components/project-file";
+import { SocialLoginSection } from "@/components/social-login";
 import { SiteReadme } from "@/components/readme";
 import { tx } from "@/lib/i18n-jsx";
 
@@ -315,6 +316,7 @@ function SettingsTab({ site }: { site: ProjectView }) {
       </Section>
       <HttpsSection site={site} />
       <SubdomainsSection site={site} />
+      <SocialLoginSection site={site} />
       <MailSection site={site} />
       <PhpExtensionsSection site={site} />
       <Section title={t("domains")}>

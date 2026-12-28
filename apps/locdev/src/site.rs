@@ -333,3 +333,38 @@ mod tests {
         assert!(open_url("javascript:alert(1)").is_err());
     }
 }
+
+/// `locdev oauth`: the addresses sign-in providers and the site's code need.
+pub async fn oauth(
+    paths: &Paths,
+    name: Option<String>,
+    path: &str,
+    out: &Output,
+) -> anyhow::Result<ExitCode> {
+    let site = resolve(paths, name).await?.project;
+    let Response::Status(status) = daemon_call(paths, Request::Status).await? else {
+        bail!("unexpected response from daemon");
+    };
+    let port = status.proxy.port.context("the proxy is off")?;
+    let port = match port {
+        80 => String::new(),
+        port => format!(":{port}"),
+    };
+    let base = format!("http://localhost{port}/_locdev");
+    let redirect = format!(
+        "{base}/callback/{}/{}",
+        site.name,
+        path.trim_start_matches('/')
+    );
+    let issuer = format!("{base}/login");
+    if out.is_json() {
+        out.print_json(serde_json::json!({ "redirect_uri": redirect, "test_issuer": issuer }));
+        return Ok(ExitCode::SUCCESS);
+    }
+    println!("Return address, for the provider's console and your app's redirect URI:");
+    println!("  {redirect}");
+    println!("Test provider (OpenID Connect; any client id and secret):");
+    println!("  issuer        {issuer}");
+    println!("  discovery     {issuer}/.well-known/openid-configuration");
+    Ok(ExitCode::SUCCESS)
+}
