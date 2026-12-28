@@ -46,9 +46,11 @@ App 0.23.0 con daemon y CLI 0.22.0.
   Standard Webhooks (Svix, Clerk, Resend), comprueban la firma y lo reenvían,
   editado o no, con una nueva y válida. Los ejemplos no necesitan cuenta.
 - **LocDev en el móvil**: la app para Android e iOS se empareja por código QR en
-  la red local, con cifrado, y muestra, inicia y detiene proyectos. Con acceso
-  completo también edita archivos, abre una terminal, actualiza paquetes y usa
-  Git. Desactivado hasta que lo actives, en Configuración → Móvil o
+  la red local, con cifrado, y muestra, inicia y detiene proyectos. Guarda
+  varios equipos y se reconecta solo cuando LocDev se abre. Con acceso completo
+  también tiene una terminal con los shells del equipo, editor de código, bases
+  de datos, procesos, actualización de paquetes, Git, enlace público y webhooks.
+  Desactivado hasta que lo actives, en Configuración → Móvil o
   `locdev mobile`.
 - **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code y otros agentes ven tus
   sitios, errores, correos, webhooks y filas de la base, sin secretos ni

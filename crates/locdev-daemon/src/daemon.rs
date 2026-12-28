@@ -1212,7 +1212,36 @@ impl Daemon {
             | Request::MobilePair { .. }
             | Request::MobilePairCancel
             | Request::MobileAccess { .. }
-            | Request::MobileRemove { .. } => self.mobile_request(request).await,
+            | Request::MobileRemove { .. }
+            | Request::MobilePause { .. } => self.mobile_request(request).await,
+
+            Request::SiteFileFind { name, query } => {
+                let root = self.project(&name).await?.path;
+                let files = off_thread(move || site_files::find(&root, &query)).await?;
+                Ok(Response::SiteFiles { files })
+            }
+
+            Request::SiteFolderCreate { name, path } => {
+                let root = self.project(&name).await?.path;
+                off_thread(move || site_files::create_folder(&root, &path)).await?;
+                Ok(Response::Ok)
+            }
+
+            Request::SiteFileMove { name, path, to } => {
+                let root = self.project(&name).await?.path;
+                off_thread(move || site_files::rename(&root, &path, &to)).await?;
+                Ok(Response::Ok)
+            }
+
+            Request::SiteFileDelete { name, path } => {
+                let root = self.project(&name).await?.path;
+                off_thread(move || site_files::delete(&root, &path)).await?;
+                Ok(Response::Ok)
+            }
+
+            Request::ListShells => Ok(Response::Shells {
+                shells: off_thread(|| Ok(project_file::shells())).await?,
+            }),
 
             Request::SiteFiles { name, path } => {
                 let root = self.project(&name).await?.path;

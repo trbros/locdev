@@ -247,6 +247,17 @@ pub struct ProjectPlan {
     pub missing: Vec<String>,
 }
 
+/// An interactive shell found on this computer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shell {
+    /// `bash`, `zsh`, `powershell`, `cmd`…
+    pub id: String,
+    pub name: String,
+    pub program: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
 /// A terminal LocDev runs (project creation, a tool install).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TerminalInfo {

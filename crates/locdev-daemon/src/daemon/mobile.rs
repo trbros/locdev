@@ -22,6 +22,7 @@ use locdev_core::model::{
 };
 use locdev_core::observe::{EventFilter, EventSeverity, EventSource};
 use locdev_core::protocol::{Request, Response};
+use locdev_core::tunnel::TunnelState;
 use locdev_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -47,8 +48,15 @@ const FRAME_BYTES: usize = 8 * 1024 * 1024;
 const HELLO_WAIT: Duration = Duration::from_secs(60);
 /// Two missed pings and the device is gone.
 const SILENCE: Duration = Duration::from_secs(25);
-const PING: Duration = Duration::from_secs(8);
-const REFRESH: Duration = Duration::from_millis(1200);
+const PING: Duration = Duration::from_secs(3);
+/// What nothing announces (mail, shares) is looked at this often.
+const REFRESH: Duration = Duration::from_millis(1000);
+/// Changes this close together go in one message.
+const GATHER: Duration = Duration::from_millis(40);
+/// Between two looks at everything, however much is going on.
+const REST: Duration = Duration::from_millis(120);
+/// A terminal's output per message.
+const OUTPUT: usize = 128 * 1024;
 const LINES: usize = 150;
 const LINE_CHARS: usize = 1000;
 
@@ -275,6 +283,8 @@ fn watching(request: &Request) -> bool {
             | Request::LanList
             | Request::LanStart { .. }
             | Request::LanStop { .. }
+            | Request::ListNotifications { .. }
+            | Request::MarkNotifications { .. }
     )
 }
 
@@ -292,6 +302,7 @@ fn reserved(request: &Request) -> bool {
             | Request::MobilePairCancel
             | Request::MobileAccess { .. }
             | Request::MobileRemove { .. }
+            | Request::MobilePause { .. }
     )
 }
 
@@ -522,6 +533,7 @@ impl Daemon {
         let reading = async {
             // Answers don't wait for each other; at most this many at a time.
             let slots = Arc::new(Semaphore::new(16));
+            let mut following: HashMap<u64, CancellationToken> = HashMap::new();
             while let Ok(Ok(Some(bytes))) = timeout(SILENCE, frame(&mut reader, FRAME_BYTES)).await
             {
                 let Ok(message) = serde_json::from_slice::<Value>(&bytes) else {
@@ -534,6 +546,32 @@ impl Daemon {
                     }
                     return;
                 }
+                // A terminal shown on the phone: its output is sent as it
+                // comes, until it ends or `unfollow`.
+                if let Some(terminal) = message["unfollow"].as_u64() {
+                    if let Some(stop) = following.remove(&terminal) {
+                        stop.cancel();
+                    }
+                    continue;
+                }
+                if let Some(terminal) = message["follow"].as_u64() {
+                    if following.len() >= 32 {
+                        continue;
+                    }
+                    let end = stop.child_token();
+                    if let Some(before) = following.insert(terminal, end.clone()) {
+                        before.cancel();
+                    }
+                    let from = message["from"].as_u64().unwrap_or(0);
+                    let (daemon, id, out) = (self.clone(), id.clone(), out.clone());
+                    tokio::spawn(async move {
+                        tokio::select! {
+                            () = daemon.mobile_follow(&id, terminal, from, &out) => {}
+                            () = end.cancelled() => {}
+                        }
+                    });
+                    continue;
+                }
                 let Ok(ask) = serde_json::from_value::<Ask>(message) else {
                     continue;
                 };
@@ -544,9 +582,16 @@ impl Daemon {
                     (self.clone(), out.clone(), changed.clone(), id.clone());
                 // On its own: a lost connection doesn't leave work half done.
                 tokio::spawn(async move {
+                    // Every key typed is one of these; they change nothing
+                    // the feed shows.
+                    let typing = ask.request["type"]
+                        .as_str()
+                        .is_some_and(|t| t.starts_with("terminal_"));
                     let response = daemon.mobile_answer(id, ask.request).await;
                     let answer = line(&json!({"id": ask.id, "response": response}));
-                    changed.notify_one();
+                    if !typing {
+                        changed.notify_one();
+                    }
                     let _ = out.send(answer).await;
                     drop(slot);
                 });
@@ -595,6 +640,50 @@ impl Daemon {
         self.handle(request).await
     }
 
+    /// Sends a terminal's output from `from` on as it appears.
+    async fn mobile_follow(
+        &self,
+        id: &str,
+        terminal: u64,
+        mut from: u64,
+        out: &mpsc::Sender<Vec<u8>>,
+    ) {
+        let Ok(mut moved) = self.terminals.follow(terminal) else {
+            let gone = json!({"terminal": {"id": terminal, "running": false, "gone": true}});
+            let _ = out.send(line(&gone)).await;
+            return;
+        };
+        // What there is already, even if nothing.
+        moved.mark_changed();
+        while moved.changed().await.is_ok() {
+            loop {
+                if !self.mobile.full(id).unwrap_or(false) {
+                    return;
+                }
+                let Ok(read) = self.terminals.read(terminal, from, OUTPUT) else {
+                    return;
+                };
+                let running = read.info.running;
+                if read.data.is_empty() && running {
+                    break;
+                }
+                let more = read.next > from;
+                from = read.next;
+                let message = json!({"terminal": {
+                    "id": terminal,
+                    "data": read.data,
+                    "next": read.next,
+                    "truncated": read.truncated,
+                    "running": running || more,
+                    "code": read.info.code,
+                }});
+                if out.send(line(&message)).await.is_err() || !(running || more) {
+                    return;
+                }
+            }
+        }
+    }
+
     /// Everything the app shows at first, then what changes.
     async fn mobile_feed(
         &self,
@@ -605,6 +694,8 @@ impl Daemon {
         changed: &Notify,
     ) {
         let mut feed = Feed::default();
+        let mut pulse = self.supervisor.pulse();
+        let mut traffic = self.routes.metrics.pulse.subscribe();
         let mut first = feed.next(self, id, address).await;
         first.insert("computer".into(), self.mobile_computer(address).await);
         if let Some(key) = key {
@@ -614,11 +705,19 @@ impl Daemon {
             return;
         }
         let mut pinged = tokio::time::Instant::now();
+        let mut looked = pinged;
         loop {
             tokio::select! {
                 () = tokio::time::sleep(REFRESH) => {}
                 () = changed.notified() => {}
+                _ = pulse.changed() => {}
+                _ = traffic.changed() => {}
             }
+            let rest = REST.saturating_sub(looked.elapsed());
+            tokio::time::sleep(rest.max(GATHER)).await;
+            looked = tokio::time::Instant::now();
+            pulse.mark_unchanged();
+            traffic.mark_unchanged();
             let mut message = feed.next(self, id, address).await;
             if message.is_empty() && pinged.elapsed() < PING {
                 continue;
@@ -705,6 +804,13 @@ impl Daemon {
         }
     }
 
+    /// Closes the door and every connection; the phones stay paired.
+    pub fn stop_mobile(&self) {
+        if let Some(running) = self.mobile.running.lock().unwrap().take() {
+            running.stop.cancel();
+        }
+    }
+
     pub(super) async fn mobile_request(&self, request: Request) -> Result<Response, AppError> {
         let state = &self.mobile;
         match request {
@@ -713,9 +819,7 @@ impl Daemon {
                 if enabled {
                     self.mobile_listen().await?;
                 } else {
-                    if let Some(running) = state.running.lock().unwrap().take() {
-                        running.stop.cancel();
-                    }
+                    self.stop_mobile();
                     *state.offer.lock().unwrap() = None;
                     *state.error.lock().unwrap() = None;
                 }
@@ -733,6 +837,15 @@ impl Daemon {
                     attempts: 0,
                     full,
                 });
+            }
+            Request::MobilePause { paused } => {
+                let _one = state.switching.lock().await;
+                let enabled = state.saved.lock().unwrap().enabled;
+                if paused {
+                    self.stop_mobile();
+                } else if enabled {
+                    self.mobile_listen().await?;
+                }
             }
             Request::MobilePairCancel => *state.offer.lock().unwrap() = None,
             Request::MobileAccess { id, full } => {
@@ -787,11 +900,17 @@ impl Feed {
     async fn next(&mut self, daemon: &Daemon, id: &str, address: IpAddr) -> Map<String, Value> {
         let mut now: Vec<(&'static str, Value)> = Vec::new();
         now.push(("full", daemon.mobile.full(id).unwrap_or(false).into()));
+        // The e-mails are told apart, below.
+        let unread = daemon
+            .notifications
+            .unread_except(locdev_core::deps::NotificationCategory::Mail);
+        now.push(("unread", unread.into()));
 
         let shares = match daemon.lan_request(Request::LanList).await {
             Ok(Response::LanShares(status)) => status.shares,
             _ => Vec::new(),
         };
+        let tunnels = daemon.tunnel_list().await;
         let sites: Vec<ProjectView> = {
             let registry = daemon.registry.lock().await;
             registry.all().iter().map(|p| daemon.view(p)).collect()
@@ -817,6 +936,9 @@ impl Feed {
                     traffic.insert(name.clone(), recent.into());
                 }
                 let share = shares.iter().find(|s| s.site == *name);
+                let tunnel = tunnels
+                    .iter()
+                    .find(|t| t.site == *name && t.state == TunnelState::Online);
                 json!({
                     "name": name,
                     "domain": site.project.domain,
@@ -830,6 +952,7 @@ impl Feed {
                         None => c.to_string(),
                     }),
                     "lan": share.map(|s| format!("http://{address}:{}", s.port)),
+                    "public": tunnel.and_then(|t| t.url.as_deref()),
                 })
             })
             .collect();

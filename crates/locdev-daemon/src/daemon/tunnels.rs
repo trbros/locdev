@@ -245,7 +245,7 @@ impl Daemon {
         })
     }
 
-    async fn tunnel_list(&self) -> Vec<TunnelView> {
+    pub(super) async fn tunnel_list(&self) -> Vec<TunnelView> {
         let mut sites: Vec<String> = self
             .tunnels
             .tunnels

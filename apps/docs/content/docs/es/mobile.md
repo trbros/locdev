@@ -21,15 +21,23 @@ El código sirve para un móvil y dura cinco minutos. Después, la app vuelve so
 
 ## Qué puede hacer el móvil
 
-| Acceso   | Qué incluye                                                                                                    |
-| -------- | -------------------------------------------------------------------------------------------------------------- |
-| Normal   | proyectos, servicios, logs, peticiones, correos capturados, iniciar, detener, reiniciar, abrir en la red local |
-| Completo | todo eso, más los archivos del proyecto, una terminal, actualización de paquetes y Git                         |
+| Acceso   | Qué incluye                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------- |
+| Normal   | proyectos, servicios, logs, peticiones, correos capturados, iniciar, detener, reiniciar, abrir en la red local        |
+| Completo | todo eso, más archivos, terminal, bases de datos, procesos, actualización de paquetes, Git, enlace público y webhooks |
 
 > [!WARNING]
 > El acceso completo tiene el mismo poder que tu terminal: quien tenga el móvil desbloqueado puede ejecutar comandos en tu equipo. Dáselo solo a tu propio móvil.
 
 Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efecto inmediato. **Si pierdes el móvil, desemparéjalo.** Ni con acceso completo un móvil puede emparejar otros, cambiar la contraseña de LocDev o apagarlo.
+
+## En la app
+
+- **Varios equipos**: empareja los que quieras y cambia entre ellos con el nombre de la parte superior. Todos siguen conectados mientras la app está abierta.
+- **Conexión**: al cerrar LocDev o el daemon, la app muestra al instante que el equipo se fue. Cuando vuelve, la app se reconecta sola. Cerrar solo la app de LocDev no detiene los sitios.
+- **Terminal**: los shells de este equipo, en pestañas: bash, zsh y fish; en Windows, PowerShell, Símbolo del sistema, Git Bash y WSL. La terminal sigue abierta si se cae la conexión.
+- **Editor**: colores para cada lenguaje y framework, detectados por el nombre y el contenido del archivo. En Android puedes abrir el archivo con otro editor instalado, y lo que guardes allí vuelve al equipo.
+- **Bloqueo**: en Configuración → Seguridad, la app pide la huella, el rostro o el PIN del móvil.
 
 ## Cómo está protegido
 
@@ -42,7 +50,7 @@ Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efec
 
 - El firewall del sistema puede pedir permiso para `locdevd`, o bloquearlo sin avisar. Permite el puerto TCP 47831 en redes privadas.
 - Las redes de invitados y algunos routers impiden que los dispositivos se hablen. Prueba otra red.
-- La dirección del equipo puede haber cambiado: empareja de nuevo.
+- La dirección del equipo puede haber cambiado. La app busca el equipo en la misma red por su certificado; si no lo encuentra, empareja de nuevo.
 - La app solo encuentra equipos por IPv4, y no por internet ni por una VPN con direcciones públicas.
 
 El puerto está en [`config.toml`](/docs/configuration), en `[mobile]`; la app espera el 47831. La conexión se probó con el código de la propia app en un equipo, todavía no en móviles físicos.

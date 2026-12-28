@@ -21,15 +21,23 @@ The code is good for one phone and five minutes. After that the app comes back b
 
 ## What the phone may do
 
-| Access | What it includes                                                                                      |
-| ------ | ----------------------------------------------------------------------------------------------------- |
-| Normal | projects, services, logs, requests, captured emails, start, stop, restart, share on the local network |
-| Full   | all of that, plus the project's files, a terminal, package updates and Git                            |
+| Access | What it includes                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------------------- |
+| Normal | projects, services, logs, requests, captured emails, start, stop, restart, share on the local network      |
+| Full   | all of that, plus files, a terminal, databases, processes, package updates, Git, public links and webhooks |
 
 > [!WARNING]
 > Full access has the same power as your terminal: whoever holds the unlocked phone can run commands on your computer. Give it only to your own phone.
 
 You can change the access or unpair a phone at any time, and it takes effect at once. **If you lose the phone, unpair it.** Even with full access, a phone can't pair others, change the LocDev password or turn LocDev off.
+
+## In the app
+
+- **Several computers**: pair as many as you want and change between them by the name at the top. All of them stay connected while the app is open.
+- **Connection**: when LocDev or the daemon closes, the app shows right away that the computer left. When it returns, the app reconnects by itself. Quitting only the LocDev app doesn't stop the sites.
+- **Terminal**: this computer's shells, in tabs: bash, zsh and fish; on Windows, PowerShell, Command Prompt, Git Bash and WSL. A terminal stays open if the connection drops.
+- **Editor**: colors for each language and framework, detected from the file's name and contents. On Android you can open the file with another installed editor, and what you save there goes back to the computer.
+- **Lock**: in Settings → Security, the app asks for your fingerprint, face or phone PIN.
 
 ## How it's protected
 
@@ -42,7 +50,7 @@ You can change the access or unpair a phone at any time, and it takes effect at 
 
 - The system's firewall may ask to allow `locdevd`, or block it silently. Allow TCP port 47831 on private networks.
 - Guest networks and some routers keep devices from talking to each other. Try another network.
-- The computer's address may have changed: pair again.
+- The computer's address may have changed. The app looks for the computer on the same network by its certificate; if it can't find it, pair again.
 - The app only finds computers by IPv4, and not over the internet or a VPN that uses public addresses.
 
 The port is in [`config.toml`](/docs/configuration), under `[mobile]`; the app expects 47831. The connection was tested with the app's own code on a computer, not yet on physical phones.
