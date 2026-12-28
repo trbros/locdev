@@ -10256,6 +10256,135 @@
       "label": "System integration",
       "commands": [
         {
+          "usage": "locdev mobile",
+          "name": "mobile",
+          "about": "LocDev's app on your phone: pair it, choose what it may do, unpair it",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev mobile pair",
+          "name": "mobile pair",
+          "about": "Pair a phone: shows a QR code for the LocDev app, good for one device and five minutes",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "--full",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Let it edit files, run commands and update packages too; otherwise it sees, starts and stops",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev mobile pair",
+            "locdev mobile pair --full"
+          ],
+          "notes": [
+            "The app connects straight to this computer over the local network (port 47831), encrypted, and recognizes it by the fingerprint in the code. Nothing goes through the internet, and nothing listens until you turn it on.",
+            "`--full` hands the phone what you can do here: edit the sites' files, run commands as your user. A lost phone is cut off with `locdev mobile remove`."
+          ]
+        },
+        {
+          "usage": "locdev mobile list",
+          "name": "mobile list",
+          "about": "Paired phones, their access and which are connected",
+          "details": null,
+          "aliases": [
+            "ls"
+          ],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev mobile access",
+          "name": "mobile access",
+          "about": "Change what a paired phone may do",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<device>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "Its name or id, from `locdev mobile list`",
+              "default": null
+            },
+            {
+              "name": "<level>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "`full` edits and runs commands; `watch` sees, starts and stops",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev mobile access Pixel watch"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev mobile remove",
+          "name": "mobile remove",
+          "about": "Unpair a phone: its key stops working and it is disconnected",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<device>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev mobile on",
+          "name": "mobile on",
+          "about": "Let paired phones connect",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev mobile off",
+          "name": "mobile off",
+          "about": "Close the door to every phone; the paired ones are kept",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
           "usage": "locdev settings",
           "name": "settings",
           "about": "Automation, notification and network settings",

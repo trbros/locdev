@@ -314,26 +314,6 @@ pub async fn ps(paths: &Paths, out: &Output) -> anyhow::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn folders_contain_their_subfolders() {
-        let dir = tempfile::tempdir().unwrap();
-        let inner = dir.path().join("src/app");
-        std::fs::create_dir_all(&inner).unwrap();
-        assert!(contains(dir.path(), &inner.canonicalize().unwrap()));
-        assert!(!contains(&inner, &dir.path().canonicalize().unwrap()));
-    }
-
-    #[test]
-    fn opens_only_web_addresses() {
-        assert!(open_url("file:///etc/passwd").is_err());
-        assert!(open_url("javascript:alert(1)").is_err());
-    }
-}
-
 /// `locdev oauth`: the addresses sign-in providers and the site's code need.
 pub async fn oauth(
     paths: &Paths,
@@ -367,4 +347,24 @@ pub async fn oauth(
     println!("  issuer        {issuer}");
     println!("  discovery     {issuer}/.well-known/openid-configuration");
     Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folders_contain_their_subfolders() {
+        let dir = tempfile::tempdir().unwrap();
+        let inner = dir.path().join("src/app");
+        std::fs::create_dir_all(&inner).unwrap();
+        assert!(contains(dir.path(), &inner.canonicalize().unwrap()));
+        assert!(!contains(&inner, &dir.path().canonicalize().unwrap()));
+    }
+
+    #[test]
+    fn opens_only_web_addresses() {
+        assert!(open_url("file:///etc/passwd").is_err());
+        assert!(open_url("javascript:alert(1)").is_err());
+    }
 }

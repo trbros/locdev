@@ -86,6 +86,23 @@ await step("open on your phone: address, QR code, device, stop", async () => {
   await dialog.waitFor({ state: "detached", timeout: 3000 });
   await page.locator("aside li button", { hasText: "acme-shop" }).click();
 });
+await step("phone: turn on, show the code, paired, access, unpair", async () => {
+  await press("Control+,");
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Phone" }).click();
+  await page.getByRole("switch", { name: /Let paired phones connect/ }).click();
+  await page.getByRole("button", { name: "Show the code" }).click();
+  await page.getByRole("img", { name: "Pairing QR code" }).waitFor({ timeout: 3000 });
+  await page.getByText("481920").waitFor({ timeout: 3000 });
+  await page.getByText("Pixel 9", { exact: true }).first().waitFor({ timeout: 8000 });
+  const full = page.getByRole("switch", { name: /Full access Pixel 9/ });
+  await full.click();
+  await page.waitForFunction(() => document.querySelectorAll('[role="switch"][aria-checked="true"]').length >= 2);
+  await page.getByRole("button", { name: "Unpair Pixel 9" }).click();
+  await page.getByRole("button", { name: "Unpair", exact: true }).click();
+  await full.waitFor({ state: "detached", timeout: 3000 });
+  await press("Control+2");
+  await page.locator("aside li button", { hasText: "acme-shop" }).click();
+});
 await step("site tabs: Ctrl+click opens a tab, the address bar switches, new tab, close", async () => {
   await press("Control+2");
   const strip = page.getByRole("tablist", { name: "Open sites" });

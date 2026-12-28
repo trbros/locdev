@@ -25,7 +25,7 @@ import { copyText, openInBrowser } from "@/lib/system";
 import { useUi } from "@/lib/ui-state";
 
 /** Always dark on white: many phone cameras don't read inverted codes. */
-function QrImage({ rows, label }: { rows: string[]; label: string }) {
+export function QrImage({ rows, label }: { rows: string[]; label: string }) {
   const quiet = 3;
   const size = rows.length + quiet * 2;
   const path = rows

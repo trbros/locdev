@@ -32,6 +32,7 @@ mod forward;
 mod git;
 mod lan;
 mod mail;
+mod mobile;
 mod packages;
 mod park;
 mod php;

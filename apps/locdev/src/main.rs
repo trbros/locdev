@@ -13,6 +13,7 @@ mod forward;
 mod lan;
 mod mail;
 mod mcp;
+mod mobile;
 mod observe;
 mod output;
 mod park;
@@ -125,6 +126,9 @@ enum Command {
     /// Open a site on your phone: devices on the same Wi-Fi reach it at this computer's address.
     #[command(subcommand)]
     Lan(lan::LanCommand),
+    /// LocDev's app on your phone: pair it, choose what it may do, unpair it.
+    #[command(subcommand)]
+    Mobile(mobile::MobileCommand),
     /// Serve a port that is already in use at a .test address with HTTPS: a Docker container, a server in a terminal.
     ///
     /// `locdev forward 8001 shop` answers at https://shop.test. Without a
@@ -749,6 +753,7 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Php(command) => return php::run(command, &paths, out).await,
         Command::Forward(args) => return forward::run(args, &paths, out).await,
         Command::Lan(command) => return lan::run(command, &paths, out).await,
+        Command::Mobile(command) => return mobile::run(command, &paths, out).await,
         Command::Tunnel(command) => return tunnel::run(command, &paths, out).await,
         Command::Editor(command) => return editor::run(command, &paths, out).await,
         Command::Metrics { site, reset } => {

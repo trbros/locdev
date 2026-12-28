@@ -24,6 +24,7 @@ pub struct Config {
     pub definitions: DefinitionsConfig,
     pub mail: MailConfig,
     pub storage: StorageConfig,
+    pub mobile: MobileConfig,
     pub deploy: DeployConfig,
     pub updates: UpdatesConfig,
 }
@@ -95,6 +96,22 @@ impl Default for StorageConfig {
         Self {
             enabled: true,
             port: 4570,
+        }
+    }
+}
+
+/// Where the app on the phone connects, once that is turned on in LocDev.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MobileConfig {
+    /// The app only tries this one; another is for tests.
+    pub port: u16,
+}
+
+impl Default for MobileConfig {
+    fn default() -> Self {
+        Self {
+            port: locdev_core::mobile::PORT,
         }
     }
 }
@@ -273,6 +290,7 @@ impl Default for Config {
             definitions: DefinitionsConfig::default(),
             mail: MailConfig::default(),
             storage: StorageConfig::default(),
+            mobile: MobileConfig::default(),
             deploy: DeployConfig::default(),
             updates: UpdatesConfig::default(),
         }

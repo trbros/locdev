@@ -59,6 +59,7 @@ const ROUTES = [
     "frameworks",
     "environment",
     "security",
+    "phone",
     "integrations",
     "updates",
     "appearance",

@@ -925,6 +925,43 @@ pub enum Request {
     },
     /// Goes back to the previous definitions (or the bundled ones).
     RollbackDefinitions,
+    /// The app on the phone: on or off, the code on offer, paired devices.
+    MobileStatus,
+    MobileEnable {
+        enabled: bool,
+    },
+    /// Offers a code for one device, for five minutes; `full` lets it edit
+    /// files and run commands.
+    MobilePair {
+        full: bool,
+    },
+    MobilePairCancel,
+    MobileAccess {
+        id: String,
+        full: bool,
+    },
+    /// Its key stops working and its connection closes.
+    MobileRemove {
+        id: String,
+    },
+    /// A folder of the site (`""` is its own).
+    SiteFiles {
+        name: String,
+        #[serde(default)]
+        path: String,
+    },
+    SiteFileRead {
+        name: String,
+        path: String,
+    },
+    /// `version`: the one that was read; `None` makes a new file.
+    SiteFileWrite {
+        name: String,
+        path: String,
+        text: String,
+        #[serde(default)]
+        version: Option<String>,
+    },
     /// The site's `locdev.toml` and what setting it up would do.
     ProjectFile {
         name: String,
@@ -1410,6 +1447,11 @@ pub enum Response {
         tools: Vec<crate::scaffold::Tool>,
     },
     ProjectPlan(crate::scaffold::ProjectPlan),
+    Mobile(crate::mobile::MobileStatus),
+    SiteFiles {
+        files: Vec<crate::mobile::SiteFile>,
+    },
+    SiteFile(crate::mobile::SiteFileText),
     ProjectFile(crate::project_file::ProjectFileView),
     Terminal(crate::scaffold::TerminalInfo),
     Terminals {

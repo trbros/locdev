@@ -34,6 +34,7 @@ import {
   Palette,
   Plug,
   Server,
+  Smartphone,
   Share2,
   ShieldCheck,
   SlidersHorizontal,
@@ -177,6 +178,12 @@ export const SETTINGS: SubDef[] = [
     label: t("Security"),
     description: t("The password for destructive operations, and backups"),
     icon: ShieldCheck,
+  },
+  {
+    id: "phone",
+    label: t("Phone"),
+    description: t("Control this computer's sites from the LocDev app on your phone"),
+    icon: Smartphone,
   },
   {
     id: "integrations",

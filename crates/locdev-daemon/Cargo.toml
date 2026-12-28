@@ -38,6 +38,7 @@ locdev-tls.workspace = true
 anyhow.workspace = true
 argon2 = "0.6"
 futures-util.workspace = true
+ring.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # File events for parked folders (inotify, FSEvents, ReadDirectoryChangesW).
@@ -65,6 +66,7 @@ keyring = "4"
 nix.workspace = true
 
 [dev-dependencies]
+rustls.workspace = true
 locdev-ipc.workspace = true
 tempfile.workspace = true
 

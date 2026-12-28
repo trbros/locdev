@@ -65,7 +65,7 @@ impl Output {
 
 /// Two rows per line of text, with the quiet border scanners need. Black on
 /// white whatever the terminal's colors: many readers fail on inverted codes.
-fn blocks(rows: &[String]) -> Vec<String> {
+pub(super) fn blocks(rows: &[String]) -> Vec<String> {
     let width = rows.len();
     if width == 0 {
         return Vec::new();

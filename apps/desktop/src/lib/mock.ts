@@ -19,6 +19,7 @@ import { handleMail } from "./mock-mail";
 import { handlePark, isParked } from "./mock-park";
 import { handlePhp } from "./mock-php";
 import { handleForward, offers } from "./mock-forward";
+import { handleMobile } from "./mock-mobile";
 import { handleLan, README } from "./mock-lan";
 import { handleTunnels } from "./mock-tunnels";
 import { handleDebug } from "./mock-debug";
@@ -620,6 +621,13 @@ async function handle(req: Request): Promise<Response> {
     case "lan_stop":
       if (req.type !== "lan_list") await delay(200);
       return handleLan(req);
+    case "mobile_status":
+    case "mobile_enable":
+    case "mobile_pair":
+    case "mobile_pair_cancel":
+    case "mobile_access":
+    case "mobile_remove":
+      return handleMobile(req);
     case "forward_list":
     case "forward_set":
     case "forward_remove":

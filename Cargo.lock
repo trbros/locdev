@@ -3113,6 +3113,8 @@ dependencies = [
  "notify-rust",
  "portable-pty",
  "qrcode",
+ "ring",
+ "rustls",
  "serde",
  "serde_json",
  "static_vcruntime",
