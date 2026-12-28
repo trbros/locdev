@@ -5,6 +5,7 @@
 pub mod files;
 pub mod hooks;
 pub mod lan;
+pub mod login;
 pub mod metrics;
 mod outside;
 mod pages;
@@ -144,6 +145,8 @@ pub struct Routes {
     port_names: AtomicBool,
     /// The HTTPS port, once it's listening; redirects need it.
     https_port: RwLock<Option<u16>>,
+    /// Browsers accept the certificates without a warning.
+    https_trusted: AtomicBool,
     /// What went through each site (shared like the table itself).
     pub metrics: metrics::Metrics,
     /// Who keeps the webhooks that go by.
@@ -153,6 +156,10 @@ pub struct Routes {
 impl Routes {
     pub fn set_https_port(&self, port: Option<u16>) {
         *self.https_port.write().unwrap() = port;
+    }
+
+    pub fn set_https_trusted(&self, on: bool) {
+        self.https_trusted.store(on, Ordering::Relaxed);
     }
 
     fn https_port(&self) -> Option<u16> {
@@ -233,6 +240,7 @@ pub struct Proxy {
     failures: Option<Failures>,
     /// Outside programs that only answer to a `.localhost` name.
     localhost_only: outside::LocalhostOnly,
+    login: login::Login,
 }
 
 impl Proxy {
@@ -248,6 +256,7 @@ impl Proxy {
             own: Client::builder(TokioExecutor::new()).build(outside::connector()),
             failures,
             localhost_only: Default::default(),
+            login: Default::default(),
         })
     }
 
@@ -384,6 +393,9 @@ impl Proxy {
         let origin = listen.origin();
 
         match host::target(&host) {
+            Target::Index if req.uri().path().starts_with(login::PREFIX) => {
+                self.local_login(req, &host, peer, listen).await
+            }
             Target::Index => html(StatusCode::OK, pages::index(&self.routes.all(), &origin)),
             Target::Unknown => html(
                 StatusCode::NOT_FOUND,
@@ -429,6 +441,96 @@ impl Proxy {
                 }
             }
         }
+    }
+
+    /// `http://localhost/_locdev/…` (see `login.rs`), for this computer only.
+    async fn local_login(
+        &self,
+        req: Request<Incoming>,
+        host: &str,
+        peer: SocketAddr,
+        listen: Listen,
+    ) -> Response<Body> {
+        if !peer.ip().is_loopback() {
+            return html(StatusCode::FORBIDDEN, "only on this computer".into());
+        }
+        let origin = listen.origin();
+        let path = req.uri().path()[login::PREFIX.len()..].to_string();
+        let query = req.uri().query().unwrap_or_default().to_string();
+
+        if let Some(rest) = path.strip_prefix("callback/") {
+            let (name, rest) = rest.split_once('/').unwrap_or((rest, ""));
+            let Some(route) = self.routes.get(name) else {
+                let page = pages::unknown(name, &self.routes.all(), "test", &origin);
+                return html(StatusCode::NOT_FOUND, page);
+            };
+            // 307: the form some providers post stays a post.
+            let query = match query.as_str() {
+                "" => String::new(),
+                query => format!("?{query}"),
+            };
+            let path = format!("/{rest}{query}");
+            let https = route.secure || self.routes.https_trusted.load(Ordering::Relaxed);
+            return redirect(&match self.routes.https_port().filter(|_| https) {
+                Some(port) => https_location(&format!("{name}.test"), port, &path),
+                None => format!("http://{name}.test{}{path}", origin.port),
+            });
+        }
+
+        let Some(path) = path.strip_prefix("login/") else {
+            return html(StatusCode::NOT_FOUND, pages::login_problem("Nothing here."));
+        };
+        let issuer = format!("{}://{host}{}login", origin.scheme, login::PREFIX);
+        let method = req.method().to_string();
+        let authorization = req
+            .headers()
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        let body = http_body_util::Limited::new(req.into_body(), 16 * 1024);
+        let Ok(body) = body.collect().await else {
+            return html(StatusCode::PAYLOAD_TOO_LARGE, "too large".into());
+        };
+        let body = String::from_utf8_lossy(&body.to_bytes()).into_owned();
+        let answer = self.login.answer(
+            &issuer,
+            &method,
+            path,
+            &query,
+            &body,
+            authorization.as_deref(),
+        );
+        let status = |code| StatusCode::from_u16(code).unwrap_or(StatusCode::OK);
+        let mut response = match answer {
+            login::Answer::Page(code, page) => html(status(code), page),
+            login::Answer::Redirect(to) => {
+                let mut response = redirect(&to);
+                *response.status_mut() = StatusCode::FOUND;
+                response
+            }
+            login::Answer::Json(code, body) => {
+                let mut response = html(status(code), body);
+                let json = HeaderValue::from_static("application/json");
+                response.headers_mut().insert(header::CONTENT_TYPE, json);
+                response
+            }
+        };
+        // Browser apps ask for the token themselves; the people are made up.
+        for (name, value) in [
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+            (
+                header::ACCESS_CONTROL_ALLOW_HEADERS,
+                "authorization, content-type",
+            ),
+        ] {
+            response
+                .headers_mut()
+                .insert(name, HeaderValue::from_static(value));
+        }
+        if method == "OPTIONS" {
+            *response.status_mut() = StatusCode::NO_CONTENT;
+        }
+        response
     }
 
     #[allow(clippy::too_many_arguments)]

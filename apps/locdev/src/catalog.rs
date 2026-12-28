@@ -334,6 +334,13 @@ const META: &[Meta] = &[
         ],
         ..meta("secure", "https", "0.2")
     },
+    Meta {
+        examples: &["locdev oauth", "locdev oauth /api/auth/callback/google"],
+        notes: &[
+            "Google refuses .test return addresses but takes http://localhost: register that one, set it as your app's redirect URI too, and LocDev sends the browser on to the site.",
+        ],
+        ..meta("oauth", "https", "0.22")
+    },
     meta("dns", "https", "0.1"),
     meta("dns status", "https", "0.1"),
     Meta {

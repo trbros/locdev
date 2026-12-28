@@ -2817,6 +2817,40 @@
       "label": "HTTPS and DNS",
       "commands": [
         {
+          "usage": "locdev oauth",
+          "name": "oauth",
+          "about": "\"Sign in with Google\" on a .test site: the return address to register, and a test provider with made-up people",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<path>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "The site's sign-in return path, as your code has it",
+              "default": "/auth/google/callback"
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev oauth",
+            "locdev oauth /api/auth/callback/google"
+          ],
+          "notes": [
+            "Google refuses .test return addresses but takes http://localhost: register that one, set it as your app's redirect URI too, and LocDev sends the browser on to the site."
+          ]
+        },
+        {
           "usage": "locdev secure",
           "name": "secure",
           "about": "Make a site HTTPS-only, checking and fixing what that needs",

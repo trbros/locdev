@@ -2655,5 +2655,11 @@
   "locdev.toml wasn't written": "No se escribió locdev.toml",
   "Commit it, and a teammate runs this project with `locdev setup`": "Haz commit y tu equipo ejecuta este proyecto con `locdev setup`",
   "Write a locdev.toml from this site": "Generar un locdev.toml de este sitio",
-  "What this project asks for. Set up runs the commands below on your computer.": "Lo que pide este proyecto. Preparar ejecuta los comandos de abajo en tu computadora."
+  "What this project asks for. Set up runs the commands below on your computer.": "Lo que pide este proyecto. Preparar ejecuta los comandos de abajo en tu computadora.",
+  "social login": "inicio de sesión social",
+  "Google and others refuse .test return addresses but accept http://localhost. Register the address below and use it as your app's redirect URI: LocDev sends the browser on to {domain}.": "Google y otros rechazan direcciones de retorno .test, pero aceptan http://localhost. Registra la dirección de abajo y úsala como redirect URI de tu app: LocDev lleva el navegador a {domain}.",
+  "Path in your app": "Ruta en tu app",
+  "Return address": "Dirección de retorno",
+  "Test provider": "Proveedor de prueba",
+  "The test provider is an OpenID Connect issuer with made-up people: any client id and secret work, with no account and no internet.": "El proveedor de prueba es un emisor OpenID Connect con personas inventadas: cualquier client id y secret funcionan, sin cuenta ni internet."
 }

@@ -2655,5 +2655,11 @@
   "locdev.toml wasn't written": "locdev.toml を書き込めませんでした",
   "Commit it, and a teammate runs this project with `locdev setup`": "コミットすると、チームメンバーは `locdev setup` でこのプロジェクトを動かせます",
   "Write a locdev.toml from this site": "このサイトから locdev.toml を作成",
-  "What this project asks for. Set up runs the commands below on your computer.": "このプロジェクトに必要なものです。「セットアップ」は以下のコマンドをお使いのコンピューターで実行します。"
+  "What this project asks for. Set up runs the commands below on your computer.": "このプロジェクトに必要なものです。「セットアップ」は以下のコマンドをお使いのコンピューターで実行します。",
+  "social login": "ソーシャルログイン",
+  "Google and others refuse .test return addresses but accept http://localhost. Register the address below and use it as your app's redirect URI: LocDev sends the browser on to {domain}.": "Google などは .test の戻り先を拒否しますが、http://localhost は受け付けます。下のアドレスを登録し、アプリの redirect URI に設定すると、LocDev がブラウザーを {domain} に転送します。",
+  "Path in your app": "アプリ内のパス",
+  "Return address": "戻り先アドレス",
+  "Test provider": "テスト用プロバイダー",
+  "The test provider is an OpenID Connect issuer with made-up people: any client id and secret work, with no account and no internet.": "テスト用プロバイダーは架空のユーザーを持つ OpenID Connect の発行者です。client id と secret は何でもよく、アカウントもインターネットも不要です。"
 }

@@ -3324,6 +3324,8 @@ dependencies = [
 name = "locdev-proxy"
 version = "0.22.0"
 dependencies = [
+ "aws-lc-rs",
+ "base64 0.22.1",
  "bytes",
  "http-body-util",
  "hyper",
@@ -3331,6 +3333,7 @@ dependencies = [
  "locdev-core",
  "locdev-tls",
  "rustls",
+ "serde_json",
  "tempfile",
  "tokio",
  "tokio-rustls",

@@ -614,3 +614,44 @@ async fn says_why_a_port_has_no_page() {
     assert!(odd.starts_with("HTTP/1.1 502"), "{odd}");
     assert!(odd.contains("didn't answer"), "{odd}");
 }
+
+#[tokio::test]
+async fn sign_in_comes_back_through_localhost() {
+    let port = start_proxy(vec![Route {
+        name: "shop".into(),
+        port: Some(1),
+        ..Default::default()
+    }])
+    .await;
+    let ask = async |host: &str, path: &str| {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        let request = format!("GET {path} HTTP/1.1\r\nhost: {host}\r\nconnection: close\r\n\r\n");
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await.unwrap();
+        response
+    };
+    let localhost = format!("localhost:{port}");
+    let back = ask(
+        &localhost,
+        "/_locdev/callback/shop/auth/google/callback?code=a%2Fb&state=1",
+    )
+    .await;
+    assert!(back.starts_with("HTTP/1.1 307"), "{back}");
+    let to = format!("location: http://shop.test:{port}/auth/google/callback?code=a%2Fb&state=1");
+    assert!(back.contains(&to), "{back}");
+    let nobody = ask(&localhost, "/_locdev/callback/other/x").await;
+    assert!(nobody.starts_with("HTTP/1.1 404"), "{nobody}");
+
+    let found = ask(
+        &localhost,
+        "/_locdev/login/.well-known/openid-configuration",
+    )
+    .await;
+    assert!(found.contains(&format!(
+        "\"issuer\":\"http://localhost:{port}/_locdev/login\""
+    )));
+    // On a site's own address the path is the site's.
+    let site = ask("shop.test", "/_locdev/login/jwks").await;
+    assert!(site.starts_with("HTTP/1.1 502"), "{site}");
+}

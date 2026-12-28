@@ -159,6 +159,14 @@ enum Command {
         #[arg(long)]
         refresh: bool,
     },
+    /// "Sign in with Google" on a .test site: the return address to register, and a test provider with made-up people.
+    Oauth {
+        /// The site's sign-in return path, as your code has it.
+        #[arg(default_value = "/auth/google/callback")]
+        path: String,
+        #[arg(long)]
+        site: Option<String>,
+    },
     /// Get a cloned project running as its locdev.toml says: site, .env, services and setup commands.
     ///
     /// Everything is shown first; the commands come from the repository, so
@@ -777,6 +785,9 @@ async fn run(command: Command, out: &Output) -> anyhow::Result<ExitCode> {
         Command::Config(command) => return config::run(command, &paths, out).await,
         Command::Deploy(command) => return deploy::run(command, &paths, out).await,
         Command::Storage(command) => return storage::run(command, &paths, out).await,
+        Command::Oauth { path, site } => {
+            return site::oauth(&paths, site, &path, out).await;
+        }
         Command::Setup { target, yes, save } => {
             return project_file::setup(&paths, target, yes, save, out).await;
         }
