@@ -43,6 +43,7 @@ mod storage;
 mod subdomain;
 mod tunnel;
 mod update;
+mod webhook;
 
 pub struct Output {
     json: bool,

@@ -1,14 +1,14 @@
 //! Sharing a site on the internet (`locdev tunnel`, Tools → Tunnels). The
 //! provider's own program runs under the supervisor as `@tunnel:<site>`,
-//! pointed at the site's own server only (never the proxy, a database or
-//! LocDev itself); its local metrics server tells the public address.
+//! pointed at a door of the proxy that only leads to that site (never to
+//! another site, a database or LocDev itself), where webhooks are kept; its local metrics server tells the public address.
 //! Tunnels end with the daemon: their address changes on every start, so
 //! nothing is restarted on boot.
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, TcpListener};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use locdev_core::deps::JobKind;
@@ -31,10 +31,21 @@ struct Tunnel {
     metrics: u16,
     target: u16,
     url: Option<String>,
+    /// The proxy's side: closes with the tunnel.
+    _door: Door,
+}
+
+struct Door(tokio::task::JoinHandle<()>);
+
+impl Drop for Door {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 #[derive(Default)]
 pub struct TunnelsState {
+    proxy: std::sync::OnceLock<Arc<locdev_proxy::Proxy>>,
     tunnels: Mutex<HashMap<String, Tunnel>>,
     /// `--version` of a program, by path (running it costs a moment).
     versions: Mutex<HashMap<PathBuf, String>>,
@@ -75,6 +86,21 @@ async fn metrics_get(port: u16, path: &str) -> Option<String> {
 }
 
 impl Daemon {
+    pub fn tunnels_ready(&self, failures: locdev_proxy::Failures) {
+        let proxy = locdev_proxy::Proxy::with_failures(self.routes(), Some(failures));
+        let _ = self.tunnels.proxy.set(proxy);
+    }
+
+    /// Opens the site's door on loopback and returns its port.
+    async fn tunnel_door(&self, site: &str) -> Result<(Door, u16), AppError> {
+        let proxy = self.tunnels.proxy.get().cloned();
+        let proxy = proxy.ok_or_else(|| AppError::internal("the proxy isn't up yet"))?;
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+        let port = listener.local_addr()?.port();
+        let task = tokio::spawn(proxy.serve_tunnel(listener, site.to_string()));
+        Ok((Door(task), port))
+    }
+
     fn tunnel_tools_dir(&self) -> PathBuf {
         self.paths.data_dir.join("tools").join("cloudflared")
     }
@@ -168,7 +194,7 @@ impl Daemon {
 
     /// What a tunnel looks like now: its process, and the address once the
     /// program's metrics server knows it.
-    async fn tunnel_view(&self, site: &str) -> Option<TunnelView> {
+    pub(super) async fn tunnel_view(&self, site: &str) -> Option<TunnelView> {
         let (provider, allowed, metrics, target, url) = {
             let tunnels = self.tunnels.tunnels.lock().unwrap();
             let t = tunnels.get(site)?;
@@ -287,7 +313,8 @@ impl Daemon {
         let id = process_id(site);
         self.supervisor.stop(&id).await;
         let metrics = free_port()?;
-        let args = cloudflare::args(port, &project.domain, metrics, &allowed);
+        let (door, entrance) = self.tunnel_door(site).await?;
+        let args = cloudflare::args(entrance, &project.domain, metrics, &allowed);
         let command = std::iter::once(program.path.display().to_string())
             .chain(args)
             .map(|a| locdev_services::spec::quote(&a))
@@ -301,6 +328,7 @@ impl Daemon {
                 metrics,
                 target: port,
                 url: None,
+                _door: door,
             },
         );
         self.supervisor.start(Spec {

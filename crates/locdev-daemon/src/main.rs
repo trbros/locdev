@@ -190,6 +190,8 @@ async fn run() -> anyhow::Result<()> {
     // The Debug Center listens before any site starts (it taps their output).
     let failures = daemon.start_debug();
     daemon.lan_ready(failures.clone());
+    daemon.tunnels_ready(failures.clone());
+    daemon.start_webhooks();
     let (proxy_status, https, proxy_tasks) = proxy::start(
         daemon.proxy_config(),
         daemon.tls_config(),

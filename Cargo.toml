@@ -29,6 +29,7 @@ locdev-runtimes = { path = "crates/locdev-runtimes" }
 locdev-storage = { path = "crates/locdev-storage" }
 locdev-subdomains = { path = "crates/locdev-subdomains" }
 locdev-tls = { path = "crates/locdev-tls" }
+locdev-webhooks = { path = "crates/locdev-webhooks" }
 
 anyhow = "1"
 bytes = "1"

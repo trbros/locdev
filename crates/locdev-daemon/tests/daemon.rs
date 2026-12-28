@@ -3469,7 +3469,8 @@ http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
     assert_eq!(tunnel.allowed, ["ana@example.com", "*@corp.io"]);
     assert_eq!(tunnel.target, format!("http://127.0.0.1:{port}"));
 
-    // It points at the site's own server with the site's Host, protected.
+    // It points at a door of the proxy that only leads to the site, with the
+    // site's Host, protected.
     let Response::Logs { lines } = daemon
         .call(Request::TunnelLogs {
             site: "shared".into(),
@@ -3486,13 +3487,33 @@ http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
         .map(|l| l.text.clone())
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(
-        log.contains(&format!("--url http://127.0.0.1:{port}")),
-        "{log}"
-    );
+    let door = log.split("--url http://").nth(1).unwrap();
+    let door = door.split_whitespace().next().unwrap().to_string();
+    assert_ne!(door, format!("127.0.0.1:{port}"));
     assert!(log.contains("--http-host-header shared.test"));
     assert!(log.contains("--allowed-mail ana@example.com --allowed-mail *@corp.io"));
     assert!(log.contains("--no-autoupdate"));
+
+    // What enters by the door is the site's, and webhooks are kept as public.
+    {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut stream = tokio::net::TcpStream::connect(&door).await.unwrap();
+        let head = "POST /hook HTTP/1.1\r\nhost: other.test\r\nstripe-signature: t=1\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}";
+        stream.write_all(head.as_bytes()).await.unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).await.unwrap();
+        assert!(answer.contains(" 501 "), "{answer}");
+        let request = Request::WebhookList {
+            site: "shared".into(),
+        };
+        let Response::Webhooks { webhooks } = daemon.call(request).await.unwrap() else {
+            panic!()
+        };
+        assert_eq!(
+            webhooks[0].source,
+            locdev_core::webhooks::WebhookSource::Tunnel
+        );
+    }
 
     let Response::Tunnels { tunnels } = daemon
         .call(Request::TunnelStop {
@@ -4811,4 +4832,178 @@ async fn packages_are_not_searched_offline_nor_installed_without_a_version() {
         .unwrap();
     let error = daemon.call(search("zod")).await.unwrap_err();
     assert!(error.to_string().contains("offline"), "{error}");
+}
+
+/// A site that refuses a webhook GitHub's secret didn't sign.
+const SIGNED_SITE: &str = r#"
+import hashlib, hmac, http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["content-length"]))
+        made = "sha256=" + hmac.new(b"right", body, hashlib.sha256).hexdigest()
+        ok = made == self.headers["x-hub-signature-256"]
+        text = ("ok " if ok else "bad signature ") + self.headers["host"]
+        self.send_response(200 if ok else 400)
+        self.send_header("content-length", str(len(text)))
+        self.end_headers()
+        self.wfile.write(text.encode())
+    def log_message(self, *a): pass
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+"#;
+
+#[cfg(unix)]
+#[tokio::test]
+async fn webhooks_are_kept_checked_and_sent_again() {
+    use locdev_core::webhooks::{SignatureState, WebhookProvider, WebhookSettings, WebhookSource};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("site.py"), SIGNED_SITE).unwrap();
+    std::fs::write(dir.path().join(".env"), "GITHUB_WEBHOOK_SECRET=right\n").unwrap();
+    daemon
+        .call(Request::AddProject {
+            path: dir.path().to_path_buf(),
+            name: Some("shop".into()),
+            command: Some("python3 site.py {port}".into()),
+            port: None,
+            auto_start: false,
+        })
+        .await
+        .unwrap();
+    let Response::Status (status) = daemon.call(Request::Status).await.unwrap() else {
+        panic!()
+    };
+    let proxy = status.proxy.port.unwrap();
+    let post = async |head: &str| {
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", proxy))
+            .await
+            .unwrap();
+        let text = format!(
+            "POST {head}\r\nhost: shop.test\r\ncookie: a=b\r\nauthorization: Bearer x\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{{}}"
+        );
+        stream.write_all(text.as_bytes()).await.unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).await.unwrap();
+        answer
+    };
+    let list = async || {
+        let request = Request::WebhookList {
+            site: "shop".into(),
+        };
+        match daemon.call(request).await.unwrap() {
+            Response::Webhooks { webhooks } => webhooks,
+            other => panic!("{other:?}"),
+        }
+    };
+    let hook = async |request| match daemon.call(request).await.unwrap() {
+        Response::Webhook(hook) => hook,
+        other => panic!("{other:?}"),
+    };
+    let get = async |id: &str| {
+        hook(Request::WebhookGet {
+            site: "shop".into(),
+            id: id.into(),
+        })
+        .await
+    };
+
+    // The site is off: it's kept all the same.
+    let push = "/hook HTTP/1.1\r\nx-github-event: push\r\nx-hub-signature-256: sha256=00";
+    assert!(post(push).await.contains("502"));
+    assert!(post("/login HTTP/1.1").await.contains("502"));
+    let kept = list().await;
+    assert_eq!(kept.len(), 1, "an ordinary request isn't a webhook");
+    let id = kept[0].id.clone();
+    let first = get(&id).await;
+    assert_eq!(first.summary.source, WebhookSource::Local);
+    assert_eq!(first.summary.event.as_deref(), Some("push"));
+    assert_eq!(first.signature.state, SignatureState::Invalid);
+    assert_eq!(
+        first.signature.variable.as_deref(),
+        Some("GITHUB_WEBHOOK_SECRET")
+    );
+    assert!(first.deliveries[0].error.is_some());
+    assert!(!first.headers.iter().any(|(name, _)| name == "cookie"));
+    let all = format!("{first:?}");
+    assert!(!all.contains("Bearer x"), "credentials are masked");
+
+    daemon
+        .call(Request::StartProject {
+            name: "shop".into(),
+        })
+        .await
+        .unwrap();
+    let replay = |path: Option<&str>, body: Option<&str>, original| Request::WebhookReplay {
+        site: "shop".into(),
+        id: id.clone(),
+        path: path.map(Into::into),
+        body: body.map(Into::into),
+        original,
+    };
+    let mut again = hook(replay(None, None, false)).await;
+    for _ in 0..100 {
+        if again.summary.status.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        again = hook(replay(None, None, false)).await;
+    }
+    // Signed again, with the site's own name.
+    assert_eq!(again.deliveries[0].body, "ok shop.test", "{again:?}");
+    assert!(again.deliveries[0].signed && again.deliveries[0].replay);
+    let original = hook(replay(None, None, true)).await;
+    assert_eq!(original.deliveries[0].body, "bad signature shop.test");
+
+    let edited = hook(replay(Some("/other"), Some("{\"a\":1}"), false)).await;
+    assert_eq!(edited.of.as_deref(), Some(id.as_str()));
+    assert_eq!(edited.summary.status, Some(200));
+    assert_eq!(edited.summary.path, "/other");
+    assert_eq!(get(&id).await.body.as_deref(), Some("{}"), "untouched");
+    let outside = daemon.call(replay(Some("http://a.test/"), None, false));
+    assert!(outside.await.is_err());
+
+    let sample = hook(Request::WebhookSend {
+        site: "shop".into(),
+        provider: WebhookProvider::Github,
+        event: "ping".into(),
+        path: "/hook".into(),
+        body: "{}".into(),
+    })
+    .await;
+    assert_eq!(sample.signature.state, SignatureState::Valid);
+    assert_eq!(sample.summary.status, Some(200));
+
+    // Any request to a path the user listed; never a secret in the settings.
+    let settings = |path: &str, name: &str| Request::WebhookSettings {
+        site: "shop".into(),
+        settings: WebhookSettings {
+            paths: vec![path.into()],
+            secrets: [(WebhookProvider::Stripe, name.into())].into(),
+        },
+    };
+    let error = daemon.call(settings("/pix", "whsec_a+b/c=")).await;
+    assert!(!format!("{:?}", error.unwrap_err()).contains("whsec_"));
+    let Response::WebhookStatus(status) = daemon.call(settings("/pix/", "MY_KEY")).await.unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(status.sites[0].settings.paths, ["/pix"]);
+    let missing = |s: &&locdev_core::webhooks::WebhookSecret| s.variable == "MY_KEY" && !s.found;
+    assert!(status.sites[0].secrets.iter().find(missing).is_some());
+    post("/pix?a=1 HTTP/1.1").await;
+    let newest = &list().await[0];
+    assert_eq!(newest.provider, WebhookProvider::Other);
+    assert_eq!(newest.path, "/pix?a=1");
+
+    let folder = daemon.paths.data_dir.join("webhooks/shop");
+    assert!(folder.is_dir());
+    daemon
+        .call(Request::RemoveProject {
+            name: "shop".into(),
+            delete_files: false,
+        })
+        .await
+        .unwrap();
+    assert!(!folder.exists(), "gone with the site");
 }

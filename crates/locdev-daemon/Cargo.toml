@@ -21,6 +21,7 @@ locdev-config.workspace = true
 locdev-db.workspace = true
 locdev-mail.workspace = true
 locdev-storage.workspace = true
+locdev-webhooks.workspace = true
 base64 = "0.22"
 locdev-email.workspace = true
 locdev-deploy.workspace = true

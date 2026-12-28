@@ -484,6 +484,42 @@ const META: &[Meta] = &[
         ],
         ..meta("storage setup", "services", "0.22")
     },
+    meta("webhook", "services", "0.22"),
+    Meta {
+        examples: &["locdev webhook list shop"],
+        ..meta("webhook list", "services", "0.22")
+    },
+    meta("webhook show", "services", "0.22"),
+    Meta {
+        examples: &[
+            "locdev webhook replay",
+            "locdev webhook replay 1798397357000 --site shop --body edited.json",
+        ],
+        notes: &[
+            "Signed again with the site's own secret and the current time, because most libraries refuse an old signature. Exits with an error when the site doesn't answer 2xx or 3xx.",
+        ],
+        ..meta("webhook replay", "services", "0.22")
+    },
+    Meta {
+        examples: &[
+            "locdev webhook send stripe checkout.session.completed --path /api/webhook",
+            "locdev webhook send mercado-pago --path /webhooks/mp",
+        ],
+        notes: &[
+            "Needs no account and no internet. The ids are made up: code that asks the service for the object won't find it.",
+        ],
+        ..meta("webhook send", "services", "0.22")
+    },
+    meta("webhook samples", "services", "0.22"),
+    Meta {
+        examples: &["locdev webhook paths /hooks/pix --site shop"],
+        ..meta("webhook paths", "services", "0.22")
+    },
+    Meta {
+        examples: &["locdev webhook secret stripe MY_STRIPE_HOOK_KEY --site shop"],
+        ..meta("webhook secret", "services", "0.22")
+    },
+    meta("webhook clear", "services", "0.22"),
     meta("git", "git", "0.2"),
     Meta {
         examples: &["locdev git status", "locdev git status shop --json"],

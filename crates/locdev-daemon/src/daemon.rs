@@ -62,6 +62,7 @@ mod tinker;
 mod transport;
 mod tunnels;
 mod updates;
+mod webhooks;
 mod work;
 use crate::{dns, doctor, notify, other_tools};
 
@@ -100,6 +101,7 @@ pub struct Daemon {
     dns_server: OnceLock<Arc<DnsServer>>,
     pub mail: mail::MailState,
     pub storage: storage::StorageState,
+    webhooks: OnceLock<Arc<locdev_webhooks::store::Store>>,
     authority: Option<Arc<Authority>>,
     pub runtimes: Arc<Runtimes>,
     tls: std::sync::Mutex<TlsStatus>,
@@ -255,6 +257,7 @@ impl Daemon {
             dns_server: OnceLock::new(),
             mail: mail::MailState::default(),
             storage,
+            webhooks: OnceLock::new(),
             authority,
             tls: std::sync::Mutex::new(tls),
             runtimes,
@@ -910,6 +913,13 @@ impl Daemon {
             | Request::StorageRequests { .. }
             | Request::StorageSetup { .. }
             | Request::StorageSetupApply { .. } => self.storage_request(request).await,
+            Request::WebhookStatus
+            | Request::WebhookList { .. }
+            | Request::WebhookGet { .. }
+            | Request::WebhookReplay { .. }
+            | Request::WebhookSend { .. }
+            | Request::WebhookSettings { .. }
+            | Request::WebhookClear { .. } => self.webhook_request(request).await,
 
             Request::ListJobs { project } => Ok(Response::Jobs {
                 jobs: self.jobs.list(project.as_deref()),
@@ -1512,6 +1522,7 @@ impl Daemon {
         self.supervisor.forget(name);
         self.env_forget(name);
         self.storage_forget(name);
+        self.webhooks_forget(name);
         self.park_forget_site(&removed);
         info!(project = %name, "project removed");
         Ok(())
@@ -1703,6 +1714,7 @@ pub(crate) fn route_of(p: &locdev_core::model::Project) -> Route {
         subdomains,
         exclusive: !p.subdomains.wildcard,
         outside: false,
+        hooks: p.webhooks.paths.clone(),
     }
 }
 

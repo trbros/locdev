@@ -214,6 +214,7 @@ impl Lan {
             // An HTTPS-only site must believe it is on HTTPS, or it
             // redirects there forever.
             https: route.secure && share.part == Part::Site,
+            tunnel: false,
         };
         let head = req.method() == hyper::Method::HEAD;
         let vite_client = req.uri().path().ends_with("/@vite/client");
