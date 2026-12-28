@@ -315,6 +315,44 @@ export interface LanStatus {
   connected: boolean;
 }
 
+/** LocDev's app on the phone (`locdev mobile`). */
+export interface MobileStatus {
+  enabled: boolean;
+  port: number;
+  /** Why it isn't listening although it's on. */
+  error?: string | null;
+  pairing?: MobilePairing | null;
+  devices: MobileDevice[];
+}
+
+export interface MobilePairing {
+  code: string;
+  /** The start of the certificate's fingerprint, to compare when typing. */
+  pin: string;
+  /** `locdev://pair/<ip>/<code>/<fingerprint>` each. */
+  addresses: LanAddress[];
+  expires_at: number;
+  full: boolean;
+}
+
+export interface MobileDevice {
+  id: string;
+  name: string;
+  paired_at: number;
+  last_seen: number;
+  online: boolean;
+  /** Edits files and runs commands, not only sees, starts and stops. */
+  full: boolean;
+}
+
+export type MobileRequest =
+  | { type: "mobile_status" }
+  | { type: "mobile_enable"; enabled: boolean }
+  | { type: "mobile_pair"; full: boolean }
+  | { type: "mobile_pair_cancel" }
+  | { type: "mobile_access"; id: string; full: boolean }
+  | { type: "mobile_remove"; id: string };
+
 /** A `.test` name for a port of a program LocDev doesn't run (`locdev forward`). */
 export interface ForwardView {
   name: string;
@@ -1132,6 +1170,7 @@ export type Request =
   | PhpRequest
   | TunnelRequest
   | LanRequest
+  | MobileRequest
   | ForwardRequest
   | { type: "site_readme"; site: string }
   | UpdateRequest
@@ -1172,6 +1211,7 @@ export type Response =
   | PhpResponse
   | TunnelResponse
   | ({ type: "lan_shares" } & LanStatus)
+  | ({ type: "mobile" } & MobileStatus)
   | ({ type: "forwards" } & ForwardStatus)
   | { type: "readme"; readme: Readme | null }
   | UpdateResponse

@@ -206,6 +206,7 @@ async fn run() -> anyhow::Result<()> {
     let (dns_status, dns_server, dns_task) = dns::start(daemon.dns_config()).await;
     daemon.set_dns(dns_status, dns_server);
     daemon.start_storage().await;
+    daemon.start_mobile().await;
     let captured = daemon.start_mail().await;
     tokio::spawn(daemon.clone().mail_notifications(captured));
 

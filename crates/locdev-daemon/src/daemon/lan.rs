@@ -203,7 +203,7 @@ async fn listen(before: Option<u16>) -> Result<(TcpListener, u16), AppError> {
 /// This computer's addresses on local networks, the likeliest first: the one
 /// it reaches the internet through, then the others; those of virtual
 /// machines, containers and VPNs only when there is nothing else.
-fn addresses() -> Vec<(Ipv4Addr, String)> {
+pub(super) fn addresses() -> Vec<(Ipv4Addr, String)> {
     let main = main_address();
     let mut found: Vec<(u8, Ipv4Addr, String)> = if_addrs::get_if_addrs()
         .unwrap_or_default()
@@ -280,7 +280,7 @@ fn is_virtual(interface: &str) -> bool {
         .any(|part| name.contains(part))
 }
 
-fn qr(url: &str) -> Vec<String> {
+pub(super) fn qr(url: &str) -> Vec<String> {
     let Ok(code) = QrCode::with_error_correction_level(url, EcLevel::M) else {
         return Vec::new();
     };

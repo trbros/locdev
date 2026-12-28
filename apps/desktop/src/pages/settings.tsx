@@ -7,6 +7,7 @@ import { EditorSection } from "@/components/editor-settings";
 import { ShortcutsSettings } from "@/components/shortcuts-settings";
 import { EnvironmentSettings } from "@/components/env";
 import { Breadcrumbs, SideNav, useCrumbs } from "@/components/page";
+import { MobileSettings } from "@/components/mobile";
 import { ParkedFolders } from "@/components/parked-folders";
 import { DefinitionsSettings } from "@/components/stack";
 import { TlsSection } from "@/components/tls-section";
@@ -49,6 +50,7 @@ const SECTIONS: Record<string, () => ReactNode> = {
   frameworks: () => <DefinitionsSettings />,
   environment: () => <EnvironmentSettings />,
   security: () => <SecuritySection />,
+  phone: () => <MobileSettings />,
   integrations: () => (
     <>
       <IntegrationsSection />

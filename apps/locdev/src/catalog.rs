@@ -264,6 +264,23 @@ const META: &[Meta] = &[
     },
     meta("lan stop", "sites", "0.20"),
     meta("lan list", "sites", "0.20"),
+    meta("mobile", "system", "0.22"),
+    Meta {
+        examples: &["locdev mobile pair", "locdev mobile pair --full"],
+        notes: &[
+            "The app connects straight to this computer over the local network (port 47831), encrypted, and recognizes it by the fingerprint in the code. Nothing goes through the internet, and nothing listens until you turn it on.",
+            "`--full` hands the phone what you can do here: edit the sites' files, run commands as your user. A lost phone is cut off with `locdev mobile remove`.",
+        ],
+        ..meta("mobile pair", "system", "0.22")
+    },
+    meta("mobile list", "system", "0.22"),
+    Meta {
+        examples: &["locdev mobile access Pixel watch"],
+        ..meta("mobile access", "system", "0.22")
+    },
+    meta("mobile remove", "system", "0.22"),
+    meta("mobile on", "system", "0.22"),
+    meta("mobile off", "system", "0.22"),
     meta("tunnel stop", "sites", "0.3"),
     meta("tunnel list", "sites", "0.3"),
     meta("tunnel logs", "sites", "0.3"),

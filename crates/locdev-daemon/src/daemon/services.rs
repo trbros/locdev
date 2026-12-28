@@ -21,7 +21,7 @@ use crate::supervisor::Spec;
 pub struct ServicesState {
     pub layout: Layout,
     file: PathBuf,
-    instances: Mutex<Instances>,
+    pub(super) instances: Mutex<Instances>,
     installs: Mutex<Option<Vec<ServiceInstall>>>,
 }
 

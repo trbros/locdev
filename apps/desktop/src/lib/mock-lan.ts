@@ -4,7 +4,7 @@ import { DaemonError } from "./errors";
 import type { LanRequest, LanShare, Readme, Response } from "./protocol";
 
 /** A real code: `http://192.168.0.7:8800`. */
-const QR = [
+export const QR = [
   "1111111000001100101111111",
   "1000001010010110001000001",
   "1011101011000010101011101",

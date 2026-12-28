@@ -258,13 +258,59 @@ fn owner() -> String {
     let user = std::env::var("USER")
         .or_else(|_| std::env::var("USERNAME"))
         .unwrap_or_else(|_| "user".into());
-    let host = std::env::var("COMPUTERNAME")
+    format!("{user}@{}", computer_name())
+}
+
+pub fn computer_name() -> String {
+    let command = || {
+        let out = locdev_core::process::command("hostname").output().ok()?;
+        String::from_utf8(out.stdout).ok()
+    };
+    std::env::var("COMPUTERNAME")
         .ok()
         .or_else(|| std::fs::read_to_string("/etc/hostname").ok())
-        .map(|h| h.trim().to_string())
+        .or_else(command)
+        .map(|h| h.trim().trim_end_matches(".local").to_string())
         .filter(|h| !h.is_empty())
-        .unwrap_or_else(|| "localhost".into());
-    format!("{user}@{host}")
+        .unwrap_or_else(|| "localhost".into())
+}
+
+/// A server with a certificate of its own, not signed by the local CA and
+/// kept in `dir`: whoever connects recognizes it by its SHA-256, returned
+/// too (hexadecimal).
+pub fn pinned_server(dir: &Path) -> Result<(Arc<ServerConfig>, String), TlsError> {
+    let (cert_path, key_path) = (dir.join("cert.pem"), dir.join("key.pem"));
+    if !cert_path.exists() || !key_path.exists() {
+        create_private_dir(dir)?;
+        let key = KeyPair::generate()?;
+        let mut params = CertificateParams::new(vec!["locdev".to_string()])?;
+        let mut dn = DistinguishedName::new();
+        dn.push(DnType::CommonName, "LocDev");
+        params.distinguished_name = dn;
+        let now = OffsetDateTime::now_utc();
+        params.not_before = now - Duration::days(1);
+        params.not_after = now + Duration::days(3650);
+        let cert = params.self_signed(&key)?;
+        write_private(&key_path, key.serialize_pem().as_bytes())?;
+        std::fs::write(&cert_path, cert.pem())?;
+    }
+    let der = pem_to_der(&std::fs::read_to_string(&cert_path)?)?;
+    let key = KeyPair::from_pem(&std::fs::read_to_string(&key_path)?)?;
+    let pin = ring::digest::digest(&ring::digest::SHA256, der.as_ref())
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let config = ServerConfig::builder_with_provider(Arc::new(provider::default_provider()))
+        .with_safe_default_protocol_versions()
+        .and_then(|config| {
+            config.with_no_client_auth().with_single_cert(
+                vec![der],
+                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
+            )
+        })
+        .map_err(|e| TlsError(e.to_string()))?;
+    Ok((Arc::new(config), pin))
 }
 
 fn pem_to_der(pem: &str) -> Result<CertificateDer<'static>, TlsError> {

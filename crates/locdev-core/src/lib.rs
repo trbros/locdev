@@ -16,6 +16,7 @@ pub mod host;
 pub mod lan;
 pub mod mail;
 pub mod metrics;
+pub mod mobile;
 pub mod model;
 pub mod observe;
 pub mod packages;

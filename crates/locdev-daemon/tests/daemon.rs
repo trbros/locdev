@@ -1,6 +1,7 @@
 //! Runs the real `locdevd` binary in an isolated home and drives it over IPC.
 
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
 use std::time::Duration;
 
 use locdev_core::ErrorCode;
@@ -48,7 +49,7 @@ impl Daemon {
         std::fs::write(
             paths.config_file(),
             // The vault key goes to a file: tests never touch the system keyring.
-            format!("[proxy]\nhttp_port = 0\nfallback_port = 0\n[dns]\n{dns}\n[tls]\nhttps_port = 0\nfallback_port = 0\n[env]\nkey_store = \"file\"\n[mail]\nport = 0\n[storage]\nport = 0\n"),
+            format!("[proxy]\nhttp_port = 0\nfallback_port = 0\n[dns]\n{dns}\n[tls]\nhttps_port = 0\nfallback_port = 0\n[env]\nkey_store = \"file\"\n[mail]\nport = 0\n[storage]\nport = 0\n[mobile]\nport = 0\n"),
         )
         .unwrap();
         // Native notifications are on by default; tests must not pop real ones.
@@ -5167,4 +5168,252 @@ async fn locdev_toml_sets_a_clone_up() {
         })
         .await;
     assert!(refused.is_err());
+}
+
+/// A phone's end of the connection: one JSON message per line over TLS.
+struct Phone {
+    stream: tokio::io::BufReader<tokio_rustls::client::TlsStream<tokio::net::TcpStream>>,
+    asked: u64,
+}
+
+/// The app accepts the certificate by its fingerprint, not by an authority.
+#[derive(Debug)]
+struct Pinned(Arc<rustls::crypto::CryptoProvider>, String);
+
+impl rustls::client::danger::ServerCertVerifier for Pinned {
+    fn verify_server_cert(
+        &self,
+        cert: &rustls::pki_types::CertificateDer<'_>,
+        _: &[rustls::pki_types::CertificateDer<'_>],
+        _: &rustls::pki_types::ServerName<'_>,
+        _: &[u8],
+        _: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        let digest = ring::digest::digest(&ring::digest::SHA256, cert);
+        let hex: String = digest.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+        assert!(hex.starts_with(&self.1), "{hex} is not {}", self.1);
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &rustls::pki_types::CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.0.signature_verification_algorithms;
+        rustls::crypto::verify_tls12_signature(message, cert, dss, algorithms)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &rustls::pki_types::CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        let algorithms = &self.0.signature_verification_algorithms;
+        rustls::crypto::verify_tls13_signature(message, cert, dss, algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
+    }
+}
+
+impl Phone {
+    async fn connect(port: u16, pin: &str, hello: serde_json::Value) -> Self {
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let config = rustls::ClientConfig::builder_with_provider(provider.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(Pinned(provider, pin.into())))
+            .with_no_client_auth();
+        let stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        let name = std::net::Ipv4Addr::LOCALHOST.into();
+        let stream = tokio_rustls::TlsConnector::from(Arc::new(config))
+            .connect(rustls::pki_types::ServerName::IpAddress(name), stream)
+            .await
+            .unwrap();
+        let mut phone = Self {
+            stream: tokio::io::BufReader::new(stream),
+            asked: 0,
+        };
+        phone.send(hello).await;
+        phone
+    }
+
+    async fn send(&mut self, message: serde_json::Value) {
+        use tokio::io::AsyncWriteExt;
+        let line = format!("{message}\n");
+        self.stream.write_all(line.as_bytes()).await.unwrap();
+        self.stream.flush().await.unwrap();
+    }
+
+    /// `None` when the computer closed the connection.
+    async fn next(&mut self) -> Option<serde_json::Value> {
+        use tokio::io::AsyncBufReadExt;
+        let mut line = String::new();
+        let read = self.stream.read_line(&mut line);
+        let read = tokio::time::timeout(Duration::from_secs(20), read).await;
+        match read.expect("a message in time") {
+            Ok(0) | Err(_) => None,
+            Ok(_) => Some(serde_json::from_str(&line).unwrap()),
+        }
+    }
+
+    async fn ask(&mut self, request: Request) -> serde_json::Value {
+        self.asked += 1;
+        self.send(serde_json::json!({"id": self.asked, "request": request}))
+            .await;
+        loop {
+            let message = self.next().await.expect("still connected");
+            if message["id"] == self.asked {
+                return message["response"].clone();
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_paired_phone_sees_and_controls_the_sites() {
+    use locdev_core::mobile::MobileStatus;
+    use serde_json::json;
+
+    async fn mobile(daemon: &Daemon, request: Request) -> MobileStatus {
+        match daemon.call(request).await.unwrap() {
+            Response::Mobile(status) => status,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    let daemon = Daemon::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let site = dir.path().join("shop");
+    std::fs::create_dir(&site).unwrap();
+    std::fs::write(site.join("notes.txt"), "one").unwrap();
+    daemon
+        .call(Request::AddProject {
+            path: site.clone(),
+            name: Some("shop".into()),
+            command: Some("echo hello from the site && sleep 60".into()),
+            port: None,
+            auto_start: false,
+        })
+        .await
+        .unwrap();
+
+    // Off until turned on.
+    let status = mobile(&daemon, Request::MobileStatus).await;
+    assert!(!status.enabled && status.pairing.is_none());
+    assert!(
+        daemon
+            .call(Request::MobilePair { full: false })
+            .await
+            .is_err()
+    );
+    mobile(&daemon, Request::MobileEnable { enabled: true }).await;
+    let status = mobile(&daemon, Request::MobilePair { full: false }).await;
+    let (port, pairing) = (status.port, status.pairing.unwrap());
+    let pin = pairing.pin.as_str();
+
+    let wrong = if pairing.code == "000000" {
+        "1"
+    } else {
+        "000000"
+    };
+    let mut stranger = Phone::connect(port, pin, json!({"code": wrong})).await;
+    assert_eq!(stranger.next().await.unwrap()["error"], "invalid");
+    assert!(stranger.next().await.is_none());
+
+    let hello = json!({"code": pairing.code, "device": "Pixel"});
+    let mut phone = Phone::connect(port, pin, hello.clone()).await;
+    let first = phone.next().await.unwrap();
+    let key = first["key"].as_str().unwrap().to_string();
+    assert_eq!(first["computer"]["address"], "127.0.0.1");
+    assert_eq!(first["projects"][0]["name"], "shop");
+    assert_eq!(first["projects"][0]["status"], "stopped");
+    assert_eq!(first["full"], false);
+    // The code was for one device.
+    let mut second = Phone::connect(port, pin, hello).await;
+    assert_eq!(second.next().await.unwrap()["error"], "invalid");
+
+    // Starting is allowed, and what changes arrives without asking.
+    let started = phone
+        .ask(Request::StartProject {
+            name: "shop".into(),
+        })
+        .await;
+    assert_ne!(started["type"], "error", "{started}");
+    let (mut running, mut said) = (false, false);
+    while !running || !said {
+        let message = phone.next().await.unwrap();
+        running |= message["projects"][0]["status"] == "running";
+        said |= message["events"]
+            .as_array()
+            .is_some_and(|e| e.iter().any(|e| e["text"] == "hello from the site"));
+        phone.send(json!({"pong": true})).await;
+    }
+
+    // Editing isn't, until the computer says so.
+    let write = |text: &str, version: Option<String>| Request::SiteFileWrite {
+        name: "shop".into(),
+        path: "notes.txt".into(),
+        text: text.into(),
+        version,
+    };
+    let read = Request::SiteFileRead {
+        name: "shop".into(),
+        path: "notes.txt".into(),
+    };
+    assert_eq!(phone.ask(read.clone()).await["type"], "error");
+    let id = status_device(&mobile(&daemon, Request::MobileStatus).await);
+    let access = Request::MobileAccess {
+        id: id.clone(),
+        full: true,
+    };
+    // Not even for itself.
+    assert_eq!(phone.ask(access.clone()).await["type"], "error");
+    mobile(&daemon, access).await;
+    let file = phone.ask(read).await;
+    assert_eq!(file["text"], "one");
+    let version = file["version"].as_str().map(String::from);
+    let saved = phone.ask(write("two", version.clone())).await;
+    assert_eq!(saved["text"], "two", "{saved}");
+    assert_eq!(
+        std::fs::read_to_string(site.join("notes.txt")).unwrap(),
+        "two"
+    );
+    assert_eq!(phone.ask(write("three", version)).await["type"], "error");
+    assert_eq!(phone.ask(Request::Shutdown).await["type"], "error");
+    drop(phone);
+
+    // The key comes back without a code, until the phone is removed.
+    let mut phone = Phone::connect(port, pin, json!({"key": key})).await;
+    assert_eq!(phone.next().await.unwrap()["full"], true);
+    mobile(&daemon, Request::MobileRemove { id }).await;
+    while phone.next().await.is_some() {}
+    let mut phone = Phone::connect(port, pin, json!({"key": key})).await;
+    assert_eq!(phone.next().await.unwrap()["error"], "invalid");
+
+    // Disconnected on the phone itself: nothing of it is left here.
+    let status = mobile(&daemon, Request::MobilePair { full: true }).await;
+    let code = status.pairing.unwrap().code;
+    let mut phone = Phone::connect(port, pin, json!({"code": code})).await;
+    assert_eq!(phone.next().await.unwrap()["full"], true);
+    phone.send(json!({"forget": true})).await;
+    while phone.next().await.is_some() {}
+    let status = mobile(&daemon, Request::MobileStatus).await;
+    assert!(status.devices.is_empty());
+
+    mobile(&daemon, Request::MobileEnable { enabled: false }).await;
+    assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());
+}
+
+fn status_device(status: &locdev_core::mobile::MobileStatus) -> String {
+    assert_eq!(status.devices.len(), 1);
+    assert!(status.devices[0].online);
+    status.devices[0].id.clone()
 }

@@ -47,6 +47,7 @@ mod git;
 mod github;
 mod lan;
 mod mail;
+mod mobile;
 mod packages;
 mod park;
 mod phpini;
@@ -57,6 +58,7 @@ mod remote;
 mod scaffold;
 mod servers;
 mod services;
+mod site_files;
 mod stacks;
 mod storage;
 mod terminal;
@@ -92,6 +94,7 @@ pub struct Daemon {
     park: park::ParkState,
     tunnels: tunnels::TunnelsState,
     lan: lan::LanState,
+    mobile: mobile::MobileState,
     forwards: forward::ForwardState,
     updates: updates::UpdatesState,
     editors: editors::EditorsState,
@@ -221,6 +224,7 @@ impl Daemon {
             park,
             tunnels: Default::default(),
             lan: Default::default(),
+            mobile: mobile::MobileState::load(paths.config_dir.join("mobile"))?,
             forwards,
             updates: Default::default(),
             editors: Default::default(),
@@ -1203,6 +1207,38 @@ impl Daemon {
             | Request::RefreshDefinitions { .. }
             | Request::RollbackDefinitions => self.stack_request(request).await,
 
+            Request::MobileStatus
+            | Request::MobileEnable { .. }
+            | Request::MobilePair { .. }
+            | Request::MobilePairCancel
+            | Request::MobileAccess { .. }
+            | Request::MobileRemove { .. } => self.mobile_request(request).await,
+
+            Request::SiteFiles { name, path } => {
+                let root = self.project(&name).await?.path;
+                let files = off_thread(move || site_files::list(&root, &path)).await?;
+                Ok(Response::SiteFiles { files })
+            }
+
+            Request::SiteFileRead { name, path } => {
+                let root = self.project(&name).await?.path;
+                let file = off_thread(move || site_files::read(&root, &path)).await?;
+                Ok(Response::SiteFile(file))
+            }
+
+            Request::SiteFileWrite {
+                name,
+                path,
+                text,
+                version,
+            } => {
+                let root = self.project(&name).await?.path;
+                let file =
+                    off_thread(move || site_files::write(&root, &path, &text, version.as_deref()))
+                        .await?;
+                Ok(Response::SiteFile(file))
+            }
+
             Request::ProjectFile { .. }
             | Request::SaveProjectFile { .. }
             | Request::SetupProject { .. }
@@ -1742,6 +1778,15 @@ const NEXT_HOST_NOW: &str = " --hostname localhost --port {port}";
 
 /// Next.js sites saved with the former default command take today's; a
 /// command written by hand (anything else) is left alone. Whether any changed.
+/// File work that shouldn't hold the async threads.
+async fn off_thread<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
+}
+
 fn migrate_next_hostname(registry: &mut Registry) -> bool {
     let names: Vec<String> = registry
         .all()
