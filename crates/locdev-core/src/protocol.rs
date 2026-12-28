@@ -601,6 +601,48 @@ pub enum Request {
         name: String,
         hash: String,
     },
+    /// Each site's webhooks settings and the samples; answers `WebhookStatus`.
+    WebhookStatus,
+    /// What a site received, newest first.
+    WebhookList {
+        site: String,
+    },
+    WebhookGet {
+        site: String,
+        id: String,
+    },
+    /// Sends it to the site again; with another path or body it becomes a
+    /// new one.
+    WebhookReplay {
+        site: String,
+        id: String,
+        #[serde(default)]
+        path: Option<String>,
+        #[serde(default)]
+        body: Option<String>,
+        /// With the signature it came with, instead of a new one.
+        #[serde(default)]
+        original: bool,
+    },
+    /// Sends one LocDev makes, signed with the site's own secret.
+    WebhookSend {
+        site: String,
+        provider: crate::webhooks::WebhookProvider,
+        #[serde(default)]
+        event: String,
+        path: String,
+        body: String,
+    },
+    WebhookSettings {
+        site: String,
+        settings: crate::webhooks::WebhookSettings,
+    },
+    /// Forgets one, or all of the site's.
+    WebhookClear {
+        site: String,
+        #[serde(default)]
+        id: Option<String>,
+    },
     ListJobs {
         #[serde(default)]
         project: Option<String>,
@@ -1468,6 +1510,11 @@ pub enum Response {
         requests: Vec<crate::storage::StorageRequest>,
     },
     StorageSetup(crate::storage::StoragePlan),
+    WebhookStatus(crate::webhooks::WebhookStatus),
+    Webhooks {
+        webhooks: Vec<crate::webhooks::WebhookSummary>,
+    },
+    Webhook(crate::webhooks::WebhookDetail),
     Job {
         job: Job,
     },

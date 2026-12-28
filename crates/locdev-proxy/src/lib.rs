@@ -3,6 +3,7 @@
 //! (needed for Vite/Next.js hot reload).
 
 pub mod files;
+pub mod hooks;
 pub mod lan;
 pub mod metrics;
 mod outside;
@@ -14,7 +15,7 @@ use std::collections::HashMap;
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, combinators::BoxBody};
@@ -40,6 +41,9 @@ type Body = BoxBody<Bytes, hyper::Error>;
 struct Listen {
     port: u16,
     https: bool,
+    /// The site's public address: what the tunnel's program says about the
+    /// visitor stays, and LocDev's own pages aren't for them.
+    tunnel: bool,
 }
 
 impl Listen {
@@ -77,6 +81,8 @@ pub struct Route {
     /// A program LocDev doesn't run (`locdev forward`, `8001.test`): it may
     /// listen on `[::1]` only and doesn't know its `.test` address.
     pub outside: bool,
+    /// Paths whose requests are webhooks, whatever their headers say.
+    pub hooks: Vec<String>,
 }
 
 /// A subdomain pattern (see `locdev_core::subdomains`) and where it goes.
@@ -140,6 +146,8 @@ pub struct Routes {
     https_port: RwLock<Option<u16>>,
     /// What went through each site (shared like the table itself).
     pub metrics: metrics::Metrics,
+    /// Who keeps the webhooks that go by.
+    pub inspector: OnceLock<Arc<dyn hooks::Inspector>>,
 }
 
 impl Routes {
@@ -219,7 +227,7 @@ pub type Failures = tokio::sync::mpsc::UnboundedSender<HttpFailure>;
 
 pub struct Proxy {
     routes: Arc<Routes>,
-    client: Client<HttpConnector<outside::Loopback>, Incoming>,
+    client: Client<HttpConnector<outside::Loopback>, hooks::Sent>,
     /// For requests the proxy makes itself (`page_as_localhost`).
     own: Client<HttpConnector<outside::Loopback>, Full<Bytes>>,
     failures: Option<Failures>,
@@ -268,6 +276,7 @@ impl Proxy {
                 .map(|a| a.port())
                 .unwrap_or(if https { 443 } else { 80 }),
             https,
+            tunnel: false,
         };
 
         loop {
@@ -291,6 +300,54 @@ impl Proxy {
                 }
             });
         }
+    }
+
+    /// A site's own door for its tunnel, until the task is aborted: whatever
+    /// a request says, it only reaches `site`.
+    pub async fn serve_tunnel(self: Arc<Self>, listener: TcpListener, site: String) {
+        let listen = Listen {
+            port: listener.local_addr().map_or(80, |a| a.port()),
+            https: false,
+            tunnel: true,
+        };
+        loop {
+            let Ok((stream, peer)) = listener.accept().await else {
+                // Out of file handles, most likely: give it a moment.
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                continue;
+            };
+            let (proxy, site) = (self.clone(), site.clone());
+            tokio::spawn(async move {
+                let service = service_fn(move |req| {
+                    let (proxy, site) = (proxy.clone(), site.clone());
+                    async move { Ok::<_, Infallible>(proxy.from_tunnel(req, &site, peer, listen).await) }
+                });
+                let result = auto::Builder::new(TokioExecutor::new())
+                    .serve_connection_with_upgrades(TokioIo::new(stream), service)
+                    .await;
+                if let Err(error) = result {
+                    debug!(%error, "tunnel connection ended with error");
+                }
+            });
+        }
+    }
+
+    async fn from_tunnel(
+        &self,
+        req: Request<Incoming>,
+        site: &str,
+        peer: SocketAddr,
+        listen: Listen,
+    ) -> Response<Body> {
+        let route = self.routes.inner.read().unwrap().get(site).cloned();
+        let Some((port, route)) = route.and_then(|r| Some((r.port?, r))) else {
+            return away();
+        };
+        let host = req.headers().get(header::HOST);
+        let host = host.and_then(|h| h.to_str().ok()).unwrap_or("");
+        let host = host.to_ascii_lowercase();
+        self.forward(req, &route, port, None, &host, peer, listen)
+            .await
     }
 
     async fn serve_connection<S>(self: Arc<Self>, stream: S, peer: SocketAddr, listen: Listen)
@@ -431,7 +488,9 @@ impl Proxy {
         *req.version_mut() = Version::HTTP_11;
         let headers = req.headers_mut();
         strip_hop_by_hop(headers, upgrade);
-        add_forwarded(headers, host, peer, listen.https);
+        if !listen.tunnel {
+            add_forwarded(headers, host, peer, listen.https);
+        }
         relabel_next_dev_origin(headers, host, &shown_path);
         relabel_nuxt_dev_host(headers, host, &shown_path);
 
@@ -441,6 +500,32 @@ impl Proxy {
         {
             outside::relabel(req.headers_mut(), host, twin);
         }
+
+        let inspector = self.routes.inspector.get().filter(|_| site && !upgrade);
+        let inspector = inspector.filter(|inspector| {
+            inspector.wants(req.method(), &shown_path, req.headers(), &route.hooks)
+        });
+        let (req, mut hook) = match inspector {
+            None => (req.map(hooks::Sent::Live), None),
+            Some(inspector) => {
+                let (parts, body) = req.into_parts();
+                let Ok((body, read)) = hooks::read(body).await else {
+                    return html(StatusCode::BAD_REQUEST, "incomplete request".into());
+                };
+                let hook = read.and_then(|read| {
+                    let hook = hooks::Received {
+                        site: &route.name,
+                        tunnel: listen.tunnel,
+                        method: &parts.method,
+                        path: &shown_path,
+                        headers: &parts.headers,
+                        body: &read,
+                    };
+                    hooks::Pending::new(inspector.clone(), hook)
+                });
+                (Request::from_parts(parts, body), hook)
+            }
+        };
 
         let retry = page_as_localhost(&req, host);
         let mut response = match self.client.request(req).await {
@@ -458,6 +543,12 @@ impl Proxy {
                     return html(StatusCode::BAD_GATEWAY, page);
                 }
                 self.report(failure(502, true));
+                if let Some(hook) = hook.take() {
+                    hook.failed("the site isn't running".into());
+                }
+                if listen.tunnel {
+                    return away();
+                }
                 return match label {
                     None => html(StatusCode::BAD_GATEWAY, pages::not_running(route)),
                     Some(label) => html(
@@ -496,7 +587,10 @@ impl Proxy {
             self.report(failure(response.status().as_u16(), false));
         }
 
-        response
+        match hook {
+            Some(hook) => hook.watch(response),
+            None => response,
+        }
     }
 
     /// Sends `retry` when `response` is Nuxt's refusal of the host.
@@ -540,7 +634,7 @@ const NUXT_FORBIDDEN: &[u8] = b"Forbidden: this host is not allowed. Pass it to 
 /// again as the site's `.localhost` twin. Once the app is up it answers
 /// every request with the site's own name. Only a `GET` for a page. Servers
 /// LocDev didn't start get the same second chance (`outside`).
-fn page_as_localhost(req: &Request<Incoming>, host: &str) -> Option<Request<Full<Bytes>>> {
+fn page_as_localhost<B>(req: &Request<B>, host: &str) -> Option<Request<Full<Bytes>>> {
     let page = req.method() == hyper::Method::GET
         && req
             .headers()
@@ -727,6 +821,12 @@ fn redirect(location: &str) -> Response<Body> {
         response.headers_mut().insert(header::LOCATION, value);
     }
     response
+}
+
+/// For whoever opens the public address while the site is stopped: nothing
+/// about this computer. Services try a webhook again after a 502.
+fn away() -> Response<Body> {
+    html(StatusCode::BAD_GATEWAY, "This site is not running.".into())
 }
 
 fn html(status: StatusCode, body: String) -> Response<Body> {

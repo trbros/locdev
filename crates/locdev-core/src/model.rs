@@ -78,6 +78,13 @@ pub struct Project {
     /// Where the site's uploads go (`None`: LocDev does nothing about them).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub storage: Option<crate::storage::StorageSettings>,
+    /// Which webhooks LocDev keeps besides those it recognizes, and with what
+    /// they are signed.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::webhooks::WebhookSettings::is_default"
+    )]
+    pub webhooks: crate::webhooks::WebhookSettings,
     /// Which subdomains reach the site and where specific ones go.
     #[serde(
         default,

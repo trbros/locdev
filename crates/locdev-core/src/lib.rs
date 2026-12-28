@@ -34,6 +34,7 @@ pub mod subdomains;
 pub mod transport;
 pub mod tunnel;
 pub mod update;
+pub mod webhooks;
 
 pub use domain::{DomainError, project_domain, project_name, slugify};
 pub use error::{AppError, ErrorCode};

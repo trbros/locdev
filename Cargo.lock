@@ -3107,6 +3107,7 @@ dependencies = [
  "locdev-subdomains",
  "locdev-tls",
  "locdev-tunnel",
+ "locdev-webhooks",
  "nix 0.32.0",
  "notify",
  "notify-rust",
@@ -3439,6 +3440,18 @@ dependencies = [
  "tar",
  "tempfile",
  "ureq",
+]
+
+[[package]]
+name = "locdev-webhooks"
+version = "0.22.0"
+dependencies = [
+ "base64 0.22.1",
+ "locdev-core",
+ "ring",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
