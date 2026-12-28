@@ -484,6 +484,16 @@ const META: &[Meta] = &[
         ],
         ..meta("storage setup", "services", "0.22")
     },
+    Meta {
+        examples: &[
+            "claude mcp add locdev -- locdev mcp",
+            "locdev mcp --read-only",
+        ],
+        notes: &[
+            "Run by the agent, not by hand. It offers sites, logs, errors, e-mails, webhooks and table rows; never secrets, terminals, SQL writes or anything that deletes.",
+        ],
+        ..meta("mcp", "daemon", "0.22")
+    },
     meta("webhook", "services", "0.22"),
     Meta {
         examples: &["locdev webhook list shop"],

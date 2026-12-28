@@ -146,6 +146,32 @@
             "Reads the published releases on GitHub without a token and installs nothing: the app updates itself (signed), the standalone CLI through its install script (checked against SHA256SUMS).",
             "The daemon also checks once a day and notifies about a newer release; turn it off in Settings → Updates or with `[automation] updates = false` in settings.toml."
           ]
+        },
+        {
+          "usage": "locdev mcp",
+          "name": "mcp",
+          "about": "LocDev for coding agents (Claude Code, Cursor, Codex…): a Model Context Protocol server on stdin and stdout",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "--read-only",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Only the tools that change nothing",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "claude mcp add locdev -- locdev mcp",
+            "locdev mcp --read-only"
+          ],
+          "notes": [
+            "Run by the agent, not by hand. It offers sites, logs, errors, e-mails, webhooks and table rows; never secrets, terminals, SQL writes or anything that deletes."
+          ]
         }
       ]
     },
