@@ -1140,12 +1140,14 @@ export type Request =
   | RemoteRequest
   | InsightsRequest
   | PackageRequest
-  | StorageRequest;
+  | StorageRequest
+  | WebhookRequest;
 
 export type Response =
   | InsightsResponse
   | PackageResponse
   | StorageResponse
+  | WebhookResponse
   | { type: "ok" }
   | { type: "starters"; starters: Starter[]; sites_dir?: string | null }
   | { type: "tools"; tools: Tool[] }
@@ -3220,3 +3222,102 @@ export type InsightsResponse =
   | ({ type: "tinker" } & TinkerOutput)
   | ({ type: "php_extensions" } & PhpExtensionsReport)
   | ({ type: "php_modules" } & PhpModules);
+
+// Webhooks (crates/locdev-core/src/webhooks.rs): what the sites received.
+
+export type WebhookProvider =
+  | "stripe"
+  | "github"
+  | "mercado_pago"
+  | "shopify"
+  | "paddle"
+  | "slack"
+  | "standard"
+  | "other";
+
+export interface WebhookSettings {
+  /** Kept whatever the request's headers say. */
+  paths?: string[];
+  /** Names of variables, never secrets. */
+  secrets?: Partial<Record<WebhookProvider, string>>;
+}
+
+export interface WebhookDelivery {
+  at: number;
+  replay: boolean;
+  signed: boolean;
+  status: number | null;
+  ms: number;
+  error: string | null;
+  headers: [string, string][];
+  body: string;
+  truncated: boolean;
+}
+
+export interface WebhookSummary {
+  id: string;
+  site: string;
+  at: number;
+  provider: WebhookProvider;
+  event: string | null;
+  method: string;
+  path: string;
+  size: number;
+  source: "tunnel" | "local" | "sample" | "edited";
+  deliveries: number;
+  status: number | null;
+  error: string | null;
+}
+
+export interface SignatureCheck {
+  state: "valid" | "invalid" | "no_secret" | "unsigned" | "unknown";
+  variable: string | null;
+}
+
+export interface WebhookDetail {
+  summary: WebhookSummary;
+  event_id: string | null;
+  of: string | null;
+  headers: [string, string][];
+  /** null: not text. */
+  body: string | null;
+  signature: SignatureCheck;
+  deliveries: WebhookDelivery[];
+}
+
+export interface WebhookSample {
+  provider: WebhookProvider;
+  event: string;
+  body: string;
+}
+
+export interface WebhookSite {
+  name: string;
+  url: string;
+  running: boolean;
+  settings: WebhookSettings;
+  secrets: { provider: WebhookProvider; variable: string; found: boolean }[];
+  count: number;
+  paths: Partial<Record<WebhookProvider, string>>;
+  public_url: string | null;
+  public_blocked: boolean;
+}
+
+export interface WebhookStatus {
+  sites: WebhookSite[];
+  samples: WebhookSample[];
+}
+
+export type WebhookRequest =
+  | { type: "webhook_status" }
+  | { type: "webhook_list"; site: string }
+  | { type: "webhook_get"; site: string; id: string }
+  | { type: "webhook_replay"; site: string; id: string; path?: string; body?: string; original?: boolean }
+  | { type: "webhook_send"; site: string; provider: WebhookProvider; event: string; path: string; body: string }
+  | { type: "webhook_settings"; site: string; settings: WebhookSettings }
+  | { type: "webhook_clear"; site: string; id?: string };
+
+export type WebhookResponse =
+  | ({ type: "webhook_status" } & WebhookStatus)
+  | { type: "webhooks"; webhooks: WebhookSummary[] }
+  | ({ type: "webhook" } & WebhookDetail);

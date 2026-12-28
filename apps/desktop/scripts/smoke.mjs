@@ -550,6 +550,27 @@ await step("storage: files, preview, signed link, account, setup code", async ()
   await page.getByText("Files written").first().waitFor({ timeout: 3000 });
   await page.keyboard.press("Escape");
 });
+await step("webhooks: list, signature, send again, edit, sample, settings", async () => {
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("button", { name: "Webhooks", exact: true }).click();
+  await heading("Webhooks");
+  const one = page.getByRole("region", { name: "Webhook" });
+  await one.getByText("Valid signature (STRIPE_WEBHOOK_SECRET)").waitFor({ timeout: 3000 });
+  await one.getByRole("button", { name: "Send again" }).click();
+  await one.getByText("sent again").waitFor({ timeout: 3000 });
+  await one.getByRole("button", { name: "Edit and send" }).click();
+  await page.getByLabel("Path on the site").fill("/api/other");
+  await page.getByRole("button", { name: "Send to the site" }).click();
+  await one.getByText("POST /api/other").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Send a sample" }).click();
+  await page.getByText("Signed with STRIPE_WEBHOOK_SECRET").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Send to the site" }).click();
+  await one.getByText("a LocDev sample").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "Settings", exact: true }).last().click();
+  await page.getByLabel("Also keep every request to these paths").fill("/hooks/pix");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
+});
 await step("email studio: edit a block live, add one, undo, review the diff, save, send a test", async () => {
   await press("Control+2");
   await page.getByRole("tab", { name: "Email Studio" }).click({ timeout: 5000 });

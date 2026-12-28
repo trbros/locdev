@@ -9,6 +9,7 @@ import { PortsView } from "@/pages/ports";
 import { ProcessesView } from "@/pages/processes";
 import { StorageView } from "@/pages/storage";
 import { TunnelsView } from "@/pages/tunnels";
+import { WebhooksView } from "@/pages/webhooks";
 import { useUi } from "@/lib/ui-state";
 
 /** Tools: each tool is its own page, listed under Tools in the sidebar. */
@@ -27,6 +28,8 @@ export function ToolsView() {
       return <MailboxView />;
     case "storage":
       return <StorageView />;
+    case "webhooks":
+      return <WebhooksView />;
     case "ports":
       return <PortsView />;
     case "tunnels":

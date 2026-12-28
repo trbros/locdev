@@ -5193,6 +5193,307 @@
           ]
         },
         {
+          "usage": "locdev webhook",
+          "name": "webhook",
+          "about": "Webhooks your sites received: see them, send them again, or send a sample (Stripe, GitHub, Mercado Pago…)",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev webhook list",
+          "name": "webhook list",
+          "about": "What the site received, newest first",
+          "details": null,
+          "aliases": [
+            "ls"
+          ],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev webhook list shop"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev webhook show",
+          "name": "webhook show",
+          "about": "One webhook: headers, body, signature and what the site answered",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<id>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "From `locdev webhook list` (default: the newest)",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev webhook replay",
+          "name": "webhook replay",
+          "about": "Send a webhook to the site again, with a new signature",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<id>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "From `locdev webhook list` (default: the newest)",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--path",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Another path of the site",
+              "default": null
+            },
+            {
+              "name": "--body",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "A file with another body",
+              "default": null
+            },
+            {
+              "name": "--original",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Keep the signature it came with",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev webhook replay",
+            "locdev webhook replay 1798397357000 --site shop --body edited.json"
+          ],
+          "notes": [
+            "Signed again with the site's own secret and the current time, because most libraries refuse an old signature. Exits with an error when the site doesn't answer 2xx or 3xx."
+          ]
+        },
+        {
+          "usage": "locdev webhook send",
+          "name": "webhook send",
+          "about": "Send a sample event, signed with the site's own secret",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<provider>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "stripe, github, mercado-pago, shopify, paddle, slack, standard or other",
+              "default": null
+            },
+            {
+              "name": "<event>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "`checkout.session.completed` (default: the service's first sample)",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--path",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "Default: the last one this service used",
+              "default": null
+            },
+            {
+              "name": "--body",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "A file with the body",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev webhook send stripe checkout.session.completed --path /api/webhook",
+            "locdev webhook send mercado-pago --path /webhooks/mp"
+          ],
+          "notes": [
+            "Needs no account and no internet. The ids are made up: code that asks the service for the object won't find it."
+          ]
+        },
+        {
+          "usage": "locdev webhook samples",
+          "name": "webhook samples",
+          "about": "The events `send` knows",
+          "details": null,
+          "aliases": [],
+          "args": [],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
+          "usage": "locdev webhook paths",
+          "name": "webhook paths",
+          "about": "Paths kept even when LocDev doesn't know who sent the request",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<paths>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "`/hooks/pix`; none: show them",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "--remove",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Take these out instead",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev webhook paths /hooks/pix --site shop"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev webhook secret",
+          "name": "webhook secret",
+          "about": "Which variable has a service's signing secret, when it isn't a usual name",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<provider>",
+              "positional": true,
+              "required": true,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "<variable>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "The variable's name, never the secret itself; none: back to the usual names",
+              "default": null
+            },
+            {
+              "name": "--site",
+              "positional": false,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [
+            "locdev webhook secret stripe MY_STRIPE_HOOK_KEY --site shop"
+          ],
+          "notes": []
+        },
+        {
+          "usage": "locdev webhook clear",
+          "name": "webhook clear",
+          "about": "Forget what the site received",
+          "details": null,
+          "aliases": [],
+          "args": [
+            {
+              "name": "<site>",
+              "positional": true,
+              "required": false,
+              "takes_value": true,
+              "help": "",
+              "default": null
+            },
+            {
+              "name": "-y, --yes",
+              "positional": false,
+              "required": false,
+              "takes_value": false,
+              "help": "Don't ask for confirmation",
+              "default": null
+            }
+          ],
+          "since": "0.22",
+          "privileged": false,
+          "examples": [],
+          "notes": []
+        },
+        {
           "usage": "locdev service",
           "name": "service",
           "about": "Databases and caches: install, create instances, start/stop, back up",

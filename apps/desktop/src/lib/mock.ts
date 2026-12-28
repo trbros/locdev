@@ -10,6 +10,7 @@ import { handleDb } from "./mock-db";
 import { handleDeploy } from "./mock-deploy";
 import { handlePackages } from "./mock-packages";
 import { handleStorage } from "./mock-storage";
+import { handleWebhooks } from "./mock-webhooks";
 import { handleTransport } from "./mock-transport";
 import { handleEmail } from "./mock-email";
 import { handleInsights } from "./mock-insights";
@@ -897,6 +898,17 @@ async function handle(req: Request): Promise<Response> {
       return handleStorage(
         req,
         projects.map((p) => ({ name: p.name, framework: p.stack.framework })),
+      );
+    case "webhook_status":
+    case "webhook_list":
+    case "webhook_get":
+    case "webhook_replay":
+    case "webhook_send":
+    case "webhook_settings":
+    case "webhook_clear":
+      return handleWebhooks(
+        req,
+        projects.map((p) => ({ name: p.name, url: `https://${p.name}.test` })),
       );
     case "explain_host": {
       const host = req.host.trim().toLowerCase().replace(/:\d+$/, "");
