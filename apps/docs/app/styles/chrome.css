@@ -13,6 +13,34 @@
 }
 
 /* Header */
+.mobile-notice {
+	border-bottom: 1px solid var(--border);
+	background: color-mix(in oklch, var(--ember) 10%, var(--background));
+	font-size: 14px;
+	line-height: 1.4;
+
+	& a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		padding-block: 10px;
+	}
+	& svg {
+		flex: none;
+	}
+	& strong {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 4px;
+		color: var(--ember);
+		font-weight: 600;
+	}
+	& a:hover strong {
+		text-decoration: underline;
+	}
+}
 .site-header {
 	position: sticky;
 	top: 0;

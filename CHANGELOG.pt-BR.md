@@ -8,7 +8,7 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
-## [0.23.0] - 2026-12-27
+## [0.23.0] - 2026-12-29
 
 App 0.23.0 com daemon e CLI 0.22.0.
 
@@ -45,13 +45,13 @@ App 0.23.0 com daemon e CLI 0.22.0.
   site recebeu de Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack e
   Standard Webhooks (Svix, Clerk, Resend), conferem a assinatura e reenviam,
   editado ou não, com uma nova e válida. Os exemplos dispensam conta.
-- **LocDev no celular**: o app para Android e iOS pareia por QR code pela rede
-  local, com criptografia, e mostra, inicia e para projetos. Guarda vários
-  computadores e se reconecta sozinho quando o LocDev abre. Com acesso completo,
-  também tem um terminal com os shells do computador, editor de código, prévia
-  de imagens e Markdown, bancos de dados, processos, atualização de pacotes, Git,
-  GitHub, erros do Debug Center, backups dos serviços, diagnóstico, link público
-  e webhooks.
+- **LocDev no celular**: o LocDev Mobile, o app para Android que chega em breve
+  ao Google Play, pareia por QR code pela rede local, com criptografia, e
+  mostra, inicia e para projetos. Guarda vários computadores e se reconecta
+  sozinho quando o LocDev abre. Com acesso completo, também tem um terminal com
+  os shells do computador, editor de código, prévia de imagens e Markdown,
+  bancos de dados, processos, atualização de pacotes, Git, GitHub, erros do
+  Debug Center, backups dos serviços, diagnóstico, link público e webhooks.
   Desligado até você ligar, em Configurações → Celular ou `locdev mobile`.
 - **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code e outros agentes veem
   seus sites, erros, e-mails, webhooks e linhas do banco, sem segredos nem

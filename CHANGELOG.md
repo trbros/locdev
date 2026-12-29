@@ -17,7 +17,7 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
-## [0.23.0] - 2026-12-27
+## [0.23.0] - 2026-12-29
 
 App 0.23.0 with daemon and CLI 0.22.0.
 
@@ -52,14 +52,14 @@ App 0.23.0 with daemon and CLI 0.22.0.
   received from Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack and
   Standard Webhooks (Svix, Clerk, Resend), check the signature and send it
   again, edited or not, with a new valid one. Samples need no account.
-- **LocDev on your phone**: the Android and iOS app pairs by QR code over the
-  local network, encrypted, and shows, starts and stops projects. It keeps
-  several computers and reconnects by itself when LocDev starts. With full
-  access it also has a terminal with the computer's shells, a code editor,
-  previews of images and Markdown, databases, processes, package updates, Git,
-  GitHub, the Debug Center's errors, service backups, the doctor, public links
-  and webhooks.
-  Off until you turn it on, in Settings → Phone or `locdev mobile`.
+- **LocDev on your phone**: LocDev Mobile, the Android app coming soon to
+  Google Play, pairs by QR code over the local network, encrypted, and shows,
+  starts and stops projects. It keeps several computers and reconnects by
+  itself when LocDev starts. With full access it also has a terminal with the
+  computer's shells, a code editor, previews of images and Markdown, databases,
+  processes, package updates, Git, GitHub, the Debug Center's errors, service
+  backups, the doctor, public links and webhooks. Off until you turn it on, in
+  Settings → Phone or `locdev mobile`.
 - **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code and other agents see
   your sites, errors, emails, webhooks and database rows, without secrets or
   writes to databases.

@@ -673,6 +673,10 @@
 		"sections": "Secciones",
 		"mobileLink": "Privacidad de LocDev Mobile"
 	},
+	"MobileNotice": {
+		"text": "LocDev Mobile: cuida de tus proyectos desde el móvil. Muy pronto en Google Play.",
+		"link": "Descúbrela"
+	},
 	"MobilePrivacy": {
 		"title": "Privacidad de LocDev Mobile",
 		"body": "La app habla con tu equipo, no con nosotros. Aquí está todo lo que guarda, usa y envía.",
