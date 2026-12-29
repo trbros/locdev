@@ -27,7 +27,10 @@ on:
 permissions:
   contents: write
 
+# No Rust cache: a tag can't read another tag's, so saving one only took time.
+# Intel Macs are built on Apple silicon, in half the time.
 env:
+  CARGO_INCREMENTAL: 0
   # The draft's text. tauri-action (v1+) rewrites the name and body of the
   # release it uploads to, so it gets the same text.
   RELEASE_NOTES: "See the assets below. Verify downloads against SHA256SUMS. The standalone CLI (locdev-*.tar.gz / .zip) needs no app: unpack it, or use install.sh / install.ps1."
@@ -77,10 +80,10 @@ jobs:
             os: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
           - name: macOS Apple Silicon
-            os: macos-latest
+            os: macos-15
             target: aarch64-apple-darwin
           - name: macOS Intel
-            os: macos-15-intel
+            os: macos-15
             target: x86_64-apple-darwin
           - name: Windows x86_64
             os: windows-latest
@@ -88,6 +91,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      - name: Stop Spotlight from indexing the build
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off || true
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -96,7 +102,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
 
       - uses: pnpm/action-setup@v6
         with:
@@ -164,21 +169,21 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - os: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
-          - os: macos-15-intel
+          - os: macos-15
             target: x86_64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      - name: Stop Spotlight from indexing the build
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off || true
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: cli-${{ matrix.target }}
 
       - run: cargo build --release --locked -p locdev -p locdev-daemon --target ${{ matrix.target }}
 
@@ -192,7 +197,13 @@ jobs:
           if [ -f LICENSE ]; then cp LICENSE "$dir/"; fi
           # The CLI's own version is the daemon's (Cargo workspace), not the
           # app's: logged so the release notes can say which one shipped.
-          "$dir/locdev$ext" --version
+          if [ "${{ matrix.target }}" = x86_64-apple-darwin ]; then
+            # Built on Apple silicon, which may not run it.
+            lipo "$dir/locdev" -verify_arch x86_64
+            lipo "$dir/locdevd" -verify_arch x86_64
+          else
+            "$dir/locdev$ext" --version
+          fi
           if [[ "$ext" == ".exe" ]]; then 7z a "$dir.zip" "$dir"; else tar czf "$dir.tar.gz" "$dir"; fi
 
       - name: Upload
