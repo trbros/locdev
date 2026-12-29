@@ -11,7 +11,7 @@ locdev-deps = { path = "../locdev-deps" }
 oxc_allocator = "0.163"
 oxc_ast = "0.163"
 oxc_parser = "0.163"
-oxc_span = "0.163"
+oxc_span = "0.164"
 quick-xml = "0.43"
 serde.workspace = true
 serde_json.workspace = true
