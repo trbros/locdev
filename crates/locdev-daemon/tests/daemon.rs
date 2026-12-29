@@ -2,12 +2,21 @@
 
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Duration;
 
 use locdev_core::ErrorCode;
 use locdev_core::paths::{HOME_ENV, Paths};
 use locdev_core::protocol::{Request, Response};
 use locdev_ipc::{IpcError, request};
+
+/// Site ports of its own for each daemon: tests run at once, and two daemons
+/// handing out the same port would stop each other's sites. Below the ports the
+/// systems give to outgoing connections.
+fn site_ports() -> u16 {
+    static NEXT: AtomicU16 = AtomicU16::new(20_000);
+    NEXT.fetch_add(20, Ordering::Relaxed)
+}
 
 struct Daemon {
     child: Child,
@@ -44,12 +53,14 @@ impl Daemon {
     #[allow(clippy::zombie_processes)]
     async fn start_env(home: tempfile::TempDir, dns: &str, env: &[(&str, String)]) -> Self {
         let paths = Paths::under(home.path().to_path_buf());
+        let start = site_ports();
+        let end = start + 19;
         // Keep the proxy off the machine's real ports 80/7080.
         std::fs::create_dir_all(&paths.config_dir).unwrap();
         std::fs::write(
             paths.config_file(),
             // The vault key goes to a file: tests never touch the system keyring.
-            format!("[proxy]\nhttp_port = 0\nfallback_port = 0\n[dns]\n{dns}\n[tls]\nhttps_port = 0\nfallback_port = 0\n[env]\nkey_store = \"file\"\n[mail]\nport = 0\n[storage]\nport = 0\n[mobile]\nport = 0\n"),
+            format!("[ports]\nstart = {start}\nend = {end}\n[proxy]\nhttp_port = 0\nfallback_port = 0\n[dns]\n{dns}\n[tls]\nhttps_port = 0\nfallback_port = 0\n[env]\nkey_store = \"file\"\n[mail]\nport = 0\n[storage]\nport = 0\n[mobile]\nport = 0\n"),
         )
         .unwrap();
         // Native notifications are on by default; tests must not pop real ones.
