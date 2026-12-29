@@ -670,7 +670,41 @@
 		"contactAction": "{contact}",
 		"contactPending": "El contacto de privacidad se publicará tras confirmarlo.",
 		"changes": "Esta información debe revisarse cuando cambien el alojamiento, las integraciones o los flujos de datos del sitio.",
-		"sections": "Secciones"
+		"sections": "Secciones",
+		"mobileLink": "Privacidad de LocDev Mobile"
+	},
+	"MobilePrivacy": {
+		"title": "Privacidad de LocDev Mobile",
+		"body": "La app habla con tu equipo, no con nosotros. Aquí está todo lo que guarda, usa y envía.",
+		"sections": "Secciones",
+		"updated": "Actualizado el {date}.",
+		"summaryTitle": "En resumen",
+		"summaryBody": "LocDev Mobile no tiene cuenta, anuncios ni rastreo, y triooo no tiene un servidor que reciba tus datos. Los proyectos, archivos, registros y bases de datos van directamente de tu equipo al móvil, por la red local. En Android, el lector de códigos QR de Google le envía métricas técnicas, como explicamos abajo.",
+		"phoneTitle": "Lo que se queda en el móvil",
+		"phoneBody": "La clave de cada equipo emparejado, con su nombre, sistema, dirección y huella del certificado, se guarda en el almacén seguro del sistema: Keystore en Android, Keychain en iPhone. La app también guarda tus preferencias y, cuando abres un archivo en otro editor, la copia de ese archivo hasta la siguiente. Lo que las pantallas muestran del equipo queda solo en la memoria, mientras la app está abierta. La demostración también: no usa la red. En iPhone, la copia de seguridad del propio sistema puede incluir los datos guardados por la app.",
+		"computerTitle": "Lo que va a tu equipo",
+		"computerBody": "La conexión está cifrada y solo funciona con direcciones de la red local. El móvil envía la clave del emparejamiento, si es un iPhone o un Android y lo que haces en la app, como guardar un archivo, escribir en la terminal o iniciar un proyecto. Si el equipo cambia de dirección, la app lo busca entre los dispositivos de la misma red, sin enviar la clave.",
+		"cameraTitle": "Cámara",
+		"cameraBody": "Se usa solo para leer el código QR del emparejamiento, cuando abres esa pantalla. Las imágenes se procesan en el móvil y no se guardan ni se envían. Sin el permiso, puedes escribir el código.",
+		"lockTitle": "Huella y rostro",
+		"lockBody": "Si activas el bloqueo de la app, es el sistema del móvil quien comprueba la huella, el rostro o el PIN. La app solo recibe si salió bien.",
+		"googleTitle": "Lector de códigos QR en Android",
+		"googleBody": "En Android, el código QR lo lee ML Kit, de Google, dentro del móvil. Google informa de que las imágenes y el resultado no salen del dispositivo, pero que ML Kit le envía, por HTTPS, métricas de diagnóstico y uso: modelo y versión del sistema, nombre y versión de la app, identificadores de la instalación, rendimiento, configuración y errores del lector. triooo no recibe esos datos. En iPhone, la lectura usa una función del propio iOS.",
+		"externalTitle": "Cuando algo sale de tu red",
+		"externalBody": "Un README puede tener imágenes de otros sitios; al mostrarlo, la app descarga esas imágenes y el sitio ve tu dirección IP. Los enlaces se abren en el navegador. Un archivo solo va a otra app cuando eliges enviarlo. GitHub, los enlaces públicos y las actualizaciones de paquetes los usa tu equipo, con sus cuentas. En cada caso se aplican las reglas del servicio usado.",
+		"storeTitle": "Tiendas de aplicaciones",
+		"storeBody": "Google Play y App Store gestionan la instalación, el pago y las reseñas según sus propias políticas. Pueden mostrar a triooo estadísticas de uso y, si lo permites en el móvil, informes de fallos. No recibimos los datos de tu tarjeta.",
+		"eraseTitle": "Cómo borrarlo",
+		"eraseBody": "Desconectar borra la clave en el móvil y, con conexión, también en el equipo. En Android, desinstalar la app borra el resto. En iPhone, el sistema puede conservar la clave tras la desinstalación: desconecta antes. Si pierdes el móvil, elimínalo en Configuración → Móvil, en el LocDev del equipo. Como no recibimos tus datos, no tenemos ninguna copia que borrar.",
+		"childrenTitle": "Menores",
+		"childrenBody": "La app es una herramienta para quienes desarrollan software. No está dirigida a menores y no recopilamos sus datos a sabiendas.",
+		"changesTitle": "Cambios",
+		"changesBody": "Si la app empieza a tratar datos de otra forma, esta página cambia con ella. La fecha del final muestra la última revisión.",
+		"contactTitle": "Contacta con triooo",
+		"contactBody": "triooo hace LocDev Mobile y responde por esta política. Escríbenos si tienes dudas o para ejercer tus derechos sobre los datos personales.",
+		"googleLink": "Datos que recopila ML Kit",
+		"googlePolicy": "Privacidad en Google",
+		"contactAction": "Ir a contacto"
 	},
 	"Terms": {
 		"title": "Términos de uso",
@@ -1475,6 +1509,10 @@
 		"privacy": {
 			"title": "Privacidad",
 			"description": "Qué guardan el sitio y el app de LocDev, qué nunca recopilan y a quién consultar sobre tus datos."
+		},
+		"mobile-privacy": {
+			"title": "Privacidad de LocDev Mobile",
+			"description": "Qué guarda LocDev Mobile en el móvil, qué envía a tu equipo y cómo usa la cámara, la biometría y la red local."
 		},
 		"terms": {
 			"title": "Términos de uso",

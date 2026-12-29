@@ -44,6 +44,7 @@ export const seoPages = [
 	"contribute",
 	"donate",
 	"privacy",
+	"mobile-privacy",
 	"terms",
 	"security",
 	"license",

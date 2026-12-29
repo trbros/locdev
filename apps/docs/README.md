@@ -47,7 +47,7 @@ Vercel uses Root Directory `apps/docs` with access to files outside that directo
 
 Hosting and contact settings are `SITE_HOSTING_PROVIDER`, `SITE_PRIVACY_CONTACT_URL`, `SITE_SECURITY_REPORT_URL` and `SITE_SECURITY_REPORTING_CONFIRMED`. Security reporting is enabled only when a valid contact and explicit confirmation exist; otherwise the security route is unavailable and absent from the sitemap. `SITE_HOSTING_LOG_RETENTION` is optional and must describe verified hosting behavior. Do not invent retention periods.
 
-`/about`, `/support`, `/privacy`, `/terms`, `/security`, `/contribute` and `/donate` contain public project information. Support is a community invitation; the site does not process donations. Release downloads depend on real published assets. Comparison claims must match repository evidence (`pnpm check:comparison`).
+`/about`, `/support`, `/privacy`, `/mobile-privacy`, `/terms`, `/security`, `/contribute` and `/donate` contain public project information. Support is a community invitation; the site does not process donations. Release downloads depend on real published assets. Comparison claims must match repository evidence (`pnpm check:comparison`).
 
 ## Documentation maintenance
 

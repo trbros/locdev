@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHead } from "@/components/layout/page-parts";
@@ -80,13 +80,12 @@ export default async function PrivacyPage({ params }: LocaleParams) {
 								</>
 							)}
 							{key === "app" && (
-								<Link
-									href={route("docs.$slug", { slug: "security" })}
-									className="text-link"
-								>
-									{t("appDocs")}
-									<ArrowRight size={15} aria-hidden="true" />
-								</Link>
+								<p className="link-row">
+									<Link href={route("docs.$slug", { slug: "security" })}>
+										{t("appDocs")}
+									</Link>
+									<Link href={route("mobile-privacy")}>{t("mobileLink")}</Link>
+								</p>
 							)}
 							{key === "contact" &&
 								(siteInformation.privacyContact ? (

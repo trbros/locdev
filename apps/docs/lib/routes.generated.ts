@@ -18,6 +18,7 @@ export const routes = Object.freeze({
   ["get-started"]: "/get-started",
   ["home"]: "/",
   ["license"]: "/license",
+  ["mobile-privacy"]: "/mobile-privacy",
   ["privacy"]: "/privacy",
   ["security"]: "/security",
   ["services"]: "/services",
