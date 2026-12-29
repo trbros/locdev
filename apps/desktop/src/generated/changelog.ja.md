@@ -8,7 +8,7 @@ LocDev の最初の公開バージョンは 0.19.0 です。デスクトップ�
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従います。項目は追加、変更、修正、セキュリティ、互換性のない変更です。インストーラーの提供状況は[公開済みリリース](https://github.com/trbros/locdev/releases)で確認してください。[ドキュメント](https://locdev.app/ja/docs)。
 
-## [0.23.0] - 2026-12-27
+## [0.23.0] - 2026-12-29
 
 アプリ 0.23.0、デーモンと CLI 0.22.0。
 
@@ -41,7 +41,8 @@ LocDev の最初の公開バージョンは 0.19.0 です。デスクトップ�
   GitHub、Mercado Pago、Shopify、Paddle、Slack、Standard Webhooks（Svix、Clerk、
   Resend）から受け取ったものを表示し、署名を確認して、新しい有効な署名で再送できます。
   編集も可能で、サンプルにアカウントは不要です。
-- **スマートフォンで使う LocDev**: Android と iOS のアプリが、ローカルネットワークで
+- **スマートフォンで使う LocDev**: Google Play で近日公開の Android アプリ
+  LocDev Mobile が、ローカルネットワークで
   QR コードを使って暗号化接続し、プロジェクトの表示、起動、停止ができます。複数の
   パソコンを登録でき、LocDev が起動すると自動で再接続します。フルアクセスでは、
   パソコンのシェルを使うターミナル、コードエディター、画像と Markdown の表示、

@@ -8,7 +8,7 @@ El daemon/CLI y la aplicación de escritorio tienen versiones separadas: los cam
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Secciones: Añadido, Modificado, Corregido, Seguridad y Cambios incompatibles. Los instaladores dependen de las [releases publicadas](https://github.com/trbros/locdev/releases). [Documentación completa](https://locdev.app/es/docs).
 
-## [0.23.0] - 2026-12-27
+## [0.23.0] - 2026-12-29
 
 App 0.23.0 con daemon y CLI 0.22.0.
 
@@ -45,14 +45,14 @@ App 0.23.0 con daemon y CLI 0.22.0.
   sitio recibió de Stripe, GitHub, Mercado Pago, Shopify, Paddle, Slack y
   Standard Webhooks (Svix, Clerk, Resend), comprueban la firma y lo reenvían,
   editado o no, con una nueva y válida. Los ejemplos no necesitan cuenta.
-- **LocDev en el móvil**: la app para Android e iOS se empareja por código QR en
-  la red local, con cifrado, y muestra, inicia y detiene proyectos. Guarda
-  varios equipos y se reconecta solo cuando LocDev se abre. Con acceso completo
-  también tiene una terminal con los shells del equipo, editor de código, vista
-  de imágenes y Markdown, bases de datos, procesos, actualización de paquetes,
-  Git, GitHub, errores del Debug Center, copias de los servicios, diagnóstico,
-  enlace público y webhooks.
-  Desactivado hasta que lo actives, en Configuración → Móvil o
+- **LocDev en el móvil**: LocDev Mobile, la app para Android que llega muy
+  pronto a Google Play, se empareja por código QR en la red local, con cifrado,
+  y muestra, inicia y detiene proyectos. Guarda varios equipos y se reconecta
+  solo cuando LocDev se abre. Con acceso completo también tiene una terminal
+  con los shells del equipo, editor de código, vista de imágenes y Markdown,
+  bases de datos, procesos, actualización de paquetes, Git, GitHub, errores del
+  Debug Center, copias de los servicios, diagnóstico, enlace público y
+  webhooks. Desactivado hasta que lo actives, en Configuración → Móvil o
   `locdev mobile`.
 - **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code y otros agentes ven tus
   sitios, errores, correos, webhooks y filas de la base, sin secretos ni

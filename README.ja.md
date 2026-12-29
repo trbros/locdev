@@ -75,7 +75,7 @@ locdev doctor
 | [Mailbox と Email Studio](https://locdev.app/ja/docs/email-studio) | 受信専用のローカル SMTP、サイト別の受信箱、添付ファイル、フレームワーク連携。メールブロック、Mailable、コンポーネントの視覚的な編集と、静的またはフレームワーク経由のプレビュー。管理対象ブロック以外の Blade は保持します。 |
 | [ファイルストレージ](https://locdev.app/ja/docs/storage) | 本物の署名付きアップロードとリンクに対応した S3 互換サーバーを手元で実行。ファイルを見る画面と、フレームワーク向けのアップロード用コード付き。Amazon S3、Cloudflare R2、Spaces、B2、Wasabi、Supabase のアカウントも任意で使え、シークレットキーは暗号化。 |
 | [Webhook](https://locdev.app/ja/docs/webhooks) | 各サイトが受け取った Webhook の確認、署名の検証、再送、署名付きサンプルの送信。Stripe、GitHub、Mercado Pago、Shopify、Paddle、Slack、Standard Webhooks に対応。 |
-| [スマートフォンで使う LocDev](https://locdev.app/ja/docs/mobile) | Android と iOS のアプリから、ローカルネットワークでプロジェクトを確認、起動、停止。複数のパソコンに同時に接続。フルアクセスでは、スマートフォンの別のエディターとも使えるエディター、ターミナル、データベース、パッケージの更新、Git も。 |
+| [スマートフォンで使う LocDev](https://locdev.app/ja/docs/mobile) | Android アプリ（Google Play で近日公開）から、ローカルネットワークでプロジェクトを確認、起動、停止。複数のパソコンに同時に接続。フルアクセスでは、スマートフォンの別のエディターとも使えるエディター、ターミナル、データベース、パッケージの更新、Git も。 |
 | [プロジェクトファイルとソーシャルログイン](https://locdev.app/ja/docs/project-file) | `locdev.toml` と `locdev setup` で、クローンからサイトの起動まで。「Google でログイン」が `.test` で動き、テスト用プロバイダーはアカウント不要。 |
 | [AI コーディングエージェント](https://locdev.app/ja/docs/mcp) | `locdev mcp` が Claude Code、Cursor、Codex、VS Code にサイト、エラー、メール、Webhook、読み取り専用のデータを渡します。 |
 | [設定ファイル](https://locdev.app/ja/docs/config-files) | 対応するオプションのフォーム、ソース編集、解析、差分、バックアップ、履歴。JSON と JS/TS はプロジェクトの設定コードを実行せずに解析し、計算された値は読み取り専用になる場合があります。 |

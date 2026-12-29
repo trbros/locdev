@@ -673,6 +673,10 @@
 		"sections": "セクション",
 		"mobileLink": "LocDev Mobile のプライバシー"
 	},
+	"MobileNotice": {
+		"text": "LocDev Mobile: スマートフォンでプロジェクトを管理。Google Play で近日公開。",
+		"link": "詳しく見る"
+	},
 	"MobilePrivacy": {
 		"title": "LocDev Mobile のプライバシー",
 		"body": "アプリの通信相手は、私たちではなくお使いのパソコンです。保存、使用、送信するものをすべてここにまとめました。",

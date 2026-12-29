@@ -1,6 +1,9 @@
 # LocDev no celular
 
-O app LocDev para Android e iOS conversa com este computador pela sua rede local: veja quais projetos estão no ar, inicie e pare, leia logs e e-mails capturados e, se você permitir, edite código, rode comandos e atualize pacotes. Nada passa por um servidor nosso.
+O LocDev Mobile, o app para Android, conversa com este computador pela sua rede local: veja quais projetos estão no ar, inicie e pare, leia logs e e-mails capturados e, se você permitir, edite código, rode comandos e atualize pacotes. Nada passa por um servidor nosso.
+
+> [!NOTE]
+> O LocDev Mobile chega em breve ao Google Play. Ele precisa do LocDev 0.23 ou mais novo no computador. A versão para iPhone ainda não tem data.
 
 ## Parear
 
