@@ -7,11 +7,11 @@
 use locdev_core::config::OptionState;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
-    ArrowFunctionBody, Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, Program,
-    PropertyKind, Statement, UnaryOperator,
+    ArrowFunctionBody, Expression, ObjectExpression, ObjectPropertyKind, Program, Statement,
+    UnaryOperator,
 };
 use oxc_parser::Parser;
-use oxc_span::{GetSpan, SourceType};
+use oxc_span::{GetSpan, SourceType, Span};
 use serde_json::Value;
 
 /// Code shown for computed values is cut at this length.
@@ -129,19 +129,40 @@ fn config<'a>(program: &'a Program<'a>) -> Result<&'a ObjectExpression<'a>, Stri
     })
 }
 
-fn property<'a>(object: &'a ObjectExpression<'a>, name: &str) -> Option<&'a ObjectProperty<'a>> {
+/// A key of an object literal.
+struct Property<'a> {
+    /// Missing for `a() {}`, `get a() {}` and `set a(v) {}`: only code.
+    value: Option<&'a Expression<'a>>,
+    shorthand: bool,
+    /// The value, or the whole method.
+    span: Span,
+}
+
+fn property<'a>(object: &'a ObjectExpression<'a>, name: &str) -> Option<Property<'a>> {
     // The last definition wins in JavaScript.
-    object.properties.iter().rev().find_map(|p| match p {
-        ObjectPropertyKind::ObjectProperty(p)
-            if !p.key.is_computed()
-                && p.kind == PropertyKind::Init
-                && p.key
-                    .static_name()
-                    .is_some_and(|n| n.as_str() == Some(name)) =>
-        {
-            Some(&**p)
-        }
-        _ => None,
+    object.properties.iter().rev().find_map(|p| {
+        let (key, found) = match p {
+            ObjectPropertyKind::ObjectProperty(p) => (
+                &p.key,
+                Property {
+                    value: Some(&p.value),
+                    shorthand: p.shorthand,
+                    span: p.value.span(),
+                },
+            ),
+            ObjectPropertyKind::MethodProperty(p) => (
+                &p.key,
+                Property {
+                    value: None,
+                    shorthand: false,
+                    span: p.span,
+                },
+            ),
+            ObjectPropertyKind::SpreadProperty(_) => return None,
+        };
+        let named =
+            !key.is_computed() && key.static_name().is_some_and(|n| n.as_str() == Some(name));
+        named.then_some(found)
     })
 }
 
@@ -176,8 +197,7 @@ fn number(value: f64) -> Option<Value> {
     }
 }
 
-fn code(text: &str, expr: &Expression) -> String {
-    let span = expr.span();
+fn code(text: &str, span: Span) -> String {
     let raw = &text[span.start as usize..span.end as usize];
     let flat: String = raw.split_whitespace().collect::<Vec<_>>().join(" ");
     if flat.chars().count() > SHOWN {
@@ -206,14 +226,16 @@ pub fn read(text: &str, name: &str, keys: &[&str]) -> Result<Read, String> {
         values.push((key.to_string(), read_key(&parsed.program, text, root, key)));
     }
     let mut notes = Vec::new();
-    if let Some(plugins) = property(root, "plugins").map(|p| p.value.get_inner_expression())
+    if let Some(plugins) = property(root, "plugins")
+        .and_then(|p| p.value)
+        .map(|v| v.get_inner_expression())
         && let Expression::ArrayExpression(array) = plugins
     {
         let names: Vec<String> = array
             .elements
             .iter()
             .filter_map(|e| e.as_expression())
-            .map(|e| code(text, e))
+            .map(|e| code(text, e.span()))
             .collect();
         notes.push(format!(
             "plugins: {}",
@@ -249,18 +271,18 @@ fn read_key<'a>(
             return OptionState::Missing;
         };
         if i + 1 == parts.len() {
-            return match literal(&prop.value) {
+            return match prop.value.and_then(literal) {
                 Some(value) if !prop.shorthand => OptionState::Set { value },
                 _ => OptionState::Code {
-                    code: code(text, &prop.value),
+                    code: code(text, prop.span),
                 },
             };
         }
-        match resolve_object(program, &prop.value) {
+        match prop.value.and_then(|v| resolve_object(program, v)) {
             Some(next) => object = next,
             None => {
                 return OptionState::Code {
-                    code: code(text, &prop.value),
+                    code: code(text, prop.span),
                 };
             }
         }
@@ -459,25 +481,28 @@ pub fn set(text: &str, name: &str, key: &str, value: &Value) -> Result<String, S
         let last = i + 1 == parts.len();
         match property(object, part) {
             Some(prop) if last => {
-                if prop.shorthand || literal(&prop.value).is_none() {
+                let value = prop
+                    .value
+                    .filter(|v| !prop.shorthand && literal(v).is_some());
+                let Some(value) = value else {
                     return Err(format!(
                         "`{key}` is computed in code (`{}`); edit the text instead",
-                        code(text, &prop.value)
+                        code(text, prop.span)
                     ));
-                }
+                };
                 // Replace the literal itself, keeping `as const` and the like around it.
-                let span = prop.value.get_inner_expression().span();
+                let span = value.get_inner_expression().span();
                 let mut next = text.to_string();
                 next.replace_range(span.start as usize..span.end as usize, &literal_text);
                 out = Some(next);
                 break;
             }
-            Some(prop) => match resolve_object(program, &prop.value) {
+            Some(prop) => match prop.value.and_then(|v| resolve_object(program, v)) {
                 Some(next) => object = next,
                 None => {
                     return Err(format!(
                         "`{part}` is computed in code (`{}`); edit the text instead",
-                        code(text, &prop.value)
+                        code(text, prop.span)
                     ));
                 }
             },

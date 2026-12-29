@@ -2,29 +2,29 @@
 import { createRoutes } from "@triooo/named-routes";
 
 export const routes = Object.freeze({
-  ["$rest"]: "/[...rest]",
-  ["about"]: "/about",
-  ["changelog"]: "/changelog",
-  ["compare"]: "/compare",
-  ["configure"]: "/configure",
-  ["contact"]: "/contact",
-  ["contribute"]: "/contribute",
-  ["docs"]: "/docs",
-  ["docs.$slug"]: "/docs/[slug]",
-  ["donate"]: "/donate",
-  ["download"]: "/download",
-  ["faq"]: "/faq",
-  ["features"]: "/features",
-  ["get-started"]: "/get-started",
-  ["home"]: "/",
-  ["license"]: "/license",
-  ["mobile-privacy"]: "/mobile-privacy",
-  ["privacy"]: "/privacy",
-  ["security"]: "/security",
-  ["services"]: "/services",
-  ["stacks"]: "/stacks",
-  ["support"]: "/support",
-  ["terms"]: "/terms"
+  "$rest": "/[...rest]", // app/[locale]/(site)/[...rest]/page.tsx
+  "about": "/about", // app/[locale]/(site)/about/page.tsx
+  "changelog": "/changelog", // app/[locale]/(site)/changelog/page.tsx
+  "compare": "/compare", // app/[locale]/(site)/compare/page.tsx
+  "configure": "/configure", // app/[locale]/(site)/configure/page.tsx
+  "contact": "/contact", // app/[locale]/(site)/contact/page.tsx
+  "contribute": "/contribute", // app/[locale]/(site)/contribute/page.tsx
+  "docs": "/docs", // app/[locale]/(site)/docs/page.tsx
+  "docs.$slug": "/docs/[slug]", // app/[locale]/(site)/docs/[slug]/page.tsx
+  "donate": "/donate", // app/[locale]/(site)/donate/page.tsx
+  "download": "/download", // app/[locale]/(site)/download/page.tsx
+  "faq": "/faq", // app/[locale]/(site)/faq/page.tsx
+  "features": "/features", // app/[locale]/(site)/features/page.tsx
+  "get-started": "/get-started", // app/[locale]/(site)/get-started/page.tsx
+  "home": "/", // app/[locale]/(site)/page.tsx
+  "license": "/license", // app/[locale]/(site)/license/page.tsx
+  "mobile-privacy": "/mobile-privacy", // app/[locale]/(site)/mobile-privacy/page.tsx
+  "privacy": "/privacy", // app/[locale]/(site)/privacy/page.tsx
+  "security": "/security", // app/[locale]/(site)/security/page.tsx
+  "services": "/services", // app/[locale]/(site)/services/page.tsx
+  "stacks": "/stacks", // app/[locale]/(site)/stacks/page.tsx
+  "support": "/support", // app/[locale]/(site)/support/page.tsx
+  "terms": "/terms", // app/[locale]/(site)/terms/page.tsx
 } as const);
 
 export const route = createRoutes(routes, {
@@ -39,5 +39,6 @@ export const route = createRoutes(routes, {
     "localePrefix": "always"
   }
 });
+export const asset = route.asset;
 export type RouteName = keyof typeof routes;
 export type RouteLocale = "pt-BR" | "en" | "es" | "ja";
