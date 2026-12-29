@@ -5022,9 +5022,19 @@ async fn a_worktree_can_have_its_own_database() {
     std::fs::write(root.join(".gitignore"), ".env\n*.sqlite\n").unwrap();
     std::fs::write(root.join("database/keep"), "").unwrap();
     let file = root.join("database/database.sqlite");
+    // The `.env` names the file through a link, as `/var` is on macOS.
+    #[cfg(unix)]
+    let link = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
+    let named = {
+        std::os::unix::fs::symlink(&root, link.path().join("shop")).unwrap();
+        link.path().join("shop/database/database.sqlite")
+    };
+    #[cfg(not(unix))]
+    let named = file.clone();
     std::fs::write(
         root.join(".env"),
-        format!("DB_CONNECTION=sqlite\nDB_DATABASE={}\n", file.display()),
+        format!("DB_CONNECTION=sqlite\nDB_DATABASE={}\n", named.display()),
     )
     .unwrap();
     for args in [
@@ -5109,7 +5119,7 @@ async fn locdev_toml_sets_a_clone_up() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join("locdev.toml"),
-        "name = \"shop\"\ncommand = \"python3 -m http.server {port}\"\nenv = \".env.example\"\nsetup = [\"echo $PWD > made\", \"cat .env\"]\n[processes]\nqueue = \"sleep 60\"\n",
+        "name = \"shop\"\ncommand = \"python3 -m http.server {port}\"\nenv = \".env.example\"\nsetup = [\"echo $PWD > made\", \"cat .env\"]\n[processes]\nqueue = \"sleep 60\"\nsocket = \"sleep 60 {port}\"\n",
     )
     .unwrap();
     std::fs::write(dir.path().join(".env.example"), "A=from-example\n").unwrap();
@@ -5156,6 +5166,12 @@ async fn locdev_toml_sets_a_clone_up() {
     assert_eq!(out.info.code, Some(0), "{}", out.data);
     assert!(out.data.contains("A=from-example"), "{}", out.data);
     assert!(dir.path().join("made").exists());
+    let Response::Projects { projects } = daemon.call(Request::ListProjects).await.unwrap() else {
+        panic!()
+    };
+    let processes = &projects[0].project.processes;
+    assert!(processes["socket"].port.is_some(), "its command takes one");
+    assert_eq!(processes["queue"].port, None);
 
     let out = finish(Request::ProjectTerminal {
         name: "shop".into(),

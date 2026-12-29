@@ -270,8 +270,6 @@ impl Daemon {
                         }
                     }
                 }
-                let needs_port = offer.as_ref().is_some_and(|o| o.port)
-                    || command.as_deref().is_some_and(|c| c.contains("{port}"));
                 let entry = project
                     .processes
                     .entry(process.clone())
@@ -290,6 +288,12 @@ impl Daemon {
                 {
                     entry.label = Some(label);
                 }
+                // The command may have been saved before, by `locdev.toml`.
+                let needs_port = offer.as_ref().is_some_and(|o| o.port)
+                    || entry
+                        .command
+                        .as_deref()
+                        .is_some_and(|c| c.contains("{port}"));
                 if needs_port
                     && entry.port.is_none()
                     && matches!(entry.mode, DevServerMode::Manual | DevServerMode::Auto)

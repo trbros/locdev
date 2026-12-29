@@ -54,8 +54,10 @@ fn write_one(root: &Path, file: &TransportFile) -> Result<(), String> {
     };
     let dir = path.parent().unwrap_or(root);
     std::fs::create_dir_all(dir).map_err(error)?;
-    // The project's folder, not one a link points to.
-    let inside = dir
+    // The project's folder, not one a link points to. An edit follows the
+    // file's own link too; a new file never opens one.
+    let target = if file.diff.is_some() { &path } else { dir };
+    let inside = target
         .canonicalize()
         .and_then(|d| Ok(d.starts_with(root.canonicalize()?)));
     if !inside.map_err(error)? {
@@ -101,5 +103,19 @@ mod tests {
         let out = file("../x.txt".into(), None, "x".into(), false);
         assert!(write(&root, &[out]).unwrap_err().contains("outside"));
         assert!(!dir.path().join("x.txt").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_edit_never_follows_a_link_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("app");
+        std::fs::create_dir(&root).unwrap();
+        let shared = dir.path().join("shared.json");
+        std::fs::write(&shared, "one\n").unwrap();
+        std::os::unix::fs::symlink(&shared, root.join("config.json")).unwrap();
+        let edit = file("config.json".into(), Some("one\n"), "two\n".into(), false);
+        assert!(write(&root, &[edit]).unwrap_err().contains("outside"));
+        assert_eq!(std::fs::read_to_string(&shared).unwrap(), "one\n");
     }
 }

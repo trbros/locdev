@@ -171,15 +171,28 @@ impl Daemon {
             .filter_map(|c| c.sqlite_path.clone())
             .filter(|p| p.is_file())
             .collect();
+        // The `.env` may reach the project through a link (`/var` on macOS).
+        let within = |file: &Path| {
+            if let Ok(relative) = file.strip_prefix(&project.path) {
+                return Some(relative.to_path_buf());
+            }
+            let (file, root) = (file.canonicalize().ok()?, project.path.canonicalize().ok()?);
+            Some(file.strip_prefix(root).ok()?.to_path_buf())
+        };
+        let mut moved = Vec::new();
         for file in &files {
-            let Ok(relative) = file.strip_prefix(&project.path) else {
+            let Some(relative) = within(file) else {
                 notes.push(format!(
                     "{} is outside the project: both branches use it",
                     file.display()
                 ));
                 continue;
             };
-            let (from, to) = (file.clone(), tree.join(relative));
+            let (from, to) = (file.clone(), tree.join(&relative));
+            moved.push((
+                from.to_string_lossy().into_owned(),
+                to.to_string_lossy().into_owned(),
+            ));
             let copied = tokio::task::spawn_blocking(move || copy::copy_sqlite(&from, &to)).await;
             match copied {
                 Ok(Ok(())) => notes.push(format!("copied the database {}", relative.display())),
@@ -196,7 +209,10 @@ impl Daemon {
                 let made: Vec<String> = text
                     .split('\n')
                     .map(|l| match database(l) {
-                        true => l.replace(old.as_ref(), new.as_ref()),
+                        true => match moved.iter().find(|(from, _)| l.contains(from)) {
+                            Some((from, to)) => l.replace(from, to),
+                            None => l.replace(old.as_ref(), new.as_ref()),
+                        },
                         false => l.to_string(),
                     })
                     .collect();
