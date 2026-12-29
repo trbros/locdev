@@ -4674,7 +4674,7 @@ async fn a_site_keeps_its_uploads_in_the_local_storage() {
 
     // Off until the user chooses.
     let off = status(Request::StorageStatus).await;
-    let port = off.port.expect("the server listens");
+    assert!(off.port.is_some(), "the server listens");
     assert!(off.sites[0].settings.is_none() && off.sites[0].env.is_empty());
     let files = Request::StorageFiles {
         name: site(),
@@ -4691,7 +4691,7 @@ async fn a_site_keeps_its_uploads_in_the_local_storage() {
             .call(Request::StartProject { name: site() })
             .await
             .unwrap();
-        let expected = format!("bucket=shop at http://127.0.0.1:{port}");
+        let expected = format!("bucket=shop at http://127.0.0.1:{}", off.port.unwrap());
         let lines = daemon
             .logs_with("shop", locdev_core::model::ProcessRole::Main, &expected)
             .await;
@@ -4836,6 +4836,7 @@ async fn packages_are_not_searched_offline_nor_installed_without_a_version() {
 }
 
 /// A site that refuses a webhook GitHub's secret didn't sign.
+#[cfg(unix)]
 const SIGNED_SITE: &str = r#"
 import hashlib, hmac, http.server, sys
 class H(http.server.BaseHTTPRequestHandler):
