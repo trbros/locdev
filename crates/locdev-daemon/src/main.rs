@@ -238,7 +238,7 @@ async fn run() -> anyhow::Result<()> {
                 warn!(?reaped, "stopped processes left by a previous daemon");
             }
             daemon.runtimes.refresh_system().await;
-            daemon.autostart().await;
+            daemon.start_sites().await;
         }
     });
 
@@ -300,7 +300,7 @@ async fn run() -> anyhow::Result<()> {
                         let shutdown = AtomicBool::new(false);
                         let result = serve(stream, |request| {
                             let daemon = daemon.clone();
-                            if matches!(request, Request::Shutdown) {
+                            if matches!(request, Request::Shutdown { .. }) {
                                 shutdown.store(true, Ordering::Relaxed);
                             }
                             async move { daemon.handle(request).await }
@@ -336,7 +336,11 @@ async fn run() -> anyhow::Result<()> {
     }
     daemon.stop_terminals();
     daemon.supervisor.stop_all().await;
-    let _ = std::fs::remove_file(paths.pid_file());
+    // Not the file of a daemon that already took over.
+    if std::fs::read_to_string(paths.pid_file()).is_ok_and(|p| p == std::process::id().to_string())
+    {
+        let _ = std::fs::remove_file(paths.pid_file());
+    }
     info!("bye");
 
     Ok(())

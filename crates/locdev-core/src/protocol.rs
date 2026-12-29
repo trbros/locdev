@@ -53,7 +53,11 @@ impl<T> Envelope<T> {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Request {
     Status,
-    Shutdown,
+    Shutdown {
+        /// The next daemon starts again what is running now (an app update).
+        #[serde(default)]
+        resume: bool,
+    },
     /// The app says whether one of its windows is in front. While it is, the
     /// daemon leaves notifications to the app's toasts instead of the OS.
     /// Sent on focus changes and every few seconds; it expires on its own.

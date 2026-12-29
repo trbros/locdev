@@ -44,8 +44,12 @@ export interface Backend {
   cliLink(enabled: boolean): Promise<CliStatus>;
   /** The app's updater: the latest release, or exactly `tag` (a rollback when older). */
   appUpdateCheck(tag?: string | null): Promise<AppUpdate>;
-  /** Downloads, verifies the signature and installs; resolves with the installed version. */
-  appUpdateInstall(tag?: string | null): Promise<string>;
+  /**
+   * Downloads, verifies the signature and installs. With `restart` it stops the
+   * sites and the daemon and opens the new version, which starts them again;
+   * without it, resolves with the version that runs after `appRestart`.
+   */
+  appUpdateInstall(tag: string | null, restart: boolean): Promise<string>;
   /** Restarts into the installed version (optionally restarting the daemon too). */
   appRestart(restartDaemon: boolean): Promise<void>;
   onAppUpdateProgress(listener: (p: AppUpdateProgress) => void): Promise<() => void>;
@@ -89,7 +93,7 @@ const tauriBackend: Backend = {
   cliStatus: () => call<CliStatus>("cli_status"),
   cliLink: (enabled) => call<CliStatus>("cli_link", { enabled }),
   appUpdateCheck: (tag) => call<AppUpdate>("app_update_check", { tag: tag ?? null }),
-  appUpdateInstall: (tag) => call<string>("app_update_install", { tag: tag ?? null }),
+  appUpdateInstall: (tag, restart) => call<string>("app_update_install", { tag, restart }),
   appRestart: (restartDaemon) => call<void>("app_restart", { restartDaemon }),
   onAppUpdateProgress: (listener) => listen<AppUpdateProgress>("app-update-progress", (e) => listener(e.payload)),
   saveTextFile: (fileName, text) => call<string | null>("save_text_file", { fileName, text }),

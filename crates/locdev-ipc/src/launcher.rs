@@ -22,6 +22,8 @@ pub const DAEMON_BIN: &str = if cfg!(windows) {
 };
 
 const READY_TIMEOUT: Duration = Duration::from_secs(10);
+/// Sites and databases stopping, before an update.
+const SITES_TIMEOUT: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(50);
 
 /// Looks for the daemon in `$LOCDEV_DAEMON`, next to the running executable
@@ -80,11 +82,36 @@ pub async fn ensure_running(paths: &Paths) -> Result<bool, IpcError> {
 /// Asks the daemon to shut down and waits until its endpoint goes away.
 /// Returns `false` if it was not running.
 pub async fn stop(paths: &Paths) -> Result<bool, IpcError> {
+    shut_down(paths, false).await
+}
+
+/// Stops the daemon to replace its program: the next one starts again the
+/// sites and services that were running. Returns once those stopped and the
+/// daemon is gone, so that nothing holds the files. `false` if it was not
+/// running.
+pub async fn stop_for_update(paths: &Paths) -> Result<bool, IpcError> {
+    if !shut_down(paths, true).await? {
+        return Ok(false);
+    }
+    // The endpoint closes first; the daemon removes this file on its way out.
+    let deadline = tokio::time::Instant::now() + SITES_TIMEOUT;
+    while tokio::time::Instant::now() < deadline {
+        if !paths.pid_file().exists() {
+            // From there to the end of the process.
+            tokio::time::sleep(POLL * 4).await;
+            return Ok(true);
+        }
+        tokio::time::sleep(POLL).await;
+    }
+    Err(IpcError::Timeout)
+}
+
+async fn shut_down(paths: &Paths, resume: bool) -> Result<bool, IpcError> {
     if !is_running(paths).await {
         return Ok(false);
     }
 
-    request(paths, Request::Shutdown).await?;
+    request(paths, Request::Shutdown { resume }).await?;
 
     let deadline = tokio::time::Instant::now() + READY_TIMEOUT;
     while tokio::time::Instant::now() < deadline {

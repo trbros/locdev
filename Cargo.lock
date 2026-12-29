@@ -1202,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "definitions"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3010,7 +3010,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 
 [[package]]
 name = "locdev"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3028,7 +3028,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-actions"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "locdev-frameworks",
@@ -3042,7 +3042,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-config"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "jsonc-parser",
  "locdev-core",
@@ -3063,7 +3063,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-core"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "directories",
  "serde",
@@ -3075,7 +3075,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-daemon"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "argon2",
@@ -3130,7 +3130,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-db"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "locdev-env",
@@ -3145,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-deploy"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-config",
  "locdev-core",
@@ -3161,7 +3161,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-deps"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3173,7 +3173,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-desktop"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "glib",
  "locdev-core",
@@ -3194,7 +3194,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-dns"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "tokio",
  "tracing",
@@ -3202,7 +3202,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-email"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-config",
  "locdev-core",
@@ -3214,7 +3214,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-env"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "keyring",
  "locdev-core",
@@ -3228,7 +3228,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-frameworks"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "minisign",
@@ -3243,7 +3243,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-git"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3252,7 +3252,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-github"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "keyring",
  "locdev-core",
@@ -3263,7 +3263,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-inject"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "sha2 0.11.3",
@@ -3273,7 +3273,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-ipc"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "futures-util",
  "locdev-core",
@@ -3288,7 +3288,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-mail"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "locdev-env",
@@ -3303,7 +3303,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-observe"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3313,7 +3313,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-platform"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "serde",
@@ -3324,7 +3324,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-proxy"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -3345,7 +3345,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-runtimes"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -3361,7 +3361,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-scaffold"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "locdev-frameworks",
@@ -3372,7 +3372,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-services"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "flate2",
  "locdev-core",
@@ -3386,7 +3386,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-storage"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -3410,7 +3410,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-subdomains"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "locdev-inject",
@@ -3420,7 +3420,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-tls"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "locdev-core",
  "rcgen",
@@ -3435,7 +3435,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-tunnel"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "flate2",
  "locdev-core",
@@ -3449,7 +3449,7 @@ dependencies = [
 
 [[package]]
 name = "locdev-webhooks"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "base64 0.22.1",
  "locdev-core",

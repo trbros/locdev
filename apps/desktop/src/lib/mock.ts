@@ -1617,8 +1617,10 @@ export const mockBackend: Backend = {
     await delay(500);
     return mockAppUpdate(tag);
   },
-  async appUpdateInstall(tag) {
-    return mockAppInstall(tag, (p) => progressListeners.forEach((l) => l(p)));
+  async appUpdateInstall(tag, restart) {
+    const version = await mockAppInstall(tag, restart, (p) => progressListeners.forEach((l) => l(p)));
+    if (restart) window.location.reload();
+    return version;
   },
   async appRestart() {
     await delay(300);

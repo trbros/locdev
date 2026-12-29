@@ -119,7 +119,7 @@ where
         } else {
             match serde_json::from_value::<Request>(envelope.body) {
                 Ok(request) => {
-                    shutdown = matches!(request, Request::Shutdown);
+                    shutdown = matches!(request, Request::Shutdown { .. });
                     handler(request).await
                 }
                 Err(error) => {

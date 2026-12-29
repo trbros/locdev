@@ -55,6 +55,7 @@ mod procs;
 mod project_file;
 mod readme;
 mod remote;
+mod resume;
 mod scaffold;
 mod servers;
 mod services;
@@ -404,7 +405,7 @@ impl Daemon {
         Ok(())
     }
 
-    pub async fn autostart(&self) {
+    async fn autostart(&self) {
         let projects: Vec<Project> = self
             .registry
             .lock()
@@ -446,7 +447,7 @@ impl Daemon {
         if !matches!(
             request,
             Request::Status
-                | Request::Shutdown
+                | Request::Shutdown { .. }
                 | Request::ProjectLogs { .. }
                 | Request::ListProcesses
         ) {
@@ -480,9 +481,10 @@ impl Daemon {
                 })
             }
 
-            Request::Shutdown => {
+            Request::Shutdown { resume } => {
                 // `begin_shutdown` follows once the answer is delivered.
-                info!("shutdown requested over IPC");
+                info!(resume, "shutdown requested over IPC");
+                self.remember_running(resume);
                 Ok(Response::Ok)
             }
 

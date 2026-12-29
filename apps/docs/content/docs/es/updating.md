@@ -20,10 +20,18 @@ La app usa el actualizador de Tauri. Cada release trae un `latest.json` y los ar
 
 Una copia de desarrollo (`make app`) tampoco se actualiza.
 
-- **Buscar actualizaciones automáticamente** (activado por defecto): al abrir la app y una vez al día. Una versión nueva aparece como aviso, con un botón que abre la pantalla.
+- **Buscar actualizaciones automáticamente** (activado por defecto): cada vez que se abre la app, cada 6 horas mientras está abierta y en cuanto el daemon se entera de una release nueva. La versión nueva aparece como aviso, con **Actualizar ahora** y **Más tarde**, que dura hasta que LocDev se abra de nuevo.
 - **Instalar actualizaciones automáticamente** (desactivado por defecto): descarga e instala en cuanto encuentra una. LocDev nunca se reinicia solo.
 
-Tras instalar, **Reiniciar LocDev** cierra la app, detiene el daemon y abre la nueva versión, que inicia el daemon que trae. Los sitios se detienen un momento.
+**Actualizar ahora** (en el aviso o en la pantalla) lo hace todo de una vez:
+
+1. descarga la versión nueva y comprueba la firma, con los sitios todavía en marcha;
+2. detiene los sitios, los servicios y el daemon, e instala;
+3. abre LocDev de nuevo, con el daemon que trae, e inicia lo que estaba en marcha: los mismos sitios, sus servidores de desarrollo y los servicios. Un sitio que habías detenido sigue detenido, aunque arranque con LocDev.
+
+Si la instalación falla (cerraste la petición de contraseña, por ejemplo), el daemon y los sitios vuelven en la versión que tenías. Los túneles compartidos no vuelven solos: una dirección pública solo se abre cuando la pides.
+
+Una actualización instalada automáticamente no detiene nada: se usa tras **Reiniciar**, que detiene y recupera los sitios de la misma forma.
 
 Ambas opciones viven en la app (almacenamiento local), no en `settings.toml`.
 
@@ -37,7 +45,7 @@ locdev update
 
 La respuesta se guarda 6 horas; `--refresh` pregunta a GitHub en el momento y `--json` da la salida para scripts.
 
-- Una vez al día (no en modo sin conexión), el daemon comprueba por su cuenta y envía **una notificación por cada release nueva**. Desactívalo con **Avisar de nuevas releases** o con `[automation] updates = false` en `settings.toml`.
+- Cada 6 horas (no en modo sin conexión), el daemon comprueba por su cuenta y envía **una notificación del sistema por cada release nueva**, incluso con la app cerrada. Desactívalo con **Avisar de nuevas releases** o con `[automation] updates = false` en `settings.toml`.
 - El daemon **nunca instala nada**. Con la app, actualizar la app actualiza el daemon y la CLI. Si el daemon en ejecución es distinto del que vino con la app (justo después de actualizar, por ejemplo), la pantalla muestra ambas versiones y el botón **Reiniciar el daemon**.
 - La CLI independiente se actualiza con el mismo script de instalación, que comprueba el archivo contra el `SHA256SUMS` de la release:
 

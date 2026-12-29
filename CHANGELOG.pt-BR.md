@@ -8,6 +8,24 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
+## [0.24.0] - 2026-12-29
+
+App 0.24.0 com daemon e CLI 0.23.0.
+
+### Adicionado
+
+- **Notificação do sistema quando sai uma versão nova**, mesmo com o app
+  fechado, e também para releases que só mudam o app.
+- **Atualizar agora**: o aviso mostrado quando o LocDev abre atualiza com um
+  clique. Ele baixa a versão nova com os sites no ar, para os sites e o
+  daemon, instala, abre o LocDev de novo e inicia exatamente o que estava
+  rodando. Se a instalação falhar, tudo volta na versão que você tinha.
+
+### Alterado
+
+- O LocDev procura versões novas toda vez que abre e a cada 6 horas, em vez
+  de uma vez por dia.
+
 ## [0.23.0] - 2026-12-29
 
 App 0.23.0 com daemon e CLI 0.22.0.

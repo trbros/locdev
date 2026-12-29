@@ -45,11 +45,20 @@ pub struct AppUpdate {
     page: String,
 }
 
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Stage {
+    Downloading,
+    /// The sites and the daemon.
+    Stopping,
+    Installing,
+}
+
 #[derive(Clone, Serialize)]
 struct Progress {
+    stage: Stage,
     downloaded: u64,
     total: Option<u64>,
-    done: bool,
 }
 
 fn other(message: impl ToString) -> CommandError {
@@ -154,12 +163,18 @@ pub async fn app_update_check(
 
 /// Downloads, checks the signature and installs (the same release the
 /// check offered: it's fetched again here, never taken from the UI).
-/// Progress goes out as `app-update-progress`. The new version runs after
-/// `app_restart`; Windows' installer closes the app by itself.
+/// Progress goes out as `app-update-progress`.
+///
+/// With `restart`, the user asked for the update now: the sites and the
+/// daemon stop once the download is in, and the new version opens and starts
+/// again what was running. Without it (automatic installs) nothing stops, and
+/// the new version runs after `app_restart`. Windows always takes the first
+/// path: its installer replaces the running `locdevd.exe` and closes the app.
 #[tauri::command]
 pub async fn app_update_install(
     app: AppHandle,
     tag: Option<String>,
+    restart: bool,
 ) -> Result<String, CommandError> {
     if let Some(reason) = blocker() {
         return Err(blocked(reason));
@@ -171,61 +186,80 @@ pub async fn app_update_install(
         }
         *busy = true;
     }
-    let result = async {
-        let update = updater(&app, tag.as_deref())?
-            .check()
-            .await
-            .map_err(|e| other(format!("couldn't check for updates: {e}")))?
-            .ok_or_else(|| other("that release has no update for this system"))?;
-        // Windows replaces the bundled locdevd.exe, which can't happen while
-        // it runs: stop it first (the new app starts it again).
-        if cfg!(windows)
-            && let Ok(paths) = Paths::resolve()
-        {
-            let _ = launcher::stop(&paths).await;
-        }
-        let mut downloaded = 0u64;
-        let progress = app.clone();
-        let finished = app.clone();
-        update
-            .download_and_install(
-                move |chunk, total| {
-                    downloaded += chunk as u64;
-                    let _ = progress.emit(
-                        "app-update-progress",
-                        Progress {
-                            downloaded,
-                            total,
-                            done: false,
-                        },
-                    );
-                },
-                move || {
-                    let _ = finished.emit(
-                        "app-update-progress",
-                        Progress {
-                            downloaded: 0,
-                            total: None,
-                            done: true,
-                        },
-                    );
-                },
-            )
-            .await
-            .map_err(|e| other(format!("the update failed: {e}")))?;
-        Ok(update.version.clone())
-    }
-    .await;
+    let result = install(&app, tag.as_deref(), restart || cfg!(windows)).await;
     *INSTALLING.lock().unwrap() = false;
-    result
+    let version = result?;
+    if restart {
+        app.restart();
+    }
+    Ok(version)
+}
+
+async fn install(app: &AppHandle, tag: Option<&str>, stop: bool) -> Result<String, CommandError> {
+    let report = |stage, downloaded, total| {
+        let _ = app.emit(
+            "app-update-progress",
+            Progress {
+                stage,
+                downloaded,
+                total,
+            },
+        );
+    };
+    let update = updater(app, tag)?
+        .check()
+        .await
+        .map_err(|e| other(format!("couldn't check for updates: {e}")))?
+        .ok_or_else(|| other("that release has no update for this system"))?;
+    let mut downloaded = 0u64;
+    let package = update
+        .download(
+            |chunk, total| {
+                downloaded += chunk as u64;
+                report(Stage::Downloading, downloaded, total);
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| other(format!("the update failed: {e}")))?;
+
+    // The sites were up until here. If anything below fails, the daemon goes
+    // back up with them.
+    let paths = Paths::resolve()?;
+    let mut stopped = Ok(false);
+    if stop {
+        report(Stage::Stopping, 0, None);
+        stopped = launcher::stop_for_update(&paths).await;
+    }
+    let was_running = !matches!(stopped, Ok(false));
+    let version = update.version.clone();
+    let result = match stopped {
+        Err(e) => Err(other(format!("the daemon didn't stop: {e}"))),
+        Ok(_) => {
+            report(Stage::Installing, 0, None);
+            // It may wait for the administrator password.
+            tauri::async_runtime::spawn_blocking(move || update.install(package))
+                .await
+                .map_err(other)
+                .and_then(|r| r.map_err(|e| other(format!("the update failed: {e}"))))
+        }
+    };
+    if let Err(error) = result {
+        if was_running {
+            let _ = launcher::ensure_running(&paths).await;
+        }
+        return Err(error);
+    }
+    Ok(version)
 }
 
 /// Restarts into the installed version. The daemon is stopped first so the
-/// new app starts the daemon it ships (sites stop for a moment).
+/// new app starts the daemon it ships, and with it the sites that were
+/// running.
 #[tauri::command]
 pub async fn app_restart(app: AppHandle, restart_daemon: bool) -> Result<(), CommandError> {
     if restart_daemon && let Ok(paths) = Paths::resolve() {
-        let _ = launcher::stop(&paths).await;
+        let _ = launcher::stop_for_update(&paths).await;
     }
     app.restart();
 }

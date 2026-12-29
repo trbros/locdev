@@ -58,6 +58,7 @@ export function handleUpdates(req: UpdateRequest): UpdateResponse {
     latest: releases[0],
     releases,
     daemon_update: true,
+    release_update: true,
     checked_at: checkedAt,
     error: null,
   };
@@ -82,14 +83,19 @@ export function mockAppUpdate(tag?: string | null): AppUpdate {
   };
 }
 
-/** Pretends to download 18 MB in a couple of seconds. */
-export async function mockAppInstall(tag: string | null | undefined, progress: (p: AppUpdateProgress) => void) {
+/** Pretends to download 18 MB in a couple of seconds. With `?update=fail` the installation doesn't go in. */
+export async function mockAppInstall(tag: string | null, restart: boolean, progress: (p: AppUpdateProgress) => void) {
   const total = 18_400_000;
   for (let downloaded = 0; downloaded < total; downloaded += 1_840_000) {
-    progress({ downloaded, total, done: false });
+    progress({ stage: "downloading", downloaded, total });
     await new Promise((r) => setTimeout(r, 180));
   }
-  progress({ downloaded: 0, total: null, done: true });
+  for (const stage of restart ? (["stopping", "installing"] as const) : (["installing"] as const)) {
+    progress({ stage, downloaded: 0, total: null });
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  if (new URLSearchParams(window.location.search).get("update") === "fail")
+    throw new Error("the update failed: the password was not given");
   const target = tag ? releases.find((r) => r.tag === tag) : releases[0];
   installed = target?.app ?? null;
   return installed ?? "";

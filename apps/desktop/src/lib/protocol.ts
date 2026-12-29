@@ -475,6 +475,8 @@ export interface UpdateStatus {
   latest?: ReleaseInfo | null;
   releases: ReleaseInfo[];
   daemon_update: boolean;
+  /** Newer than the release this daemon came in, even if only the app changed. */
+  release_update?: boolean;
   checked_at?: number | null;
   error?: string | null;
 }
@@ -664,9 +666,9 @@ export interface AppUpdate {
 }
 
 export interface AppUpdateProgress {
+  stage: "downloading" | "stopping" | "installing";
   downloaded: number;
   total: number | null;
-  done: boolean;
 }
 
 // ── PHP settings (`locdev php`) ──────────────────────────────────────────────

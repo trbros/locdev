@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { AppContextMenu } from "@/components/app-context-menu";
+import { AppUpdateDialog } from "@/components/app-update";
 import { CommandPalette } from "@/components/command-palette";
 import { PhoneDialog } from "@/components/lan";
 import { ShareSiteDialog } from "@/pages/tunnels";
@@ -30,7 +31,7 @@ import { DashboardView } from "@/pages/dashboard";
 import { NotificationsView } from "@/pages/notifications";
 import { RuntimesView } from "@/pages/runtimes";
 import { ServicesView } from "@/pages/services";
-import { useAutoUpdate } from "@/hooks/use-updates";
+import { useAutoUpdate } from "@/hooks/use-auto-update";
 import { SettingsView } from "@/pages/settings";
 import { SitesView } from "@/pages/sites";
 import { ToolsView } from "@/pages/tools";
@@ -90,6 +91,7 @@ export default function App() {
       <ShareSiteDialog />
       <PhoneDialog />
       <ServerOffer />
+      <AppUpdateDialog />
     </>
   );
 }
@@ -167,6 +169,7 @@ function useAppShortcuts() {
 function useNotificationToasts() {
   const list = useNotifications(false);
   const open = useOpenNotification();
+  const { updateCheck } = usePrefs();
   const seen = useRef<number | null>(null);
 
   useEffect(() => {
@@ -177,7 +180,9 @@ function useNotificationToasts() {
       seen.current = newest;
       return;
     }
-    for (const n of items.filter((n) => n.id > seen.current! && !n.read).slice(0, 3)) {
+    // `useAutoUpdate` offers a new LocDev itself, with the button to install it.
+    const mine = (n: DaemonNotification) => updateCheck && n.category === "update";
+    for (const n of items.filter((n) => n.id > seen.current! && !n.read && !mine(n)).slice(0, 3)) {
       const show = n.severity === "error" ? toast.error : n.severity === "warn" ? toast.warning : toast;
       show(n.title, {
         description: n.body.split("\n")[0],
@@ -185,7 +190,7 @@ function useNotificationToasts() {
       });
     }
     seen.current = Math.max(seen.current, newest);
-  }, [list.data, open]);
+  }, [list.data, open, updateCheck]);
 }
 
 /**

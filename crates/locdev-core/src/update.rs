@@ -45,6 +45,10 @@ pub struct UpdateStatus {
     /// The latest release ships a newer daemon/CLI than this one.
     #[serde(default)]
     pub daemon_update: bool,
+    /// The latest release is newer than the one this daemon came in, even if
+    /// only the app changed.
+    #[serde(default)]
+    pub release_update: bool,
     /// When GitHub was last asked (ms since the epoch); `None` = never.
     #[serde(default)]
     pub checked_at: Option<u64>,

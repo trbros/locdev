@@ -65,11 +65,15 @@ impl Daemon {
         .unwrap();
         // Native notifications are on by default; tests must not pop real ones.
         // Nor ask GitHub for LocDev releases on their own.
-        std::fs::write(
-            paths.config_dir.join("settings.toml"),
-            "[notifications]\nnative = false\n[automation]\nupdates = false\n",
-        )
-        .unwrap();
+        // A test that needs others writes the file first.
+        let settings = paths.config_dir.join("settings.toml");
+        if !settings.exists() {
+            std::fs::write(
+                settings,
+                "[notifications]\nnative = false\n[automation]\nupdates = false\n",
+            )
+            .unwrap();
+        }
 
         let mut command = Command::new(env!("CARGO_BIN_EXE_locdevd"));
         command
@@ -264,7 +268,10 @@ async fn runs_and_stops_a_project() {
 async fn shutdown_over_ipc() {
     let mut daemon = Daemon::start().await;
 
-    daemon.call(Request::Shutdown).await.unwrap();
+    daemon
+        .call(Request::Shutdown { resume: false })
+        .await
+        .unwrap();
 
     let status = tokio::task::spawn_blocking(move || {
         let status = daemon.child.wait();
@@ -2663,7 +2670,10 @@ async fn stops_with_a_terminal_waiting() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let child = std::fs::read_to_string(&pid).unwrap().trim().to_string();
-    daemon.call(Request::Shutdown).await.unwrap();
+    daemon
+        .call(Request::Shutdown { resume: false })
+        .await
+        .unwrap();
     let mut exited = false;
     for _ in 0..200 {
         if daemon.child.try_wait().unwrap().is_some() {
@@ -3912,6 +3922,180 @@ async fn update_check_reads_published_releases() {
         .await
         .unwrap_err();
     assert!(error.to_string().contains("owner/name"), "{error}");
+}
+
+/// A release that only changes the app is news too, where the app is.
+#[tokio::test]
+async fn tells_about_a_release_that_only_changes_the_app() {
+    let (base, _) = fake_api(vec![
+        (
+            "GET /repos/acme/locdev/releases",
+            r#"[{"tag_name":"v98.0.0","html_url":"https://github.com/acme/locdev/releases/tag/v98.0.0",
+                 "assets":[{"name":"versions.json","browser_download_url":"{BASE}/dl/v98.0.0/versions.json"}]}]"#,
+        ),
+        (
+            "GET /dl/v98.0.0/versions.json",
+            r#"{"app":"98.0.0","daemon":"0.1.0"}"#,
+        ),
+    ]);
+    let home = tempfile::tempdir().unwrap();
+    let config_dir = Paths::under(home.path().to_path_buf()).config_dir;
+    std::fs::create_dir_all(&config_dir).unwrap();
+    std::fs::write(
+        config_dir.join("settings.toml"),
+        "[notifications]\nnative = false\n[automation]\nupdates = true\n",
+    )
+    .unwrap();
+    // What tells the daemon that this computer has the app.
+    let app =
+        std::path::Path::new(env!("CARGO_BIN_EXE_locdevd")).with_file_name(if cfg!(windows) {
+            "locdev-app.exe"
+        } else {
+            "locdev-app"
+        });
+    // Never over a built one.
+    let ours = std::fs::File::create_new(&app).is_ok();
+    let config = format!("port = 0\n[updates]\nrepo = \"acme/locdev\"\napi = \"{base}\"\n");
+    let daemon = Daemon::start_with(home, &config).await;
+
+    let mut found = Vec::new();
+    for _ in 0..200 {
+        let Response::Notifications { notifications, .. } = daemon
+            .call(Request::ListNotifications { all: true })
+            .await
+            .unwrap()
+        else {
+            panic!();
+        };
+        found = notifications;
+        if !found.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    if ours {
+        let _ = std::fs::remove_file(&app);
+    }
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].title, "LocDev 98.0.0 is available");
+
+    let Response::Updates(status) = daemon
+        .call(Request::UpdateCheck { refresh: false })
+        .await
+        .unwrap()
+    else {
+        panic!();
+    };
+    assert!(status.release_update);
+    assert!(!status.daemon_update);
+}
+
+/// An update stops the daemon and the next one starts exactly what ran; an
+/// ordinary stop leaves nothing to come back.
+#[tokio::test]
+async fn an_update_brings_back_what_was_running() {
+    use locdev_core::model::{DevServerMode, ProcessState};
+
+    async fn states(daemon: &Daemon) -> Vec<(String, ProcessState, Option<ProcessState>)> {
+        let Response::Projects { projects } = daemon.call(Request::ListProjects).await.unwrap()
+        else {
+            panic!();
+        };
+        let mut out: Vec<_> = projects
+            .into_iter()
+            .map(|p| {
+                (
+                    p.project.name,
+                    p.process.state,
+                    p.dev_process.map(|d| d.state),
+                )
+            })
+            .collect();
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        out
+    }
+
+    let home = tempfile::tempdir().unwrap();
+    let daemon = Daemon::start_in(home).await;
+    let dirs = tempfile::tempdir().unwrap();
+    for (name, auto_start) in [("idle", false), ("paused", true), ("shop", false)] {
+        let path = dirs.path().join(name);
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(
+            path.join("package.json"),
+            r#"{"devDependencies":{"vite":"^7.0.0"},"scripts":{"dev":"vite"}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            path.join("composer.json"),
+            r#"{"require":{"laravel/framework":"^12.0"}}"#,
+        )
+        .unwrap();
+        std::fs::write(path.join("artisan"), "").unwrap();
+        daemon
+            .call(Request::AddProject {
+                path,
+                name: Some(name.into()),
+                command: Some(print_and_wait("up")),
+                port: None,
+                auto_start,
+            })
+            .await
+            .unwrap();
+    }
+    daemon
+        .call(Request::StartProject {
+            name: "shop".into(),
+        })
+        .await
+        .unwrap();
+    // A helper the site doesn't start by itself.
+    daemon
+        .call(Request::SetDevServer {
+            name: "shop".into(),
+            mode: DevServerMode::Manual,
+            command: Some(print_and_wait("helper")),
+            start: true,
+        })
+        .await
+        .unwrap();
+
+    let running = Some(ProcessState::Running);
+    let stopped = locdev_ipc::launcher::stop_for_update(&daemon.paths).await;
+    assert!(stopped.unwrap());
+    let daemon = Daemon::start_in(daemon.stop()).await;
+    let mut now = Vec::new();
+    for _ in 0..400 {
+        now = states(&daemon).await;
+        if now[2].1 == ProcessState::Running && now[2].2 == running {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        (now[2].1, now[2].2),
+        (ProcessState::Running, running),
+        "{now:?}"
+    );
+    assert_ne!(now[0].1, ProcessState::Running, "wasn't running: {now:?}");
+    assert_ne!(
+        now[1].1,
+        ProcessState::Running,
+        "starts with LocDev, but had been stopped: {now:?}"
+    );
+
+    // An ordinary stop: only what starts with LocDev comes back.
+    locdev_ipc::launcher::stop(&daemon.paths).await.unwrap();
+    let daemon = Daemon::start_in(daemon.stop()).await;
+    for _ in 0..400 {
+        now = states(&daemon).await;
+        if now[1].1 == ProcessState::Running {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(now[1].1, ProcessState::Running, "{now:?}");
+    assert_ne!(now[2].1, ProcessState::Running, "{now:?}");
 }
 
 /// Editors are found on PATH and started with their documented arguments,
@@ -5416,7 +5600,10 @@ async fn a_paired_phone_sees_and_controls_the_sites() {
         "two"
     );
     assert_eq!(phone.ask(write("three", version)).await["type"], "error");
-    assert_eq!(phone.ask(Request::Shutdown).await["type"], "error");
+    assert_eq!(
+        phone.ask(Request::Shutdown { resume: false }).await["type"],
+        "error"
+    );
     let data = phone
         .ask(Request::SiteFileData {
             name: "shop".into(),
