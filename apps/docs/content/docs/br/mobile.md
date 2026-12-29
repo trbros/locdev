@@ -37,6 +37,7 @@ Dá para mudar o acesso ou desparear um celular a qualquer momento, e vale na ho
 
 ## No app
 
+- **Demonstração**: antes de parear, toque em **Ver uma demonstração** para conhecer o app com projetos inventados. Ela não usa a rede nem mexe em computador nenhum, e sai sozinha quando você pareia o seu.
 - **Vários computadores**: pareie quantos quiser e troque pelo nome no topo da tela. Todos ficam conectados enquanto o app está aberto.
 - **Conexão**: ao fechar o LocDev ou o daemon, o app mostra na hora que o computador saiu. Quando ele volta, o app se reconecta sozinho. Fechar só o app do LocDev não para os sites.
 - **Terminal**: os shells deste computador, em abas: bash, zsh e fish; no Windows, PowerShell, Prompt de Comando, Git Bash e WSL. O terminal continua aberto se a conexão cair.
@@ -55,6 +56,8 @@ Dá para mudar o acesso ou desparear um celular a qualquer momento, e vale na ho
 - A conexão é criptografada, e o celular confere o certificado do computador com a impressão digital que está no QR.
 - O computador guarda só um hash da chave de cada celular. O celular guarda a chave no cofre do sistema.
 - Cinco códigos errados cancelam o pareamento, e o LocDev avisa quando um celular é pareado.
+
+O que o app guarda e envia está na [privacidade do LocDev Mobile](/mobile-privacy).
 
 ## Se não conectar
 

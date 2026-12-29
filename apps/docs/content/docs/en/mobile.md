@@ -37,6 +37,7 @@ You can change the access or unpair a phone at any time, and it takes effect at 
 
 ## In the app
 
+- **Demo**: before pairing, tap **See a demo** to get to know the app with made-up projects. It doesn't use the network or touch any computer, and goes away by itself when you pair yours.
 - **Several computers**: pair as many as you want and change between them by the name at the top. All of them stay connected while the app is open.
 - **Connection**: when LocDev or the daemon closes, the app shows right away that the computer left. When it returns, the app reconnects by itself. Quitting only the LocDev app doesn't stop the sites.
 - **Terminal**: this computer's shells, in tabs: bash, zsh and fish; on Windows, PowerShell, Command Prompt, Git Bash and WSL. A terminal stays open if the connection drops.
@@ -55,6 +56,8 @@ You can change the access or unpair a phone at any time, and it takes effect at 
 - The connection is encrypted, and the phone checks the computer's certificate against the fingerprint in the QR code.
 - The computer keeps only a hash of each phone's key. The phone keeps the key in the system's secure storage.
 - Five wrong codes cancel the pairing, and LocDev notifies you when a phone is paired.
+
+What the app stores and sends is in [LocDev Mobile privacy](/mobile-privacy).
 
 ## If it doesn't connect
 

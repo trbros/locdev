@@ -670,7 +670,41 @@
 		"contactAction": "{contact}",
 		"contactPending": "The privacy contact will be published after confirmation.",
 		"changes": "This information should be reviewed whenever website hosting, integrations or data flows change.",
-		"sections": "Sections"
+		"sections": "Sections",
+		"mobileLink": "LocDev Mobile privacy"
+	},
+	"MobilePrivacy": {
+		"title": "LocDev Mobile privacy",
+		"body": "The app talks to your computer, not to us. Here is everything it stores, uses and sends.",
+		"sections": "Sections",
+		"updated": "Updated on {date}.",
+		"summaryTitle": "In short",
+		"summaryBody": "LocDev Mobile has no account, ads or tracking, and triooo has no server that receives your data. Projects, files, logs and databases go straight from your computer to the phone, over the local network. On Android, Google's QR code reader sends Google technical metrics, as explained below.",
+		"phoneTitle": "What stays on the phone",
+		"phoneBody": "The key of each paired computer, with its name, system, address and certificate fingerprint, is kept in the system's vault: Keystore on Android, Keychain on iPhone. The app also keeps your preferences and, when you open a file in another editor, the copy of that file until the next one. What the screens show from the computer stays in memory only, while the app is open. So does the demo, which doesn't use the network. On iPhone, the system's own backup may include what the app stores.",
+		"computerTitle": "What goes to your computer",
+		"computerBody": "The connection is encrypted and only works with local network addresses. The phone sends the pairing key, whether it is an iPhone or an Android, and what you do in the app, such as saving a file, typing in the terminal or starting a project. If the computer changes address, the app looks for it among the devices on the same network, without sending the key.",
+		"cameraTitle": "Camera",
+		"cameraBody": "It is used only to read the pairing QR code, when you open that screen. Images are processed on the phone and are neither saved nor sent. Without the permission, you can type the code.",
+		"lockTitle": "Fingerprint and face",
+		"lockBody": "If you turn on the app lock, the phone's system checks the fingerprint, face or PIN. The app only learns whether it worked.",
+		"googleTitle": "QR code reader on Android",
+		"googleBody": "On Android, the QR code is read by Google's ML Kit, inside the phone. Google states that images and results don't leave the device, but that ML Kit sends it diagnostic and usage metrics over HTTPS: device model and system version, app name and version, installation identifiers, and the reader's performance, settings and errors. triooo doesn't receive this data. On iPhone, the reading uses a feature of iOS itself.",
+		"externalTitle": "When something leaves your network",
+		"externalBody": "A README may have images from other sites; to show it, the app downloads those images and the site sees your IP address. Links open in the browser. A file only goes to another app when you choose to send it. GitHub, public links and package updates are used by your computer, with its accounts. In each case, the rules of the service used apply.",
+		"storeTitle": "App stores",
+		"storeBody": "Google Play and the App Store handle installation, payment and reviews under their own policies. They may show triooo usage statistics and, if you allow it on the phone, crash reports. We don't receive your card details.",
+		"eraseTitle": "How to erase it",
+		"eraseBody": "Disconnecting erases the key on the phone and, while connected, on the computer too. On Android, uninstalling the app erases the rest. On iPhone, the system may keep the key after uninstalling: disconnect first. If you lose the phone, remove it in Settings → Phone, in LocDev on the computer. As we don't receive your data, we have no copy to delete.",
+		"childrenTitle": "Children",
+		"childrenBody": "The app is a tool for people who develop software. It isn't directed at children, and we don't knowingly collect their data.",
+		"changesTitle": "Changes",
+		"changesBody": "If the app starts handling data differently, this page changes with it. The date at the end shows the last revision.",
+		"contactTitle": "Contact triooo",
+		"contactBody": "triooo makes LocDev Mobile and is responsible for this policy. Write to us with questions or to exercise your rights over personal data.",
+		"googleLink": "Data collected by ML Kit",
+		"googlePolicy": "Google privacy policy",
+		"contactAction": "Go to contact"
 	},
 	"Terms": {
 		"title": "Terms of use",
@@ -1475,6 +1509,10 @@
 		"privacy": {
 			"title": "Privacy",
 			"description": "What the LocDev site and app store, what they never collect, and who to ask about your data."
+		},
+		"mobile-privacy": {
+			"title": "LocDev Mobile privacy",
+			"description": "What LocDev Mobile stores on the phone, what it sends to your computer, and how it uses the camera, biometrics and local network."
 		},
 		"terms": {
 			"title": "Terms of use",

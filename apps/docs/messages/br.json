@@ -670,7 +670,41 @@
 		"contactAction": "{contact}",
 		"contactPending": "O contato de privacidade será publicado após confirmação.",
 		"changes": "Estas informações devem ser revisadas quando a hospedagem, as integrações ou os fluxos de dados do site mudarem.",
-		"sections": "Seções"
+		"sections": "Seções",
+		"mobileLink": "Privacidade do LocDev Mobile"
+	},
+	"MobilePrivacy": {
+		"title": "Privacidade do LocDev Mobile",
+		"body": "O app fala com o seu computador, não com a gente. Aqui está tudo o que ele guarda, usa e envia.",
+		"sections": "Seções",
+		"updated": "Atualizado em {date}.",
+		"summaryTitle": "Em resumo",
+		"summaryBody": "O LocDev Mobile não tem conta, anúncios nem rastreamento, e a triooo não tem um servidor que receba os seus dados. Projetos, arquivos, logs e bancos de dados vão direto do seu computador para o celular, pela rede local. No Android, o leitor de QR code do Google envia métricas técnicas a ele, como explicamos abaixo.",
+		"phoneTitle": "O que fica no celular",
+		"phoneBody": "A chave de cada computador pareado, com o nome, o sistema, o endereço e a impressão digital do certificado dele, fica no cofre do sistema: Keystore no Android, Keychain no iPhone. O app guarda também as suas preferências e, quando você abre um arquivo em outro editor, a cópia desse arquivo até a próxima. O que as telas mostram do computador fica só na memória, enquanto o app está aberto. A demonstração também: ela não usa a rede. No iPhone, o backup do próprio sistema pode incluir os dados guardados pelo app.",
+		"computerTitle": "O que vai para o seu computador",
+		"computerBody": "A conexão é criptografada e só funciona com endereços da rede local. O celular envia a chave do pareamento, se é um iPhone ou um Android e o que você faz no app, como salvar um arquivo, digitar no terminal ou iniciar um projeto. Se o computador mudar de endereço, o app procura por ele nos aparelhos da mesma rede, sem enviar a chave.",
+		"cameraTitle": "Câmera",
+		"cameraBody": "É usada só para ler o QR code do pareamento, quando você abre essa tela. As imagens são processadas no celular e não são gravadas nem enviadas. Sem a permissão, dá para digitar o código.",
+		"lockTitle": "Digital e rosto",
+		"lockBody": "Se você ligar o bloqueio do app, quem confere a digital, o rosto ou o PIN é o sistema do celular. O app recebe apenas se deu certo.",
+		"googleTitle": "Leitor de QR code no Android",
+		"googleBody": "No Android, o QR code é lido pelo ML Kit, do Google, dentro do celular. O Google informa que as imagens e o resultado não saem do aparelho, mas que o ML Kit envia a ele, por HTTPS, métricas de diagnóstico e uso: modelo e versão do sistema, nome e versão do app, identificadores da instalação, desempenho, configuração e erros do leitor. A triooo não recebe esses dados. No iPhone, a leitura usa um recurso do próprio iOS.",
+		"externalTitle": "Quando algo sai da sua rede",
+		"externalBody": "Um README pode ter imagens de outros sites; ao mostrá-lo, o app baixa essas imagens e o site vê o seu endereço IP. Links abrem no navegador. Um arquivo só vai para outro app quando você escolhe enviá-lo. O GitHub, os links públicos e as atualizações de pacotes são usados pelo seu computador, com as contas dele. Em cada caso valem as regras do serviço usado.",
+		"storeTitle": "Lojas de aplicativos",
+		"storeBody": "A Google Play e a App Store tratam a instalação, o pagamento e as avaliações sob as próprias políticas. Elas podem mostrar à triooo estatísticas de uso e, se você permitir no celular, relatórios de falhas. Não recebemos os dados do seu cartão.",
+		"eraseTitle": "Como apagar",
+		"eraseBody": "Desconectar apaga a chave no celular e, com conexão, também no computador. No Android, desinstalar o app apaga o resto. No iPhone, o sistema pode manter a chave depois da desinstalação: desconecte antes. Se perder o celular, remova-o em Configurações → Celular, no LocDev do computador. Como não recebemos os seus dados, não temos cópia para apagar.",
+		"childrenTitle": "Crianças",
+		"childrenBody": "O app é uma ferramenta para quem desenvolve software. Ele não é dirigido a crianças, e não coletamos dados delas de propósito.",
+		"changesTitle": "Mudanças",
+		"changesBody": "Se o app passar a tratar dados de outro jeito, esta página muda junto. A data no fim mostra a última revisão.",
+		"contactTitle": "Fale com a triooo",
+		"contactBody": "A triooo faz o LocDev Mobile e responde por esta política. Escreva para tirar dúvidas ou exercer os seus direitos sobre dados pessoais.",
+		"googleLink": "Dados coletados pelo ML Kit",
+		"googlePolicy": "Privacidade no Google",
+		"contactAction": "Ir para o contato"
 	},
 	"Terms": {
 		"title": "Termos de uso",
@@ -1475,6 +1509,10 @@
 		"privacy": {
 			"title": "Privacidade",
 			"description": "O que o site e o app do LocDev guardam, o que nunca coletam e como falar sobre seus dados."
+		},
+		"mobile-privacy": {
+			"title": "Privacidade do LocDev Mobile",
+			"description": "O que o LocDev Mobile guarda no celular, o que envia ao seu computador e como usa câmera, biometria e rede local."
 		},
 		"terms": {
 			"title": "Termos de uso",

@@ -37,6 +37,7 @@ Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efec
 
 ## En la app
 
+- **Demostración**: antes de emparejar, toca **Ver una demostración** para conocer la app con proyectos inventados. No usa la red ni toca ningún equipo, y se va sola cuando emparejas el tuyo.
 - **Varios equipos**: empareja los que quieras y cambia entre ellos con el nombre de la parte superior. Todos siguen conectados mientras la app está abierta.
 - **Conexión**: al cerrar LocDev o el daemon, la app muestra al instante que el equipo se fue. Cuando vuelve, la app se reconecta sola. Cerrar solo la app de LocDev no detiene los sitios.
 - **Terminal**: los shells de este equipo, en pestañas: bash, zsh y fish; en Windows, PowerShell, Símbolo del sistema, Git Bash y WSL. La terminal sigue abierta si se cae la conexión.
@@ -55,6 +56,8 @@ Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efec
 - La conexión está cifrada, y el móvil comprueba el certificado del equipo con la huella que lleva el QR.
 - El equipo guarda solo un hash de la clave de cada móvil. El móvil guarda la clave en el almacén seguro del sistema.
 - Cinco códigos erróneos cancelan el emparejamiento, y LocDev te avisa cuando se empareja un móvil.
+
+Lo que la app guarda y envía está en la [privacidad de LocDev Mobile](/mobile-privacy).
 
 ## Si no se conecta
 
