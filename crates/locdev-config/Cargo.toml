@@ -8,11 +8,11 @@ license.workspace = true
 jsonc-parser = { version = "0.34", features = ["cst", "serde_json", "preserve_order"] }
 locdev-core.workspace = true
 locdev-deps = { path = "../locdev-deps" }
-oxc_allocator = "0.160"
-oxc_ast = "0.160"
-oxc_parser = "0.160"
-oxc_span = "0.160"
-quick-xml = "0.42"
+oxc_allocator = "0.163"
+oxc_ast = "0.163"
+oxc_parser = "0.163"
+oxc_span = "0.163"
+quick-xml = "0.43"
 serde.workspace = true
 serde_json.workspace = true
 serde_norway = "0.9"

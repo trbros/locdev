@@ -99,6 +99,20 @@ fn js_finds_the_config_through_constants_arrows_and_module_exports() {
 }
 
 #[test]
+fn js_never_repeats_a_key_that_is_a_method_or_a_getter() {
+    for text in [
+        "export default { server() { return {} } }\n",
+        "export default { get server() { return {} } }\n",
+    ] {
+        let read = js::read(text, "vite.config.js", &["server.port"]).unwrap();
+        let state = &read.values[0].1;
+        assert!(matches!(state, OptionState::Code { .. }), "{state:?}");
+        let error = js::set(text, "vite.config.js", "server.port", &json!(1)).unwrap_err();
+        assert!(error.contains("computed in code"), "{error}");
+    }
+}
+
+#[test]
 fn js_refuses_what_it_cant_read() {
     assert!(js::read("export default makeConfig()\n", "vite.config.js", &[]).is_err());
     assert!(

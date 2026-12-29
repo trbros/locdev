@@ -21,7 +21,7 @@
 		"@fontsource-variable/instrument-sans": "^5.3.1",
 		"@fontsource-variable/jetbrains-mono": "^5.3.1",
 		"@next/third-parties": "^16.5.3",
-		"@triooo/named-routes": "^1.1.0",
+		"@triooo/named-routes": "^2.2.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"cmdk": "^1.1.1",
@@ -36,7 +36,7 @@
 		"react-markdown": "^10.1.0",
 		"remark-gfm": "^4.0.1",
 		"server-only": "^0.0.1",
-		"shiki": "^4.6.1",
+		"shiki": "^4.7.0",
 		"tailwind-merge": "^3.7.3"
 	},
 	"devDependencies": {
