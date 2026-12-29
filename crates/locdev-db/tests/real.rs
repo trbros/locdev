@@ -1,5 +1,5 @@
-//! The drivers against real databases: SQLite always; PostgreSQL and
-//! Redis from this machine's binaries with `-- --ignored`.
+//! The drivers against real databases: SQLite always; PostgreSQL,
+//! MySQL and Redis from this machine's binaries with `-- --ignored`.
 
 use locdev_core::db::{DbConnection, DbEngine, DbFilter};
 use locdev_db::{Resolved, open};
@@ -199,6 +199,66 @@ async fn postgres_end_to_end() {
     assert!(c.databases().await.unwrap().contains(&"shop".to_string()));
     let _ = server.kill();
     let _ = server.wait();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "needs a system MySQL 8 (`mysqld`)"]
+async fn mysql_copy_keeps_the_values() {
+    use std::process::{Command, Stdio};
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let mysqld = || {
+        let mut command = Command::new("mysqld");
+        command
+            .args(["--no-defaults", "--user=root"])
+            .arg(format!("--datadir={}", data.display()))
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        command
+    };
+    let made = mysqld().arg("--initialize-insecure").status().unwrap();
+    assert!(made.success());
+    let port = free_port();
+    let mut server = mysqld()
+        .args([
+            "--bind-address=127.0.0.1",
+            "--mysqlx=OFF",
+            "--secure-file-priv=",
+        ])
+        .arg(format!("--port={port}"))
+        .arg(format!("--socket={}", dir.path().join("s").display()))
+        .spawn()
+        .unwrap();
+    let mut r = conn(DbEngine::Mysql, Some(port), Some("shop"), None);
+    r.public.username = Some("root".into());
+    let mut created = locdev_db::create_database(&r, "shop").await;
+    for _ in 0..200 {
+        if created.is_ok() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        created = locdev_db::create_database(&r, "shop").await;
+    }
+    created.unwrap();
+    let mut c = open(&r, None).await.unwrap();
+    c.query("CREATE TABLE t (n INT, made TIMESTAMP DEFAULT CURRENT_TIMESTAMP, twice INT AS (n * 2) STORED)")
+        .await
+        .unwrap();
+    c.query("INSERT INTO t (n, made) VALUES (7, '2020-01-02 03:04:05')")
+        .await
+        .unwrap();
+    locdev_db::copy::copy_database(&r, "shop_x").await.unwrap();
+    r.public.database = Some("shop_x".into());
+    let mut c = open(&r, None).await.unwrap();
+    let rows = c
+        .query("SELECT CONCAT(n, ' ', twice, ' ', made) AS v FROM t")
+        .await
+        .unwrap();
+    let _ = server.kill();
+    let _ = server.wait();
+    let rows = format!("{rows:?}");
+    assert!(rows.contains("7 14 2020-01-02 03:04:05"), "{rows}");
 }
 
 #[cfg(unix)]

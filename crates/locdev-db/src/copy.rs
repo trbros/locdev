@@ -105,10 +105,11 @@ async fn copy_mysql(from: &Resolved, name: &str, to: &str) -> Result<Vec<String>
             .map_err(my_err)?;
         let Some((_, create)) = made else { continue };
         write.query_drop(create).await.map_err(my_err)?;
-        // Generated columns can't be written.
+        // Generated columns can't be written. MySQL 8 marks a column that only
+        // has a default as DEFAULT_GENERATED, and that one has to be copied.
         let columns: Vec<String> = read
             .exec(
-                "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND EXTRA NOT LIKE '%GENERATED%' ORDER BY ORDINAL_POSITION",
+                "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND EXTRA NOT LIKE '% GENERATED%' ORDER BY ORDINAL_POSITION",
                 (name, table),
             )
             .await
