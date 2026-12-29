@@ -23,10 +23,10 @@ The code is good for one phone and five minutes. After that the app comes back b
 
 ## What the phone may do
 
-| Access | What it includes                                                                                           |
-| ------ | ---------------------------------------------------------------------------------------------------------- |
-| Normal | projects, services, logs, requests, captured emails, start, stop, restart, share on the local network      |
-| Full   | all of that, plus files, a terminal, databases, processes, package updates, Git, public links and webhooks |
+| Access | What it includes                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal | projects, services, logs, requests, captured emails, start, stop, restart, share on the local network                                                               |
+| Full   | all of that, plus files, a terminal, databases, processes, package updates, Git, GitHub, errors in the code, service backups, the doctor, public links and webhooks |
 
 ![A paired phone and its access](screenshot:phone)
 
@@ -40,7 +40,13 @@ You can change the access or unpair a phone at any time, and it takes effect at 
 - **Several computers**: pair as many as you want and change between them by the name at the top. All of them stay connected while the app is open.
 - **Connection**: when LocDev or the daemon closes, the app shows right away that the computer left. When it returns, the app reconnects by itself. Quitting only the LocDev app doesn't stop the sites.
 - **Terminal**: this computer's shells, in tabs: bash, zsh and fish; on Windows, PowerShell, Command Prompt, Git Bash and WSL. A terminal stays open if the connection drops.
+- **Files**: the list shows each file's type, size and date, sorted by name, date or size. The path at the top goes back to any folder. Images (PNG, JPEG, GIF, WebP, BMP, ICO and SVG) open with zoom. Markdown opens ready to read, with images, tables and colored code, and the pencil switches to its text. Files the app doesn't show, such as PDF, can be sent to another app on the phone, up to 5 MB.
 - **Editor**: colors for each language and framework, detected from the file's name and contents. On Android you can open the file with another installed editor. It gets the same bytes the computer has, and what you save there goes back the same way, even after you leave the page; if the computer is out of reach, it goes when the connection returns. The app says when the computer has it. If the file changed on the computer meanwhile, nothing is overwritten: your version waits in the app's editor.
+- **Debug Center**: the errors of your projects, repeats together, with the request and the stack trace. Tap a line of the stack to open the file where the error is.
+- **GitHub**: the repository's Actions, pull requests and issues, with the account connected on the computer. You can re-run what failed or cancel a run.
+- **Service backups**: back up the data of a database or cache, or restore one. The service stops for a moment during the copy.
+- **Doctor**: the same checks as `locdev doctor`: DNS, HTTPS, ports, permissions and runtimes.
+- **About**: in Settings, shows the version of the phone app and those of the app, daemon and CLI on the connected computer.
 - **Lock**: in Settings → Security, the app asks for your fingerprint, face or phone PIN.
 
 ## How it's protected

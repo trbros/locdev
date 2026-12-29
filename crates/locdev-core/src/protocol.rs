@@ -59,7 +59,12 @@ pub enum Request {
     /// Sent on focus changes and every few seconds; it expires on its own.
     ClientPresence {
         focused: bool,
+        /// The app's own version, for `Versions`.
+        #[serde(default)]
+        version: Option<String>,
     },
+    /// The versions of LocDev on this computer.
+    Versions,
 
     // New projects (`locdev-scaffold`): the catalog, the tools it needs,
     // the plan shown before running, and the terminal that runs it.
@@ -959,6 +964,11 @@ pub enum Request {
         name: String,
         path: String,
     },
+    /// Any file up to 5 MB, not only text: the images the phone shows.
+    SiteFileData {
+        name: String,
+        path: String,
+    },
     /// Files of the site whose path has `query`, without installed packages.
     SiteFileFind {
         name: String,
@@ -1481,6 +1491,18 @@ pub enum Response {
         files: Vec<crate::mobile::SiteFile>,
     },
     SiteFile(crate::mobile::SiteFileText),
+    SiteFileData {
+        base64: String,
+        /// The same as `SiteFileText`'s.
+        version: String,
+    },
+    Versions {
+        daemon: String,
+        /// `None` until a LocDev window opens.
+        app: Option<String>,
+        /// `None` when there is no `locdev` command.
+        cli: Option<String>,
+    },
     Shells {
         shells: Vec<crate::scaffold::Shell>,
     },

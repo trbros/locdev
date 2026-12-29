@@ -1086,7 +1086,7 @@ export type Request =
   | { type: "status" }
   | { type: "shutdown" }
   /** Whether a LocDev window is in front; the daemon then leaves notifications to the app's toasts. */
-  | { type: "client_presence"; focused: boolean }
+  | { type: "client_presence"; focused: boolean; version: string | null }
   | { type: "list_starters" }
   | { type: "list_tools" }
   | { type: "install_tool"; id: string }

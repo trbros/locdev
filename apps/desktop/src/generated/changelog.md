@@ -56,7 +56,9 @@ App 0.23.0 with daemon and CLI 0.22.0.
   local network, encrypted, and shows, starts and stops projects. It keeps
   several computers and reconnects by itself when LocDev starts. With full
   access it also has a terminal with the computer's shells, a code editor,
-  databases, processes, package updates, Git, public links and webhooks.
+  previews of images and Markdown, databases, processes, package updates, Git,
+  GitHub, the Debug Center's errors, service backups, the doctor, public links
+  and webhooks.
   Off until you turn it on, in Settings → Phone or `locdev mobile`.
 - **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code and other agents see
   your sites, errors, emails, webhooks and database rows, without secrets or

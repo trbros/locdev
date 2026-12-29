@@ -5389,6 +5389,25 @@ async fn a_paired_phone_sees_and_controls_the_sites() {
     );
     assert_eq!(phone.ask(write("three", version)).await["type"], "error");
     assert_eq!(phone.ask(Request::Shutdown).await["type"], "error");
+    let data = phone
+        .ask(Request::SiteFileData {
+            name: "shop".into(),
+            path: "notes.txt".into(),
+        })
+        .await;
+    assert_eq!(data["base64"], "dHdv");
+    assert_eq!(data["version"], saved["version"]);
+
+    // What the About page of the phone tells.
+    let versions = phone.ask(Request::Versions).await;
+    assert_eq!(versions["daemon"], locdev_core::VERSION);
+    assert!(versions["app"].is_null());
+    let opened = Request::ClientPresence {
+        focused: false,
+        version: Some("1.2.3".into()),
+    };
+    daemon.call(opened).await.unwrap();
+    assert_eq!(phone.ask(Request::Versions).await["app"], "1.2.3");
 
     // A terminal's output comes by itself, soon after each key.
     let shells = phone.ask(Request::ListShells).await;
