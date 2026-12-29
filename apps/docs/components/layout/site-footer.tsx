@@ -62,6 +62,7 @@ export async function SiteFooter() {
 			id: "legal",
 			links: [
 				["/privacy", nav("privacy")],
+				["/terms", nav("terms")],
 				["/license", nav("license")],
 				...(siteInformation.securityContact
 					? [["/security", nav("security")]]

@@ -47,7 +47,7 @@ Na Vercel, use Root Directory `apps/docs` com acesso a arquivos fora dela: `next
 
 As configurações de hospedagem e contato são `SITE_HOSTING_PROVIDER`, `SITE_PRIVACY_CONTACT_URL`, `SITE_SECURITY_REPORT_URL` e `SITE_SECURITY_REPORTING_CONFIRMED`. O relato de segurança exige contato válido e confirmação explícita; sem isso, a rota não fica disponível nem aparece no sitemap. `SITE_HOSTING_LOG_RETENTION` é opcional e deve descrever o comportamento verificado da hospedagem. Não invente prazos de retenção.
 
-`/about`, `/support`, `/privacy`, `/security`, `/contribute` e `/donate` trazem informações públicas do projeto. O apoio é um convite à comunidade; o site não processa doações. Downloads dependem de arquivos realmente publicados. Afirmações do comparativo precisam corresponder às evidências no repositório (`pnpm check:comparison`).
+`/about`, `/support`, `/privacy`, `/terms`, `/security`, `/contribute` e `/donate` trazem informações públicas do projeto. O apoio é um convite à comunidade; o site não processa doações. Downloads dependem de arquivos realmente publicados. Afirmações do comparativo precisam corresponder às evidências no repositório (`pnpm check:comparison`).
 
 ## Manutenção da documentação
 

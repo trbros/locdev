@@ -25,6 +25,7 @@
 		"about": "About",
 		"support": "Support",
 		"privacy": "Privacy",
+		"terms": "Terms of use",
 		"faq": "Frequently asked questions",
 		"compare": "Compare",
 		"install": "Install",
@@ -670,6 +671,41 @@
 		"contactPending": "The privacy contact will be published after confirmation.",
 		"changes": "This information should be reviewed whenever website hosting, integrations or data flows change.",
 		"sections": "Sections"
+	},
+	"Terms": {
+		"title": "Terms of use",
+		"body": "What applies when you use LocDev and this site. The software's license is still Apache 2.0.",
+		"sections": "Sections",
+		"updated": "Updated on {date}.",
+		"scopeTitle": "What these terms cover",
+		"scopeBody": "They cover this site, LocDev for the computer (app, CLI and daemon) and LocDev Mobile. All of them are made and maintained by triooo. By using them, you agree to these terms; if you don't agree, don't use them.",
+		"licenseTitle": "The software license comes first",
+		"licenseBody": "The desktop app, the CLI and the daemon are distributed under the Apache License 2.0, which lets you use, modify and redistribute them, including in commercial work. Nothing in these terms reduces those rights. If there is a conflict about that software, the license prevails.",
+		"licenseLink": "Read the license",
+		"mobileTitle": "LocDev Mobile",
+		"mobileBody": "You may install and use LocDev Mobile on your own devices, for personal or professional use. The Apache License 2.0 of LocDev for the computer doesn't extend to the phone app. When you get it from an app store, the store's rules also apply, including those on payment and refunds. Full access gives the phone the same power as your terminal: pair only devices of your own and remove any you lose.",
+		"useTitle": "What is up to you",
+		"useBody": "LocDev runs commands, changes files and databases, and can publish a project on the internet when you ask it to. It is up to you to have permission to use the projects, accounts and computers involved, keep backups of what matters, look after your passwords and keys, and check what you confirm on screen. LocDev is a development tool, not production hosting.",
+		"useLink": "Learn about LocDev's security",
+		"thirdTitle": "Third-party services and software",
+		"thirdBody": "LocDev can download runtimes and packages, and connect to services such as GitHub and tunnel or storage providers. Each has its own terms, prices and licenses, and your relationship is with them when you use them. triooo doesn't control these services and isn't responsible for their availability.",
+		"siteTitle": "Using this site",
+		"siteBody": "You may browse, share links and quote the text. Don't try to overload the site, get around its security or use it to distribute malicious code. How the site handles data is on the privacy page.",
+		"siteLink": "See the privacy page",
+		"brandTitle": "Name and brand",
+		"brandBody": "The Apache License 2.0 doesn't grant the use of trademarks. You may say that you use LocDev or that your project works with it. Don't use the name or logo of LocDev or triooo in a way that suggests a partnership, an endorsement, or that a modified version is the official one.",
+		"priceTitle": "Price and support",
+		"priceBody": "LocDev for the computer is free. Financial support is voluntary, takes place on external services under their rules, and doesn't entitle you to features or response times.",
+		"priceLink": "Ways to support",
+		"warrantyTitle": "Warranties and liability",
+		"warrantyBody": "LocDev and this site are provided as they are, with no guarantee that they work without faults or suit a particular purpose. As far as the law allows, triooo isn't liable for losses caused by using them or being unable to use them, such as lost data or interrupted work. This doesn't remove liability or consumer rights that the law doesn't allow to be excluded.",
+		"changesTitle": "Changes",
+		"changesBody": "LocDev, the site and these terms may change. The date at the end of the page shows the last revision. A new version applies from its publication, to use made after it.",
+		"lawTitle": "Governing law",
+		"lawBody": "The laws of Brazil apply. If you are a consumer, you may go to the courts where you live, and you keep the mandatory protections of the law of that place.",
+		"contactTitle": "Talk to triooo",
+		"contactBody": "Do you have a question about these terms? Write to triooo through the contact page.",
+		"contactLink": "Go to contact"
 	},
 	"SecurityReporting": {
 		"prepareBody": "Gather the details that help maintainers understand and reproduce the problem.",
@@ -1439,6 +1475,10 @@
 		"privacy": {
 			"title": "Privacy",
 			"description": "What the LocDev site and app store, what they never collect, and who to ask about your data."
+		},
+		"terms": {
+			"title": "Terms of use",
+			"description": "The conditions for using LocDev, LocDev Mobile and this site: license, responsibilities, brand, warranties and governing law."
 		},
 		"security": {
 			"title": "Security: report a vulnerability",

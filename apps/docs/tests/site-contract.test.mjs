@@ -23,6 +23,7 @@ test("all translated App Router pages exist", () => {
 		"support/page.tsx",
 		"faq/page.tsx",
 		"privacy/page.tsx",
+		"terms/page.tsx",
 		"security/page.tsx",
 		"docs/page.tsx",
 		"license/page.tsx",
