@@ -76,7 +76,7 @@ audit = "daily"            # off, manual, 6h, 12h, daily, weekly
 concurrency = 2            # jobs ao mesmo tempo
 requests_per_second = 8    # requisições aos registros, somando todos os jobs
 definitions = true         # verificação diária das definições de frameworks
-updates = true             # aviso diário de nova release do LocDev (nada é instalado)
+updates = true             # aviso do sistema sobre nova release do LocDev (nada é instalado)
 
 [observe]
 enabled = true             # Debug Center: coletar eventos dos sites

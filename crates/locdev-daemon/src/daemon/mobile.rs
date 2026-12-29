@@ -295,7 +295,7 @@ fn watching(request: &Request) -> bool {
 fn reserved(request: &Request) -> bool {
     matches!(
         request,
-        Request::Shutdown
+        Request::Shutdown { .. }
             | Request::ClientPresence { .. }
             | Request::SetPassword { .. }
             | Request::SetSecurityOptions { .. }

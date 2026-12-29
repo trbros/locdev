@@ -765,17 +765,38 @@ await step("deploy platforms: connect, linked project, deploy, roll back, logs",
   await page.getByText('Running "vercel build"').waitFor({ timeout: 3000 });
   await press("Escape");
 });
-await step("updates: install with progress, restart prompt, earlier version", async () => {
+await step("updates: from Settings, with progress and a restart, earlier versions", async () => {
   await press("Control+Comma");
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Updates" }).click();
   await page.getByText(/LocDev \d+\.\d+\.\d+ is available/).waitFor({ timeout: 3000 });
-  await page
-    .getByRole("button", { name: /^Install \d/ })
-    .first()
-    .click();
-  await page.getByText("Restart LocDev").waitFor({ timeout: 6000 });
   await page.getByRole("button", { name: "Go back to this version" }).first().waitFor({ timeout: 3000 });
   await page.getByText("this app ships").waitFor({ state: "detached", timeout: 1000 });
+  await page.getByRole("button", { name: /^Update to \d/ }).click();
+  await page.getByText("Downloading and checking the signature…").waitFor({ timeout: 2000 });
+  await page.getByText("Stopping the sites and the daemon…").waitFor({ timeout: 6000 });
+  // LocDev opens again (here, the page loads again).
+  await page.getByRole("dialog").waitFor({ state: "detached", timeout: 8000 });
+});
+await step("updates: offered when LocDev opens; a failed one can be tried again", async () => {
+  const other = await browser.newPage();
+  await other.goto("http://localhost:1431/?lang=en&update=fail");
+  const offer = other.getByText(/^LocDev \d+\.\d+\.\d+ is available$/);
+  await offer.waitFor({ timeout: 8000 });
+  await other.getByText("Your running sites stop during the update").waitFor({ timeout: 1000 });
+  await other.getByRole("button", { name: "Update now" }).click();
+  const dialog = other.getByRole("dialog");
+  await dialog.getByText(/^Updating to LocDev/).waitFor({ timeout: 2000 });
+  await other.keyboard.press("Escape");
+  await dialog.getByText("Installing…").waitFor({ timeout: 6000 });
+  await dialog.getByText("the password was not given").waitFor({ timeout: 4000 });
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await dialog.getByText("Downloading and checking the signature…").waitFor({ timeout: 2000 });
+  await dialog.getByRole("button", { name: "Close" }).click({ timeout: 8000 });
+  await dialog.waitFor({ state: "detached", timeout: 2000 });
+  await other.reload();
+  await other.getByRole("button", { name: "Later" }).click({ timeout: 8000 });
+  await offer.waitFor({ state: "detached", timeout: 2000 });
+  await other.close();
 });
 await step("shortcuts: rebind one, it fires, conflicts are caught, defaults come back", async () => {
   await press("Control+Comma");

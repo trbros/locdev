@@ -328,14 +328,11 @@ fn show(title: &str, body: &str, opens: Opens) -> bool {
     }
 }
 
-/// Opens the desktop app (next to this daemon in every package, and in a
-/// development build) on `opens`; a running app gets the argument through its
-/// single-instance handoff.
-#[cfg_attr(not(all(unix, not(target_os = "macos"))), allow(dead_code))]
-fn open_app(opens: Opens) {
-    // `locdev-app` in the packages, `locdev-desktop` in a development build.
+/// The desktop app, next to this daemon: `locdev-app` in the packages,
+/// `locdev-desktop` in a development build.
+pub fn desktop_app() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok();
-    let Some(app) = ["locdev-app", "locdev-desktop"]
+    ["locdev-app", "locdev-desktop"]
         .iter()
         .filter_map(|name| {
             let file = if cfg!(windows) {
@@ -346,7 +343,13 @@ fn open_app(opens: Opens) {
             exe.as_ref().map(|exe| exe.with_file_name(file))
         })
         .find(|app| app.is_file())
-    else {
+}
+
+/// Opens the desktop app on `opens`; a running app gets the argument through
+/// its single-instance handoff.
+#[cfg_attr(not(all(unix, not(target_os = "macos"))), allow(dead_code))]
+fn open_app(opens: Opens) {
+    let Some(app) = desktop_app() else {
         debug!("no desktop app next to the daemon; the notification can't open it");
         return;
     };

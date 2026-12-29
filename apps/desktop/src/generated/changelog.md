@@ -17,6 +17,24 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [0.24.0] - 2026-12-29
+
+App 0.24.0 with daemon and CLI 0.23.0.
+
+### Added
+
+- **A system notification when a new version is out**, even with the app
+  closed, and also for releases that only change the app.
+- **Update now**: the notice shown when LocDev opens updates in one click. It
+  downloads the new version with your sites up, stops the sites and the
+  daemon, installs, opens LocDev again and starts exactly what was running.
+  If the installation fails, everything comes back on the version you had.
+
+### Changed
+
+- LocDev looks for new versions every time it opens and every 6 hours,
+  instead of once a day.
+
 ## [0.23.0] - 2026-12-29
 
 App 0.23.0 with daemon and CLI 0.22.0.

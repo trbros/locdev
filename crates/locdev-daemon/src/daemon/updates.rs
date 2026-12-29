@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use locdev_core::deps::{JobKind, NotificationCategory, NotificationLink, Severity};
 use locdev_core::model::now_ms;
 use locdev_core::protocol::{Request, Response};
-use locdev_core::update::{UpdateStatus, is_newer};
+use locdev_core::update::{UpdateStatus, is_newer, tag_version};
 use locdev_core::{AppError, ErrorCode};
 use locdev_github::releases;
 use tracing::info;
@@ -19,8 +19,11 @@ use crate::notify::New;
 const API: &str = "https://api.github.com";
 /// Answers are reused this long unless a refresh is asked for.
 const FRESH_MS: u64 = 6 * 3_600_000;
-/// Between automatic checks.
-const DAILY_MS: u64 = 24 * 3_600_000;
+/// Between automatic checks, and after one that failed (no network yet).
+const EVERY_MS: u64 = 6 * 3_600_000;
+const RETRY_MS: u64 = 2 * 3_600_000;
+/// The release this daemon was built for (see `build.rs`).
+const RELEASE: Option<&str> = option_env!("LOCDEV_RELEASE");
 
 #[derive(Default)]
 pub(super) struct UpdatesState {
@@ -75,6 +78,7 @@ impl Daemon {
             latest: None,
             releases: Vec::new(),
             daemon_update: false,
+            release_update: false,
             checked_at: None,
             error: None,
         }
@@ -115,6 +119,10 @@ impl Daemon {
                     .as_ref()
                     .and_then(|r| r.daemon.as_deref())
                     .is_some_and(|v| is_newer(v, &status.daemon));
+                status.release_update = status.latest.as_ref().is_some_and(|r| {
+                    let version = r.app.as_deref().unwrap_or(&r.tag);
+                    RELEASE.is_some_and(|current| is_newer(version, current))
+                });
                 status.releases = list;
                 status.error = None;
             }
@@ -124,7 +132,12 @@ impl Daemon {
         Ok(status)
     }
 
-    /// The daily job: a notification when a newer release is out (once per
+    /// Whether the desktop app is on this computer, not only the CLI.
+    fn has_app(&self) -> bool {
+        self.app_version.lock().unwrap().is_some() || crate::notify::desktop_app().is_some()
+    }
+
+    /// The scheduled job: a notification when a newer release is out (once per
     /// release; nothing is installed).
     pub(super) async fn run_update_check(&self) -> Result<String, AppError> {
         let status = self.update_check(true).await?;
@@ -134,18 +147,22 @@ impl Daemon {
         let Some(latest) = &status.latest else {
             return Ok("no published release yet".into());
         };
-        // Only the daemon/CLI is compared here: the app checks its own
-        // version through its updater and says so itself.
-        if status.daemon_update {
+        // Without the app, a release that only changes the app is no news.
+        let app = self.has_app();
+        if status.daemon_update || (app && status.release_update) {
             self.notify(New {
                 category: NotificationCategory::Update,
                 severity: Severity::Info,
-                title: format!("LocDev {} is available", latest.tag),
-                body: format!(
-                    "This daemon and CLI are {}; the release ships {}.",
-                    status.daemon,
-                    latest.daemon.as_deref().unwrap_or("?")
-                ),
+                title: format!("LocDev {} is available", tag_version(&latest.tag)),
+                body: if app {
+                    "Open LocDev to update. Your running sites stop during the update and start again after it.".into()
+                } else {
+                    format!(
+                        "This daemon and CLI are {}; the release ships {}.",
+                        status.daemon,
+                        latest.daemon.as_deref().unwrap_or("?")
+                    )
+                },
                 project: None,
                 link: Some(NotificationLink {
                     view: "settings".into(),
@@ -160,21 +177,18 @@ impl Daemon {
         Ok(format!("up to date ({})", latest.tag))
     }
 
-    /// Once a day, unless offline or turned off.
+    /// Every few hours, unless offline or turned off.
     pub(super) fn schedule_updates(&self) {
         let settings = self.settings.get();
         if settings.network.offline || !settings.automation.updates {
             return;
         }
-        let last = self
-            .updates
-            .last
-            .lock()
-            .unwrap()
-            .as_ref()
-            .and_then(|s| s.checked_at)
-            .unwrap_or(0);
-        if now_ms().saturating_sub(last) < DAILY_MS {
+        let (last, every) = match self.updates.last.lock().unwrap().as_ref() {
+            Some(s) if s.error.is_some() => (s.checked_at.unwrap_or(0), RETRY_MS),
+            Some(s) => (s.checked_at.unwrap_or(0), EVERY_MS),
+            None => (0, EVERY_MS),
+        };
+        if now_ms().saturating_sub(last) < every {
             return;
         }
         self.jobs.enqueue(JobSpec {

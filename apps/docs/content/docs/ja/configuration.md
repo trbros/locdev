@@ -76,7 +76,7 @@ audit = "daily"            # off、manual、6h、12h、daily、weekly
 concurrency = 2            # 同時に実行するジョブ数
 requests_per_second = 8    # すべてのジョブを合わせたレジストリへのリクエスト数
 definitions = true         # フレームワーク定義の毎日のチェック
-updates = true             # LocDev の新しいリリースを毎日通知(何もインストールしない)
+updates = true             # LocDev の新しいリリースをシステム通知で知らせる(何もインストールしない)
 
 [observe]
 enabled = true             # Debug Center: サイトのイベントを収集

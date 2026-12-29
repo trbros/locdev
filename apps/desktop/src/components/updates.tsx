@@ -1,6 +1,7 @@
 import { ArrowDownToLine, ExternalLink, RefreshCw, RotateCcw } from "lucide-react";
 import { useState } from "react";
 
+import { PASSWORD, REASON, SITES } from "@/components/app-update";
 import { Fact, Section } from "@/components/page";
 import { Led } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -12,28 +13,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppInfo, useDaemonControl, useSettings, useStatus } from "@/hooks/use-daemon";
-import { useAppInstall, useAppRestart, useAppUpdate, useReleases, useReleasesRefresh } from "@/hooks/use-updates";
+import { useAppUpdate, useReleases, useReleasesRefresh } from "@/hooks/use-updates";
 import { usePrefs } from "@/lib/prefs";
 import { isNewer } from "@/lib/protocol";
-import type { AppUpdateProgress, ReleaseInfo } from "@/lib/protocol";
+import type { ReleaseInfo } from "@/lib/protocol";
 import { copyText, openInBrowser } from "@/lib/system";
+import { useUi } from "@/lib/ui-state";
 import { t } from "@/lib/i18n";
 import { SwitchField } from "@/components/ui/switch-field";
 
 const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString() : null);
-
-const PASSWORD = t("Installing asks for your password: the new package goes in like the one you installed.");
-
-/** Why this copy can't replace itself (codes from the shell). */
-const REASON: Record<string, string> = {
-  development_build: t("This is a development build; updates are for installed copies."),
-  unknown_install: t(
-    "This copy wasn't installed from LocDev's package or AppImage: download the new version from the release page.",
-  ),
-};
 
 function Toggle({
   checked,
@@ -62,19 +53,6 @@ function Toggle({
   );
 }
 
-function InstallProgress({ progress }: { progress: AppUpdateProgress | null }) {
-  const percent = progress?.total ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100)) : null;
-  return (
-    <div className="mt-3">
-      <div className="flex justify-between text-[13px] text-muted-foreground">
-        <span>{progress?.done ? t("Installing…") : t("Downloading and checking the signature…")}</span>
-        {percent !== null && !progress?.done && <span className="font-mono tabular-nums">{percent}%</span>}
-      </div>
-      <Progress value={progress?.done ? null : percent} className="mt-2 **:data-[slot=progress-indicator]:bg-ember" />
-    </div>
-  );
-}
-
 /** The release notes as written (Markdown shown as plain text). */
 function Notes({ text }: { text: string }) {
   return (
@@ -87,26 +65,11 @@ function Notes({ text }: { text: string }) {
   );
 }
 
-function RestartPrompt({ version }: { version: string }) {
-  const restart = useAppRestart();
-  return (
-    <div className="mt-3 rounded-lg border border-ember/40 bg-ember/6 p-3">
-      <p className="text-sm">{t("LocDev {version} is installed.", { version })}</p>
-      <p className="mt-1 text-[13px] text-muted-foreground">
-        {t("It runs after a restart. The daemon restarts with it, so sites stop for a moment.")}
-      </p>
-      <Button size="sm" className="mt-2.5" disabled={restart.isPending} onClick={() => restart.mutate(true)}>
-        <RotateCcw /> {t("Restart LocDev")}
-      </Button>
-    </div>
-  );
-}
-
 function AppUpdates() {
   const prefs = usePrefs();
   const info = useAppInfo();
   const update = useAppUpdate();
-  const { install, progress } = useAppInstall();
+  const { setUpdating } = useUi();
   const offered = update.data;
 
   return (
@@ -141,35 +104,42 @@ function AppUpdates() {
         </Button>
       </div>
 
-      {offered?.version && !install.data && (
+      {offered?.version && (
         <>
           {offered.notes && <Notes text={offered.notes} />}
-          {install.isPending ? (
-            <InstallProgress progress={progress} />
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" disabled={!offered.can_install} onClick={() => install.mutate(null)}>
-                <ArrowDownToLine /> {t("Install {version}", { version: offered.version })}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => openInBrowser(offered.page)}>
-                <ExternalLink /> {t("Release page")}
-              </Button>
-            </div>
-          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              disabled={!offered.can_install}
+              onClick={() =>
+                setUpdating({
+                  version: offered.version!,
+                  tag: null,
+                  asksPassword: offered.asks_password,
+                  page: offered.page,
+                })
+              }
+            >
+              <ArrowDownToLine /> {t("Update to {version}", { version: offered.version })}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => openInBrowser(offered.page)}>
+              <ExternalLink /> {t("Release page")}
+            </Button>
+          </div>
+          {offered.can_install && <p className="mt-2 text-[13px] text-muted-foreground">{SITES}</p>}
           {offered.reason && <p className="mt-2 text-[13px] text-muted-foreground">{REASON[offered.reason]}</p>}
           {offered.asks_password && offered.can_install && (
             <p className="mt-2 text-[13px] text-muted-foreground">{PASSWORD}</p>
           )}
         </>
       )}
-      {install.data && <RestartPrompt version={install.data} />}
 
       <div className="mt-4 border-t pt-3">
         <Toggle
           checked={prefs.updateCheck}
           onChange={(v) => prefs.set("updateCheck", v)}
           title={t("Check for updates automatically")}
-          description={t("When LocDev opens and once a day, from the releases on GitHub.")}
+          description={t("When LocDev opens and every few hours, from the releases on GitHub.")}
         />
         <Toggle
           checked={prefs.updateInstall}
@@ -263,7 +233,9 @@ function DaemonUpdates() {
             checked={query.data.automation.updates}
             onChange={(updates) => update.mutate({ ...query.data, automation: { ...query.data.automation, updates } })}
             title={t("Notify about new releases")}
-            description={t("The daemon checks once a day (not when offline) and sends one notification per release.")}
+            description={t(
+              "The daemon checks every few hours (not when offline) and sends one system notification per release, even with the app closed.",
+            )}
           />
         </div>
       )}
@@ -276,12 +248,12 @@ function EarlierVersions() {
   const releases = useReleases();
   const [target, setTarget] = useState<ReleaseInfo | null>(null);
   const check = useAppUpdate(target?.tag ?? null, !!target);
-  const { install, progress } = useAppInstall();
+  const { setUpdating } = useUi();
   const current = info.data?.version;
   const earlier = (releases.data?.releases ?? []).filter(
     (r) => r.updater && current && isNewer(current, r.app ?? r.tag.replace(/^v/, "")),
   );
-  if (!earlier.length && !install.data) return null;
+  if (!earlier.length) return null;
 
   return (
     <Section title={t("earlier versions")}>
@@ -308,16 +280,15 @@ function EarlierVersions() {
               >
                 <ExternalLink />
               </Button>
-              <Button variant="outline" size="sm" disabled={install.isPending} onClick={() => setTarget(r)}>
+              <Button variant="outline" size="sm" onClick={() => setTarget(r)}>
                 {t("Go back to this version")}
               </Button>
             </span>
           </li>
         ))}
       </ul>
-      {install.data && <RestartPrompt version={install.data} />}
 
-      <Dialog open={!!target && !install.data} onOpenChange={(open) => !open && !install.isPending && setTarget(null)}>
+      <Dialog open={!!target} onOpenChange={(open) => !open && setTarget(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("Go back to {tag}?", { tag: target?.tag ?? "" })}</DialogTitle>
@@ -337,14 +308,22 @@ function EarlierVersions() {
           {check.data?.asks_password && check.data.can_install && (
             <p className="text-[13px] text-muted-foreground">{PASSWORD}</p>
           )}
-          {install.isPending && <InstallProgress progress={progress} />}
           <DialogFooter>
-            <Button variant="outline" disabled={install.isPending} onClick={() => setTarget(null)}>
+            <Button variant="outline" onClick={() => setTarget(null)}>
               {t("Cancel")}
             </Button>
             <Button
-              disabled={!check.data?.version || !check.data.can_install || install.isPending}
-              onClick={() => target && install.mutate(target.tag)}
+              disabled={!check.data?.version || !check.data.can_install}
+              onClick={() => {
+                if (!target || !check.data?.version) return;
+                setUpdating({
+                  version: check.data.version,
+                  tag: target.tag,
+                  asksPassword: check.data.asks_password,
+                  page: check.data.page,
+                });
+                setTarget(null);
+              }}
             >
               {t("Install {version}", { version: target?.app ?? target?.tag ?? "" })}
             </Button>

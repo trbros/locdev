@@ -17,6 +17,15 @@ export interface SiteTabState {
   auto?: boolean;
 }
 
+/** An update being installed (`components/app-update.tsx`). */
+export interface AppUpdating {
+  version: string;
+  /** A given release (going back to it); null: the latest. */
+  tag: string | null;
+  asksPassword: boolean;
+  page: string;
+}
+
 interface UiState {
   view: ViewId;
   sub: string | undefined;
@@ -63,6 +72,9 @@ interface UiState {
   setPhone: (site: string | null) => void;
   sharing: string | null;
   setSharing: (site: string | null) => void;
+  /** Set, it starts installing. */
+  updating: AppUpdating | null;
+  setUpdating: (update: AppUpdating | null) => void;
 }
 
 const UiContext = createContext<UiState | null>(null);
@@ -140,6 +152,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [phone, setPhone] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
+  const [updating, setUpdating] = useState<AppUpdating | null>(null);
 
   const route = history.stack[history.at];
   const front = tabs.list.find((t) => t.id === tabs.active) ?? tabs.list[0];
@@ -276,6 +289,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setPaletteOpen,
       sharing,
       setSharing,
+      updating,
+      setUpdating,
       phone,
       setPhone,
     }),
@@ -302,6 +317,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       paletteOpen,
       sharing,
       phone,
+      updating,
     ],
   );
 

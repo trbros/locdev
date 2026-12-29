@@ -683,9 +683,11 @@ impl Daemon {
     /// Adds a notification and, when native ones are on, shows it.
     pub(super) fn notify(&self, new: New) {
         let settings = self.settings.get().notifications;
+        // A new LocDev goes to the OS even with the window in front.
+        let system = new.category == NotificationCategory::Update;
         if self.notifications.push(new, &settings).is_some() && settings.native {
             let notifications = self.notifications.clone();
-            let front = self.app_in_front();
+            let front = self.app_in_front() && !system;
             tokio::spawn(async move { notifications.deliver(&settings, front).await });
         }
     }

@@ -281,6 +281,20 @@ impl Supervisor {
             .count()
     }
 
+    /// The keys of everything running, services and helpers included.
+    pub fn running_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self
+            .procs
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, proc)| proc.info.borrow().state == ProcessState::Running)
+            .map(|(id, _)| id.clone())
+            .collect();
+        ids.sort();
+        ids
+    }
+
     pub fn logs(&self, id: &str, after: Option<u64>, limit: usize) -> Vec<LogLine> {
         let proc = match self.get(id) {
             Some(proc) => proc,
