@@ -47,7 +47,7 @@ En Vercel, usa Root Directory `apps/docs` con acceso a archivos externos a esa c
 
 Las opciones de alojamiento y contacto son `SITE_HOSTING_PROVIDER`, `SITE_PRIVACY_CONTACT_URL`, `SITE_SECURITY_REPORT_URL` y `SITE_SECURITY_REPORTING_CONFIRMED`. El canal de seguridad exige un contacto válido y confirmación explícita; sin ellos la ruta no está disponible ni aparece en el sitemap. `SITE_HOSTING_LOG_RETENTION` es opcional y debe describir el comportamiento verificado del alojamiento. No inventes plazos de retención.
 
-`/about`, `/support`, `/privacy`, `/security`, `/contribute` y `/donate` contienen información pública del proyecto. El apoyo es una invitación a la comunidad; el sitio no procesa donaciones. Las descargas dependen de archivos realmente publicados. Las afirmaciones de comparación deben corresponder a las pruebas del repositorio (`pnpm check:comparison`).
+`/about`, `/support`, `/privacy`, `/terms`, `/security`, `/contribute` y `/donate` contienen información pública del proyecto. El apoyo es una invitación a la comunidad; el sitio no procesa donaciones. Las descargas dependen de archivos realmente publicados. Las afirmaciones de comparación deben corresponder a las pruebas del repositorio (`pnpm check:comparison`).
 
 ## Mantenimiento de la documentación
 

@@ -44,6 +44,7 @@ export const seoPages = [
 	"contribute",
 	"donate",
 	"privacy",
+	"terms",
 	"security",
 	"license",
 ] as const;

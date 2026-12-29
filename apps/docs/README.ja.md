@@ -47,7 +47,7 @@ Vercel では Root Directory を `apps/docs` にし、ディレクトリ外の�
 
 ホスティングと連絡先は `SITE_HOSTING_PROVIDER`、`SITE_PRIVACY_CONTACT_URL`、`SITE_SECURITY_REPORT_URL`、`SITE_SECURITY_REPORTING_CONFIRMED` で設定します。セキュリティ報告は有効な連絡先と明示的な確認がある場合のみ有効です。それ以外ではルートを公開せず、サイトマップにも含めません。`SITE_HOSTING_LOG_RETENTION` は任意で、確認済みのホスティング設定のみを記述し、保存期間を推測しないでください。
 
-`/about`、`/support`、`/privacy`、`/security`、`/contribute`、`/donate` は公開のプロジェクト情報です。支援ページはコミュニティへの協力の呼びかけで、サイト内で寄付の決済は行いません。ダウンロードには実際に公開されたファイルが必要です。他ツールとの比較はリポジトリの根拠と一致させてください（`pnpm check:comparison`）。
+`/about`、`/support`、`/privacy`、`/terms`、`/security`、`/contribute`、`/donate` は公開のプロジェクト情報です。支援ページはコミュニティへの協力の呼びかけで、サイト内で寄付の決済は行いません。ダウンロードには実際に公開されたファイルが必要です。他ツールとの比較はリポジトリの根拠と一致させてください（`pnpm check:comparison`）。
 
 ## ドキュメントの保守
 

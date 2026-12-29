@@ -25,6 +25,7 @@
 		"about": "Sobre",
 		"support": "Suporte",
 		"privacy": "Privacidade",
+		"terms": "Termos de uso",
 		"faq": "Perguntas frequentes",
 		"compare": "Comparar",
 		"install": "Instalar",
@@ -670,6 +671,41 @@
 		"contactPending": "O contato de privacidade será publicado após confirmação.",
 		"changes": "Estas informações devem ser revisadas quando a hospedagem, as integrações ou os fluxos de dados do site mudarem.",
 		"sections": "Seções"
+	},
+	"Terms": {
+		"title": "Termos de uso",
+		"body": "O que vale quando você usa o LocDev e este site. A licença do software continua sendo a Apache 2.0.",
+		"sections": "Seções",
+		"updated": "Atualizado em {date}.",
+		"scopeTitle": "O que estes termos cobrem",
+		"scopeBody": "Eles tratam deste site, do LocDev para computador (aplicativo, CLI e daemon) e do LocDev Mobile. Todos são feitos e mantidos pela triooo. Ao usá-los, você concorda com estes termos; se não concordar, não os use.",
+		"licenseTitle": "A licença do software vem primeiro",
+		"licenseBody": "O aplicativo para computador, a CLI e o daemon são distribuídos sob a Apache License 2.0, que permite usar, modificar e redistribuir, inclusive em trabalho comercial. Nada nestes termos reduz esses direitos. Se houver conflito sobre esse software, vale a licença.",
+		"licenseLink": "Ler a licença",
+		"mobileTitle": "LocDev Mobile",
+		"mobileBody": "Você pode instalar e usar o LocDev Mobile nos seus aparelhos, para uso pessoal ou profissional. A Apache License 2.0 do LocDev para computador não se estende ao app do celular. Quando ele for obtido em uma loja de aplicativos, valem também as regras da loja, inclusive sobre pagamento e reembolso. O acesso completo dá ao celular o mesmo poder do seu terminal: pareie só aparelhos seus e remova os que perder.",
+		"useTitle": "O que fica por sua conta",
+		"useBody": "O LocDev executa comandos, altera arquivos e bancos de dados e pode publicar um projeto na internet quando você pede. Cabe a você ter autorização para usar os projetos, contas e computadores envolvidos, manter backups do que importa, cuidar das suas senhas e chaves e conferir o que confirma na tela. O LocDev é uma ferramenta de desenvolvimento, não uma hospedagem de produção.",
+		"useLink": "Conhecer a segurança do LocDev",
+		"thirdTitle": "Serviços e software de terceiros",
+		"thirdBody": "O LocDev pode baixar runtimes e pacotes, e se conectar a serviços como o GitHub e provedores de túnel ou de armazenamento. Cada um tem os próprios termos, preços e licenças, e é com eles que você se relaciona ao usá-los. A triooo não controla esses serviços nem responde pela disponibilidade deles.",
+		"siteTitle": "Uso deste site",
+		"siteBody": "Você pode navegar, compartilhar links e citar os textos. Não tente sobrecarregar o site, burlar a segurança dele nem usá-lo para distribuir código malicioso. O tratamento de dados do site está na página de privacidade.",
+		"siteLink": "Ver a privacidade",
+		"brandTitle": "Nome e marca",
+		"brandBody": "A Apache License 2.0 não concede o uso das marcas. Você pode dizer que usa o LocDev ou que o seu projeto funciona com ele. Não use o nome ou o logo do LocDev ou da triooo de um jeito que sugira parceria, aprovação ou que uma versão modificada seja a oficial.",
+		"priceTitle": "Preço e apoio",
+		"priceBody": "O LocDev para computador é gratuito. O apoio financeiro é voluntário, acontece em serviços externos, sob as regras deles, e não dá direito a recursos nem a prazos de atendimento.",
+		"priceLink": "Formas de apoiar",
+		"warrantyTitle": "Garantias e responsabilidade",
+		"warrantyBody": "O LocDev e este site são oferecidos como estão, sem garantia de que funcionem sem falhas ou sirvam a um fim específico. Até onde a lei permite, a triooo não responde por perdas causadas pelo uso ou pela impossibilidade de uso deles, como dados perdidos ou interrupção do trabalho. Isso não afasta responsabilidades nem direitos do consumidor que a lei não permite excluir.",
+		"changesTitle": "Mudanças",
+		"changesBody": "O LocDev, o site e estes termos podem mudar. A data no fim da página mostra a última revisão. A versão nova vale a partir da publicação, para o uso feito depois dela.",
+		"lawTitle": "Lei aplicável",
+		"lawBody": "Valem as leis do Brasil. Se você for consumidor, pode recorrer à Justiça do seu domicílio e mantém as proteções obrigatórias da lei do lugar onde mora.",
+		"contactTitle": "Fale com a triooo",
+		"contactBody": "Ficou com uma dúvida sobre estes termos? Escreva para a triooo pela página de contato.",
+		"contactLink": "Ir para o contato"
 	},
 	"SecurityReporting": {
 		"prepareBody": "Reúna as informações que ajudam os mantenedores a entender e reproduzir o problema.",
@@ -1439,6 +1475,10 @@
 		"privacy": {
 			"title": "Privacidade",
 			"description": "O que o site e o app do LocDev guardam, o que nunca coletam e como falar sobre seus dados."
+		},
+		"terms": {
+			"title": "Termos de uso",
+			"description": "As condições para usar o LocDev, o LocDev Mobile e este site: licença, responsabilidades, marca, garantias e lei aplicável."
 		},
 		"security": {
 			"title": "Segurança: relate uma vulnerabilidade",

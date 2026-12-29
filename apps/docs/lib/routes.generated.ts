@@ -22,7 +22,8 @@ export const routes = Object.freeze({
   ["security"]: "/security",
   ["services"]: "/services",
   ["stacks"]: "/stacks",
-  ["support"]: "/support"
+  ["support"]: "/support",
+  ["terms"]: "/terms"
 } as const);
 
 export const route = createRoutes(routes, {
