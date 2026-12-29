@@ -259,6 +259,8 @@ mod tests {
         let n: i64 = copy.query_row("SELECT n FROM t", [], |r| r.get(0)).unwrap();
         assert_eq!(n, 7);
         assert!(copy_sqlite(&from, &to).is_err());
+        // Windows keeps a folder with open files.
+        drop((conn, copy));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
