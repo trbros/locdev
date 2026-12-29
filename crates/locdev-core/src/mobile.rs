@@ -56,6 +56,9 @@ pub struct SiteFile {
     pub dir: bool,
     #[serde(default)]
     pub size: u64,
+    /// Unix milliseconds; 0 when the system doesn't say.
+    #[serde(default)]
+    pub modified: u64,
 }
 
 /// A text file of a site.

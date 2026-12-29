@@ -23,10 +23,10 @@ El código sirve para un móvil y dura cinco minutos. Después, la app vuelve so
 
 ## Qué puede hacer el móvil
 
-| Acceso   | Qué incluye                                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------------- |
-| Normal   | proyectos, servicios, logs, peticiones, correos capturados, iniciar, detener, reiniciar, abrir en la red local        |
-| Completo | todo eso, más archivos, terminal, bases de datos, procesos, actualización de paquetes, Git, enlace público y webhooks |
+| Acceso   | Qué incluye                                                                                                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal   | proyectos, servicios, logs, peticiones, correos capturados, iniciar, detener, reiniciar, abrir en la red local                                                                          |
+| Completo | todo eso, más archivos, terminal, bases de datos, procesos, actualización de paquetes, Git, GitHub, errores del código, copias de los servicios, diagnóstico, enlace público y webhooks |
 
 ![Un teléfono emparejado y su acceso](screenshot:phone)
 
@@ -40,7 +40,13 @@ Puedes cambiar el acceso o desemparejar un móvil en cualquier momento, con efec
 - **Varios equipos**: empareja los que quieras y cambia entre ellos con el nombre de la parte superior. Todos siguen conectados mientras la app está abierta.
 - **Conexión**: al cerrar LocDev o el daemon, la app muestra al instante que el equipo se fue. Cuando vuelve, la app se reconecta sola. Cerrar solo la app de LocDev no detiene los sitios.
 - **Terminal**: los shells de este equipo, en pestañas: bash, zsh y fish; en Windows, PowerShell, Símbolo del sistema, Git Bash y WSL. La terminal sigue abierta si se cae la conexión.
+- **Archivos**: la lista muestra el tipo, el tamaño y la fecha de cada archivo, por nombre, fecha o tamaño. La ruta de arriba vuelve a cualquier carpeta. Las imágenes (PNG, JPEG, GIF, WebP, BMP, ICO y SVG) se abren con zoom. Markdown se abre listo para leer, con imágenes, tablas y código en color, y el lápiz cambia al texto. Los archivos que la app no muestra, como PDF, se pueden enviar a otra app del móvil, hasta 5 MB.
 - **Editor**: colores para cada lenguaje y framework, detectados por el nombre y el contenido del archivo. En Android puedes abrir el archivo con otro editor instalado. Recibe los mismos bytes que tiene el equipo, y lo que guardes allí vuelve igual, incluso después de salir de la pantalla; sin conexión, llega cuando vuelva. La aplicación avisa cuando el equipo lo tiene. Si el archivo cambió en el equipo mientras tanto, no se sobrescribe nada: tu versión espera en el editor de la aplicación.
+- **Debug Center**: los errores de tus proyectos, con los repetidos juntos, la petición y la pila de llamadas. Toca una línea de la pila para abrir el archivo donde está el error.
+- **GitHub**: Actions, pull requests e issues del repositorio, con la cuenta conectada en el equipo. Puedes volver a ejecutar lo que falló o cancelar una ejecución.
+- **Copias de los servicios**: haz una copia de los datos de una base o caché, o restaura una. El servicio se detiene un momento durante la copia.
+- **Diagnóstico**: las mismas comprobaciones de `locdev doctor`: DNS, HTTPS, puertos, permisos y runtimes.
+- **Acerca de**: en Configuración, muestra la versión de la app del móvil y las de la aplicación, el daemon y la CLI del equipo conectado.
 - **Bloqueo**: en Configuración → Seguridad, la app pide la huella, el rostro o el PIN del móvil.
 
 ## Cómo está protegido

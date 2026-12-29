@@ -268,6 +268,7 @@ fn watching(request: &Request) -> bool {
     matches!(
         request,
         Request::Status
+            | Request::Versions
             | Request::ListProjects
             | Request::ListProcesses
             | Request::StartProject { .. }

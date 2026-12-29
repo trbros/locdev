@@ -54,6 +54,12 @@ pub fn bundled() -> Option<PathBuf> {
         .filter(|p| p.is_file())
 }
 
+/// The version of the CLI shipped with LocDev, or else of the one a terminal
+/// would run.
+pub fn version() -> Option<String> {
+    version_of(&bundled().or_else(which)?)
+}
+
 pub fn status(bundled: Option<&Path>) -> CliStatus {
     let link_path = link_path(bundled);
     let ours = link_path.as_deref().filter(|p| is_link(p));

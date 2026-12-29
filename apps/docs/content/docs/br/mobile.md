@@ -23,10 +23,10 @@ O código vale para um celular e por cinco minutos. Depois disso, o app volta so
 
 ## O que o celular pode fazer
 
-| Acesso   | O que inclui                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------- |
-| Normal   | projetos, serviços, logs, requisições, e-mails capturados, iniciar, parar, reiniciar, abrir na rede local           |
-| Completo | tudo isso, mais arquivos, terminal, banco de dados, processos, atualização de pacotes, Git, link público e webhooks |
+| Acesso   | O que inclui                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal   | projetos, serviços, logs, requisições, e-mails capturados, iniciar, parar, reiniciar, abrir na rede local                                                                       |
+| Completo | tudo isso, mais arquivos, terminal, banco de dados, processos, atualização de pacotes, Git, GitHub, erros do código, backups dos serviços, diagnóstico, link público e webhooks |
 
 ![Um celular pareado e o acesso dele](screenshot:phone)
 
@@ -40,7 +40,13 @@ Dá para mudar o acesso ou desparear um celular a qualquer momento, e vale na ho
 - **Vários computadores**: pareie quantos quiser e troque pelo nome no topo da tela. Todos ficam conectados enquanto o app está aberto.
 - **Conexão**: ao fechar o LocDev ou o daemon, o app mostra na hora que o computador saiu. Quando ele volta, o app se reconecta sozinho. Fechar só o app do LocDev não para os sites.
 - **Terminal**: os shells deste computador, em abas: bash, zsh e fish; no Windows, PowerShell, Prompt de Comando, Git Bash e WSL. O terminal continua aberto se a conexão cair.
+- **Arquivos**: a lista mostra o tipo, o tamanho e a data de cada arquivo, em ordem de nome, data ou tamanho. O caminho no topo volta para qualquer pasta. Imagens (PNG, JPEG, GIF, WebP, BMP, ICO e SVG) abrem com zoom. Markdown abre pronto para ler, com imagens, tabelas e código colorido, e o lápis troca para o texto. Arquivos que o app não mostra, como PDF, podem ser enviados para outro app do celular, até 5 MB.
 - **Editor**: cores para cada linguagem e framework, detectados pelo nome e pelo conteúdo do arquivo. No Android, dá para abrir o arquivo com outro editor instalado. Ele recebe os mesmos bytes que estão no computador, e o que você salvar lá volta do mesmo jeito, mesmo depois de sair da tela; sem conexão, vai quando ela voltar. O app avisa quando o computador recebeu. Se o arquivo mudou no computador nesse meio tempo, nada é sobrescrito: a sua versão fica esperando no editor do app.
+- **Debug Center**: os erros dos seus projetos, com os repetidos juntos, a requisição e a pilha de chamadas. Toque em uma linha da pilha para abrir o arquivo no ponto do erro.
+- **GitHub**: Actions, pull requests e issues do repositório, com a conta conectada no computador. Dá para rodar de novo o que falhou ou cancelar uma execução.
+- **Backups dos serviços**: faça um backup dos dados de um banco ou cache, ou restaure um. O serviço para por alguns instantes durante a cópia.
+- **Diagnóstico**: as mesmas verificações do `locdev doctor`: DNS, HTTPS, portas, permissões e runtimes.
+- **Sobre**: em Configurações, mostra a versão do app do celular e as do aplicativo, do daemon e da CLI do computador conectado.
 - **Bloqueio**: em Configurações → Segurança, o app pede a digital, o rosto ou o PIN do celular.
 
 ## Como é protegido

@@ -14,7 +14,7 @@ import { Sidebar } from "@/components/sidebar";
 import { AddSiteDialog, EditSiteDialog } from "@/components/site-dialog";
 import { StatusBar } from "@/components/status-bar";
 import { TitleBar } from "@/components/title-bar";
-import { useNotifications, useProjectAction, useProjects } from "@/hooks/use-daemon";
+import { useAppInfo, useNotifications, useProjectAction, useProjects } from "@/hooks/use-daemon";
 import { useOpenInEditor } from "@/hooks/use-editors";
 import { useOutdatedDaemon } from "@/hooks/use-outdated-daemon";
 import { useOpenNotification } from "@/hooks/use-open-notification";
@@ -197,12 +197,14 @@ function useNotificationToasts() {
  * Tells the daemon whether this window is in front, so it shows a native
  * notification only when nobody would see the toast. Repeated while focused
  * because the daemon forgets it after 20 s (a crashed app stops counting).
+ * The version goes along for the About page of the app on the phone.
  */
 function usePresence() {
+  const version = useAppInfo().data?.version ?? null;
   useEffect(() => {
     const send = () => {
       const focused = document.visibilityState === "visible" && document.hasFocus();
-      void backend.request({ type: "client_presence", focused }).catch(() => {});
+      void backend.request({ type: "client_presence", focused, version }).catch(() => {});
     };
     send();
     const timer = window.setInterval(() => {
@@ -217,7 +219,7 @@ function usePresence() {
       window.removeEventListener("blur", send);
       document.removeEventListener("visibilitychange", send);
     };
-  }, []);
+  }, [version]);
 }
 
 /**

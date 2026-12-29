@@ -78,6 +78,8 @@ pub struct Daemon {
     started_at: u64,
     /// Until when a LocDev window counts as in front (`ClientPresence`).
     app_in_front: std::sync::Mutex<Option<std::time::Instant>>,
+    /// What the last window said it is.
+    app_version: std::sync::Mutex<Option<String>>,
     /// Terminals running project creation and tool installs.
     terminals: terminal::Terminals,
     /// Itself, for work that outlives a request (set by `main`).
@@ -251,6 +253,7 @@ impl Daemon {
             config,
             started_at: now_ms(),
             app_in_front: std::sync::Mutex::new(None),
+            app_version: std::sync::Mutex::new(None),
             terminals: terminal::Terminals::default(),
             me: OnceLock::new(),
             registry: Mutex::new(registry),
@@ -456,11 +459,25 @@ impl Daemon {
         match request {
             Request::Status => Ok(Response::Status(self.status().await)),
 
-            Request::ClientPresence { focused } => {
+            Request::ClientPresence { focused, version } => {
+                if version.is_some() {
+                    *self.app_version.lock().unwrap() = version;
+                }
                 // A window that stops reporting (crash, sleep) stops counting.
                 *self.app_in_front.lock().unwrap() =
                     focused.then(|| std::time::Instant::now() + std::time::Duration::from_secs(20));
                 Ok(Response::Ok)
+            }
+
+            Request::Versions => {
+                let app = self.app_version.lock().unwrap().clone();
+                // Asked each time: the CLI can be updated under this daemon.
+                let cli = off_thread(|| Ok(locdev_platform::cli::version())).await?;
+                Ok(Response::Versions {
+                    daemon: locdev_core::VERSION.into(),
+                    app,
+                    cli,
+                })
             }
 
             Request::Shutdown => {
@@ -1253,6 +1270,12 @@ impl Daemon {
                 let root = self.project(&name).await?.path;
                 let file = off_thread(move || site_files::read(&root, &path)).await?;
                 Ok(Response::SiteFile(file))
+            }
+
+            Request::SiteFileData { name, path } => {
+                let root = self.project(&name).await?.path;
+                let (base64, version) = off_thread(move || site_files::data(&root, &path)).await?;
+                Ok(Response::SiteFileData { base64, version })
             }
 
             Request::SiteFileWrite {

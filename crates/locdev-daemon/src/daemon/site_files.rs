@@ -1,19 +1,29 @@
-//! Reading and editing a site's text files, for the app on the phone (the
+//! Reading and editing a site's files, for the app on the phone (the
 //! computer has editors). Paths never leave the site's folder, not even
 //! through a symbolic link.
 
 use std::path::{Component, Path, PathBuf};
 
+use base64::Engine;
 use locdev_core::mobile::{SiteFile, SiteFileText};
 use locdev_core::{AppError, ErrorCode};
 
 use crate::fsutil::write_atomic;
 
 const MAX_BYTES: u64 = 1024 * 1024;
+/// With base64 it fits in the 8 MB the phone takes at once.
+const MAX_DATA: u64 = 5 * 1024 * 1024;
 const MAX_ENTRIES: usize = 2000;
 
 fn version(bytes: &[u8]) -> String {
     super::mobile::hex(&super::mobile::sha256(bytes))
+}
+
+fn modified(meta: &std::fs::Metadata) -> u64 {
+    meta.modified()
+        .ok()
+        .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |at| at.as_millis() as u64)
 }
 
 /// The real path of `path` in the site; its last part may not exist yet.
@@ -60,6 +70,7 @@ pub fn list(root: &Path, path: &str) -> Result<Vec<SiteFile>, AppError> {
                 name,
                 dir: meta.is_dir(),
                 size: if meta.is_dir() { 0 } else { meta.len() },
+                modified: modified(&meta),
             })
         })
         .collect();
@@ -68,16 +79,28 @@ pub fn list(root: &Path, path: &str) -> Result<Vec<SiteFile>, AppError> {
     Ok(files)
 }
 
-pub fn read(root: &Path, path: &str) -> Result<SiteFileText, AppError> {
+fn bytes(root: &Path, path: &str, max: u64) -> Result<Vec<u8>, AppError> {
     let real = resolve(root, path)?;
     let meta = std::fs::metadata(&real)?;
     if !meta.is_file() {
         return Err(AppError::invalid(format!("{path} isn't a file")));
     }
-    if meta.len() > MAX_BYTES {
-        return Err(AppError::invalid(format!("{path} is larger than 1 MB")));
+    if meta.len() > max {
+        let mb = max / 1024 / 1024;
+        return Err(AppError::invalid(format!("{path} is larger than {mb} MB")));
     }
-    let bytes = std::fs::read(&real)?;
+    Ok(std::fs::read(&real)?)
+}
+
+/// The contents in base64, and their version.
+pub fn data(root: &Path, path: &str) -> Result<(String, String), AppError> {
+    let bytes = bytes(root, path, MAX_DATA)?;
+    let text = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok((text, version(&bytes)))
+}
+
+pub fn read(root: &Path, path: &str) -> Result<SiteFileText, AppError> {
+    let bytes = bytes(root, path, MAX_BYTES)?;
     let version = version(&bytes);
     let text = String::from_utf8(bytes)
         .ok()
@@ -131,10 +154,12 @@ pub fn find(root: &Path, query: &str) -> Result<Vec<SiteFile>, AppError> {
             } else if kind.is_file() {
                 let lower = path.to_lowercase();
                 if words.iter().all(|w| lower.contains(w)) {
+                    let meta = entry.metadata().ok();
                     found.push(SiteFile {
                         name: path,
                         dir: false,
-                        size: entry.metadata().map_or(0, |m| m.len()),
+                        size: meta.as_ref().map_or(0, |m| m.len()),
+                        modified: meta.as_ref().map_or(0, modified),
                     });
                 }
             }
@@ -241,6 +266,15 @@ mod tests {
         assert_eq!(read(root, "a.txt").unwrap().text, "two");
         std::fs::write(root.join("b.bin"), [0, 1, 255]).unwrap();
         assert!(read(root, "b.bin").is_err());
+        assert_eq!(data(root, "b.bin").unwrap().0, "AAH/");
+        assert_eq!(
+            data(root, "a.txt").unwrap().1,
+            read(root, "a.txt").unwrap().version
+        );
+        assert!(list(root, "").unwrap().iter().all(|f| f.modified > 0));
+        let big = std::fs::File::create(root.join("big.png")).unwrap();
+        big.set_len(MAX_DATA + 1).unwrap();
+        assert!(data(root, "big.png").is_err());
     }
 
     #[test]
@@ -299,6 +333,7 @@ mod tests {
             std::os::unix::fs::symlink(dir.path(), root.join("out")).unwrap();
             std::os::unix::fs::symlink(dir.path().join("new"), root.join("dangling")).unwrap();
             assert!(read(&root, "out/secret").is_err());
+            assert!(data(&root, "out/secret").is_err());
             assert!(write(&root, "out/new", "x", None).is_err());
             assert!(write(&root, "dangling", "x", None).is_err());
         }

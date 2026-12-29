@@ -48,8 +48,10 @@ App 0.23.0 con daemon y CLI 0.22.0.
 - **LocDev en el móvil**: la app para Android e iOS se empareja por código QR en
   la red local, con cifrado, y muestra, inicia y detiene proyectos. Guarda
   varios equipos y se reconecta solo cuando LocDev se abre. Con acceso completo
-  también tiene una terminal con los shells del equipo, editor de código, bases
-  de datos, procesos, actualización de paquetes, Git, enlace público y webhooks.
+  también tiene una terminal con los shells del equipo, editor de código, vista
+  de imágenes y Markdown, bases de datos, procesos, actualización de paquetes,
+  Git, GitHub, errores del Debug Center, copias de los servicios, diagnóstico,
+  enlace público y webhooks.
   Desactivado hasta que lo actives, en Configuración → Móvil o
   `locdev mobile`.
 - **`locdev mcp`**: Claude Code, Cursor, Codex, VS Code y otros agentes ven tus
