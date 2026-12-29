@@ -837,19 +837,16 @@ export function SiteEnvTab({ site }: { site: ProjectView }) {
   }
   const r = report.data;
   const profiles = overview.data?.profiles ?? [];
+  const { profiles: chosen = [], disabled = [] } = r.settings;
   const change = (patch: Partial<typeof r.settings>) =>
     setProject.mutate({ name: site.name, settings: { ...r.settings, ...patch } });
   const toggleProfile = (id: string) =>
     change({
-      profiles: r.settings.profiles.includes(id)
-        ? r.settings.profiles.filter((p) => p !== id)
-        : [...r.settings.profiles, id],
+      profiles: chosen.includes(id) ? chosen.filter((p) => p !== id) : [...chosen, id],
     });
   const toggleKey = (key: string) =>
     change({
-      disabled: r.settings.disabled.includes(key)
-        ? r.settings.disabled.filter((k) => k !== key)
-        : [...r.settings.disabled, key],
+      disabled: disabled.includes(key) ? disabled.filter((k) => k !== key) : [...disabled, key],
     });
   const counts = r.entries.reduce<Partial<Record<EntryStatus, number>>>(
     (acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }),
@@ -893,8 +890,8 @@ export function SiteEnvTab({ site }: { site: ProjectView }) {
           {profiles
             .filter((p) => p.id !== GLOBAL_PROFILE)
             .map((p) => {
-              const on = r.settings.profiles.includes(p.id);
-              const order = r.settings.profiles.indexOf(p.id);
+              const on = chosen.includes(p.id);
+              const order = chosen.indexOf(p.id);
               return (
                 <button
                   type="button"
@@ -933,7 +930,7 @@ export function SiteEnvTab({ site }: { site: ProjectView }) {
           <div className="divide-y rounded-lg border">
             {r.entries.map((e) => {
               const shown = reveal.shown(e.key, e.profile);
-              const off = r.settings.disabled.includes(e.key);
+              const off = disabled.includes(e.key);
               return (
                 <div key={`${e.profile}/${e.key}`} className="flex items-center gap-3 px-3 py-2">
                   <span

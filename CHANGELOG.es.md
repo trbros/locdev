@@ -69,6 +69,10 @@ App 0.23.0 con daemon y CLI 0.22.0.
 
 ### Corregido
 
+- **La pestaña Entorno de un sitio** ya no falla con "undefined is not an
+  object" cuando el sitio tiene variables compartidas y ninguna desactivada.
+  Los ajustes del sitio tampoco fallan ya con los subdominios desactivados y
+  sin reglas.
 - **Compilar el código fuente**: `pnpm tauri dev` ya no se rinde mientras el
   daemon compila por primera vez, abre su propia ventana aunque el LocDev
   instalado esté en ejecución y funciona en la terminal de VS Code en snap.

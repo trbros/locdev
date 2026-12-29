@@ -62,7 +62,7 @@ function v(
   };
 }
 
-const projectSettings: Record<string, ProjectEnvSettings> = {
+const projectSettings: Record<string, Required<ProjectEnvSettings>> = {
   "acme-shop": { inherit_global: true, profiles: ["laravel"], disabled: [] },
 };
 
@@ -129,7 +129,7 @@ const view = (s: Stored): EnvVar => ({
   updated_at: s.updated_at,
 });
 
-function settingsOf(name: string): ProjectEnvSettings {
+function settingsOf(name: string): Required<ProjectEnvSettings> {
   return projectSettings[name] ?? { inherit_global: true, profiles: [], disabled: [] };
 }
 
@@ -238,7 +238,12 @@ function report(name: string, kind: ProjectKind, framework: string, running: boo
   return {
     project: name,
     framework,
-    settings,
+    // The daemon leaves empty lists out.
+    settings: {
+      inherit_global: settings.inherit_global,
+      ...(settings.profiles.length > 0 && { profiles: settings.profiles }),
+      ...(settings.disabled.length > 0 && { disabled: settings.disabled }),
+    },
     entries,
     files,
     conflicts,
@@ -402,12 +407,12 @@ export function handleEnv(req: EnvRequest, sites: () => MockSite[]): EnvResponse
     }
     case "env_set_project": {
       const s = site(req.name);
-      const missing = req.settings.profiles.find((p) => !profiles.some((x) => x.id === p));
+      const missing = req.settings.profiles?.find((p) => !profiles.some((x) => x.id === p));
       if (missing) throw invalid(`no profile \`${missing}\``);
       projectSettings[s.name] = {
         inherit_global: req.settings.inherit_global,
-        profiles: [...new Set(req.settings.profiles.filter((p) => p !== GLOBAL_PROFILE))],
-        disabled: [...new Set(req.settings.disabled)].sort(),
+        profiles: [...new Set((req.settings.profiles ?? []).filter((p) => p !== GLOBAL_PROFILE))],
+        disabled: [...new Set(req.settings.disabled ?? [])].sort(),
       };
       changedAt = Date.now();
       record("project_changed", { project: s.name });

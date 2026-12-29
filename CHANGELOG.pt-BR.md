@@ -67,6 +67,10 @@ App 0.23.0 com daemon e CLI 0.22.0.
 
 ### Corrigido
 
+- **A aba Ambiente de um site** não falha mais com "undefined is not an
+  object" quando o site tem variáveis compartilhadas e nenhuma desativada. As
+  configurações do site também não falham mais com os subdomínios desligados
+  e sem regras.
 - **Compilar o código-fonte**: `pnpm tauri dev` não desiste mais enquanto o
   daemon compila pela primeira vez, abre a própria janela mesmo com o LocDev
   instalado em execução e funciona no terminal do VS Code em snap. `pnpm tauri

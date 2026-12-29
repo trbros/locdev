@@ -497,6 +497,10 @@ await step("subdomains: add a rule, turn the wildcard off, test a host", async (
   await page.getByLabel("Hostname to test").fill("api.acme-shop.test");
   await page.getByRole("button", { name: "Test", exact: true }).click();
   await page.getByText("(rule api)").waitFor({ timeout: 3000 });
+  // Without rules the daemon sends no list at all.
+  await page.getByRole("button", { name: "Remove api" }).click();
+  await page.getByText("→ 127.0.0.1:9000").waitFor({ state: "detached", timeout: 3000 });
+  await page.getByText("is off: only listed subdomains answer").waitFor({ timeout: 3000 });
 });
 await step("subdomains the app answers: rules, the files to review, written", async () => {
   // A Laravel site routes by host itself.

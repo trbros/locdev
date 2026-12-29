@@ -856,7 +856,7 @@ async function handle(req: Request): Promise<Response> {
     case "set_subdomains": {
       const p = find(req.name);
       const seen = new Set<string>();
-      const rules = req.subdomains.rules.map((r) => {
+      const rules = (req.subdomains.rules ?? []).map((r) => {
         const pattern = r.pattern.trim().toLowerCase();
         if (!/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(pattern) || pattern === "*")
           throw new DaemonError("app", `\`${pattern}\` isn't a subdomain`, "INVALID_INPUT");
@@ -864,7 +864,11 @@ async function handle(req: Request): Promise<Response> {
         seen.add(pattern);
         return { ...r, pattern };
       });
-      p.subdomains = { wildcard: req.subdomains.wildcard, rules };
+      // As in the daemon: no field for the default, no list when it is empty.
+      const { wildcard } = req.subdomains;
+      if (rules.length > 0) p.subdomains = { wildcard, rules };
+      else if (wildcard) delete p.subdomains;
+      else p.subdomains = { wildcard };
       return { type: "project", project: structuredClone(p) };
     }
     case "subdomain_transport":
@@ -923,8 +927,8 @@ async function handle(req: Request): Promise<Response> {
       const labels = host.split(".");
       const p = labels.length >= 2 ? projects.find((x) => x.name === labels[labels.length - 2]) : undefined;
       const sub = labels.slice(0, -2).join(".");
-      const subs = p?.subdomains ?? { wildcard: true, rules: [] };
-      const rule = subs.rules.find(
+      const subs = p?.subdomains ?? { wildcard: true };
+      const rule = subs.rules?.find(
         (r) => r.pattern === sub || (r.pattern.startsWith("*.") && sub.endsWith(r.pattern.slice(1))),
       );
       const problem = !p
