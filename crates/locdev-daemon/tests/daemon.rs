@@ -5316,7 +5316,7 @@ async fn a_paired_phone_sees_and_controls_the_sites() {
         .call(Request::AddProject {
             path: site.clone(),
             name: Some("shop".into()),
-            command: Some("echo hello from the site && sleep 60".into()),
+            command: Some(print_and_wait("hello from the site")),
             port: None,
             auto_start: false,
         })
@@ -5427,43 +5427,47 @@ async fn a_paired_phone_sees_and_controls_the_sites() {
     assert_eq!(phone.ask(Request::Versions).await["app"], "1.2.3");
 
     // A terminal's output comes by itself, soon after each key.
-    let shells = phone.ask(Request::ListShells).await;
-    assert!(
-        shells["shells"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|s| s["id"] == "sh")
-    );
-    let opened = phone
-        .ask(Request::ProjectTerminal {
-            name: "shop".into(),
-            command: None,
-            shell: Some("sh".into()),
-        })
-        .await;
-    let terminal = opened["id"].as_u64().unwrap();
-    phone.send(json!({"follow": terminal, "from": 0})).await;
-    let mut said = String::new();
-    while !said.trim_end().ends_with(['$', '#']) {
-        let message = phone.next().await.unwrap();
-        said.push_str(message["terminal"]["data"].as_str().unwrap_or_default());
-    }
-    phone
-        .send(json!({"id": 900, "request": {
-            "type": "terminal_write", "id": terminal, "data": "echo $((40+2))-é; exit 5\r",
-        }}))
-        .await;
-    let code = loop {
-        let message = phone.next().await.unwrap();
-        let part = &message["terminal"];
-        said.push_str(part["data"].as_str().unwrap_or_default());
-        if part["running"] == false {
-            break part["code"].clone();
+    // Windows' console first waits for an answer of the screen, the app's part.
+    #[cfg(unix)]
+    {
+        let shells = phone.ask(Request::ListShells).await;
+        assert!(
+            shells["shells"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|s| s["id"] == "sh")
+        );
+        let opened = phone
+            .ask(Request::ProjectTerminal {
+                name: "shop".into(),
+                command: None,
+                shell: Some("sh".into()),
+            })
+            .await;
+        let terminal = opened["id"].as_u64().unwrap();
+        phone.send(json!({"follow": terminal, "from": 0})).await;
+        let mut said = String::new();
+        while !said.trim_end().ends_with(['$', '#']) {
+            let message = phone.next().await.unwrap();
+            said.push_str(message["terminal"]["data"].as_str().unwrap_or_default());
         }
-    };
-    assert!(said.contains("42-é"), "{said}");
-    assert_eq!(code, 5);
+        phone
+            .send(json!({"id": 900, "request": {
+                "type": "terminal_write", "id": terminal, "data": "echo $((40+2))-é; exit 5\r",
+            }}))
+            .await;
+        let code = loop {
+            let message = phone.next().await.unwrap();
+            let part = &message["terminal"];
+            said.push_str(part["data"].as_str().unwrap_or_default());
+            if part["running"] == false {
+                break part["code"].clone();
+            }
+        };
+        assert!(said.contains("42-é"), "{said}");
+        assert_eq!(code, 5);
+    }
 
     // LocDev quit on the computer: the phone knows at once and can't come
     // back until it's open again; it's still paired.

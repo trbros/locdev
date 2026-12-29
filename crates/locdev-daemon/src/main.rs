@@ -325,7 +325,7 @@ async fn run() -> anyhow::Result<()> {
     info!("shutting down");
     // Stop accepting first so clients see the daemon as gone while children stop.
     drop(listener);
-    daemon.stop_mobile();
+    daemon.stop_mobile().await;
     for task in proxy_tasks
         .into_iter()
         .chain(dns_task)

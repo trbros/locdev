@@ -92,6 +92,8 @@ struct Running {
     port: u16,
     pin: String,
     stop: CancellationToken,
+    /// Holds the port until it ends.
+    accepting: tokio::task::JoinHandle<()>,
 }
 
 pub struct MobileState {
@@ -379,13 +381,14 @@ impl Daemon {
             .map_err(|e| AppError::new(ErrorCode::Io, format!("port {port}: {e}")))?;
         let port = listener.local_addr()?.port();
         let stop = CancellationToken::new();
+        let accept = daemon.mobile_accept(listener, TlsAcceptor::from(tls), stop.clone());
         *self.mobile.running.lock().unwrap() = Some(Running {
             port,
             pin,
-            stop: stop.clone(),
+            stop,
+            accepting: tokio::spawn(accept),
         });
         info!(port, "open to the app on the phone");
-        tokio::spawn(daemon.mobile_accept(listener, TlsAcceptor::from(tls), stop));
         Ok(())
     }
 
@@ -806,9 +809,12 @@ impl Daemon {
     }
 
     /// Closes the door and every connection; the phones stay paired.
-    pub fn stop_mobile(&self) {
-        if let Some(running) = self.mobile.running.lock().unwrap().take() {
+    /// Returns with the port free, to be opened again.
+    pub async fn stop_mobile(&self) {
+        let running = self.mobile.running.lock().unwrap().take();
+        if let Some(running) = running {
             running.stop.cancel();
+            let _ = running.accepting.await;
         }
     }
 
@@ -820,7 +826,7 @@ impl Daemon {
                 if enabled {
                     self.mobile_listen().await?;
                 } else {
-                    self.stop_mobile();
+                    self.stop_mobile().await;
                     *state.offer.lock().unwrap() = None;
                     *state.error.lock().unwrap() = None;
                 }
@@ -843,7 +849,7 @@ impl Daemon {
                 let _one = state.switching.lock().await;
                 let enabled = state.saved.lock().unwrap().enabled;
                 if paused {
-                    self.stop_mobile();
+                    self.stop_mobile().await;
                 } else if enabled {
                     self.mobile_listen().await?;
                 }
