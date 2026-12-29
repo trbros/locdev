@@ -1982,10 +1982,11 @@ export interface EnvVar {
   updated_at: number;
 }
 
+/** The daemon leaves empty lists out. */
 export interface ProjectEnvSettings {
   inherit_global: boolean;
-  profiles: string[];
-  disabled: string[];
+  profiles?: string[];
+  disabled?: string[];
 }
 
 export interface VaultStatus {
@@ -2601,7 +2602,8 @@ export interface SubdomainRule {
 
 export interface Subdomains {
   wildcard: boolean;
-  rules: SubdomainRule[];
+  /** Left out when there are none. */
+  rules?: SubdomainRule[];
 }
 
 export interface HostExplain {

@@ -74,6 +74,10 @@ App 0.23.0 with daemon and CLI 0.22.0.
 
 ### Fixed
 
+- **A site's Environment tab** no longer fails with "undefined is not an
+  object" when the site has shared variables and none of them is turned off.
+  The site's settings no longer fail either with the subdomains off and no
+  rules.
 - **Building from source**: `pnpm tauri dev` no longer gives up while the daemon
   compiles for the first time, opens its own window with the installed LocDev
   running, and works in the terminal of a VS Code from snap. `pnpm tauri build`

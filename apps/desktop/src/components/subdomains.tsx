@@ -32,7 +32,8 @@ function describe(target: SubdomainTarget, site: ProjectView) {
 
 /** Which subdomains reach the site, rules to other ports or processes, and a host tester. */
 export function SubdomainsSection({ site }: { site: ProjectView }) {
-  const current: Subdomains = site.subdomains ?? { wildcard: true, rules: [] };
+  const current: Subdomains = site.subdomains ?? { wildcard: true };
+  const rules = current.rules ?? [];
   const set = useSetSubdomains();
   const [pattern, setPattern] = useState("");
   const [kind, setKind] = useState<Kind>("port");
@@ -50,7 +51,7 @@ export function SubdomainsSection({ site }: { site: ProjectView }) {
           ? { type: "process", id: value }
           : { type: "site" };
     const rule: SubdomainRule = { pattern: pattern.trim(), target };
-    save({ ...current, rules: [...current.rules.filter((r) => r.pattern !== rule.pattern), rule] }, () => {
+    save({ ...current, rules: [...rules.filter((r) => r.pattern !== rule.pattern), rule] }, () => {
       setPattern("");
       setValue("");
     });
@@ -76,9 +77,9 @@ export function SubdomainsSection({ site }: { site: ProjectView }) {
           </span>
         </span>
       </div>
-      {current.rules.length > 0 && (
+      {rules.length > 0 && (
         <ul className="mt-1 divide-y rounded-lg border">
-          {current.rules.map((r) => (
+          {rules.map((r) => (
             <li key={r.pattern} className="flex items-center gap-3 px-3 py-1.5 font-mono text-[12.5px]">
               <span>
                 {r.pattern}.{site.domain}
@@ -89,7 +90,7 @@ export function SubdomainsSection({ site }: { site: ProjectView }) {
                 variant="ghost"
                 className="ml-auto"
                 aria-label={t("Remove {pattern}", { pattern: r.pattern })}
-                onClick={() => save({ ...current, rules: current.rules.filter((x) => x.pattern !== r.pattern) })}
+                onClick={() => save({ ...current, rules: rules.filter((x) => x.pattern !== r.pattern) })}
               >
                 <Trash2 />
               </Button>
