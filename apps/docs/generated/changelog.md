@@ -35,6 +35,19 @@ App 0.24.0 with daemon and CLI 0.23.0.
 - LocDev looks for new versions every time it opens and every 6 hours,
   instead of once a day.
 
+### Fixed
+
+- Windows: databases and other services whose program or folder is written
+  between quotes (`C:\Program Files\…`) now start instead of failing at once.
+- MySQL: the address LocDev shows (`root` at `127.0.0.1`) connects. The server
+  used to refuse it.
+
+### Security
+
+- The D-Bus library LocDev uses on Linux no longer fails or uses up memory when
+  another program sends it a crafted message (RUSTSEC-2026-0740 and
+  RUSTSEC-2026-0741).
+
 ## [0.23.0] - 2026-12-29
 
 App 0.23.0 with daemon and CLI 0.22.0.

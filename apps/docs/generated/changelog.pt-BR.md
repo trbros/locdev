@@ -26,6 +26,19 @@ App 0.24.0 com daemon e CLI 0.23.0.
 - O LocDev procura versões novas toda vez que abre e a cada 6 horas, em vez
   de uma vez por dia.
 
+### Corrigido
+
+- Windows: bancos de dados e outros serviços cujo programa ou pasta vai entre
+  aspas (`C:\Program Files\…`) agora iniciam, em vez de falhar na hora.
+- MySQL: o endereço que o LocDev mostra (`root` em `127.0.0.1`) conecta. Antes,
+  o servidor recusava.
+
+### Segurança
+
+- A biblioteca de D-Bus que o LocDev usa no Linux não falha mais nem esgota a
+  memória quando outro programa manda uma mensagem forjada (RUSTSEC-2026-0740
+  e RUSTSEC-2026-0741).
+
 ## [0.23.0] - 2026-12-29
 
 App 0.23.0 com daemon e CLI 0.22.0.

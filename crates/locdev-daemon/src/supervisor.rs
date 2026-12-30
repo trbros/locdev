@@ -844,8 +844,7 @@ fn own_program(command: String) -> String {
     };
     let exe = exe.display().to_string();
     if cfg!(windows) {
-        // `cmd /C` with a quoted program: the outer quotes keep it intact.
-        format!("\"\"{exe}\" {rest}\"")
+        format!("\"{exe}\" {rest}")
     } else {
         format!("'{}' {rest}", exe.replace('\'', "'\\''"))
     }
@@ -866,8 +865,11 @@ fn shell(command: &str) -> Command {
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+    // With `/S`, cmd takes off exactly these outer quotes. Without them it takes
+    // the command's own: `"C:\Program Files\…\mysqld.exe" --datadir="…"` would
+    // not start.
     let mut cmd = Command::new("cmd");
-    cmd.arg("/C").raw_arg(command);
+    cmd.args(["/S", "/C"]).raw_arg(format!("\"{command}\""));
     cmd.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     cmd
 }
@@ -928,6 +930,24 @@ async fn terminate(pid: u32, _force: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// As a database's: the program and its arguments between quotes.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn runs_a_quoted_program_with_quoted_arguments() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("Program Files (test)");
+        std::fs::create_dir(&folder).unwrap();
+        let program = folder.join("say.cmd");
+        std::fs::write(&program, "@echo %~1/%~2\r\n").unwrap();
+        let command = format!("\"{}\" \"a b\" \"c d\"", program.display());
+        let out = shell(&command).output().await.unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim(),
+            "a b/c d",
+            "{out:?}"
+        );
+    }
 
     #[test]
     fn levels_only_when_stated() {
