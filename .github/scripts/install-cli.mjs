@@ -66,6 +66,18 @@ async function install(s, env) {
   return { code, text };
 }
 
+/** Keeps a file in use for 15 seconds, as a daemon that takes long to end does. */
+async function hold(file) {
+  const open = `$f = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'held'; Start-Sleep 15; $f.Close()`;
+  const child = spawn("powershell", ["-NoProfile", "-Command", open]);
+  const ended = new Promise((done) => child.on("exit", done));
+  await Promise.race([
+    new Promise((done) => child.stdout.once("data", done)),
+    ended.then(() => assert.fail(`could not hold ${file}`)),
+  ]);
+  return () => child.exitCode === null;
+}
+
 await test(args, async (s) => {
   s.bin = join(s.base, "bin");
   s.cli = join(s.bin, `locdev${exe}`);
@@ -96,7 +108,9 @@ await test(args, async (s) => {
 
     step(`Updating to ${next.tag}, with everything running`);
     const old = s.running();
+    const held = win && (await hold(daemon));
     assert.equal((await install(s, env)).code, 0);
+    if (win) assert.ok(!held(), "the script waited for the file");
     assert.notEqual(hashOf(daemon), installed, "the program was replaced");
     // Windows can't replace a running program: there the script has stopped it.
     s.start(win ? "start" : "restart");
