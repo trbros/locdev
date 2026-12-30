@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"!src/components/ui/**\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"!src/components/ui/**\"",
     "tauri": "node scripts/tauri.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "icons": "node scripts/icons.mjs && node scripts/installer-art.mjs",
