@@ -36,7 +36,7 @@ jobs:
           - { name: Windows, os: windows-latest, files: "*_x64-setup.exe *-x86_64-pc-windows-msvc.zip" }
           - { name: macOS, os: macos-15, files: "*_aarch64.dmg *-aarch64-apple-darwin.tar.gz" }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -63,6 +63,18 @@ jobs:
         run: |
           set -f
           for f in $FILES; do gh release download "$TAG" --dir assets --pattern "$f"; done
+      # Apart from the test, which would take a slow mirror for an app that
+      # doesn't install. Each try goes on from what the one before downloaded.
+      - name: Download what the app needs (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          apt() { sudo timeout 240 apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=20 "$@"; }
+          for try in 1 2 3 4; do
+            if apt update && apt install -y xvfb dbus && apt install -y --download-only ./assets/*_amd64.deb; then exit 0; fi
+            echo "::warning::The packages of Ubuntu did not download (try $try)"
+            sleep 10
+          done
+          exit 1
       - name: CLI
         env:
           FROM: ${{ inputs.from }}
@@ -71,6 +83,4 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           FROM: ${{ inputs.from }}
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -yq xvfb dbus; fi
-          node .github/scripts/install-desktop.mjs --to assets ${FROM:+--from "$FROM"}
+        run: node .github/scripts/install-desktop.mjs --to assets ${FROM:+--from "$FROM"}
