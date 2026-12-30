@@ -872,7 +872,7 @@
   },
   {
    "name": "field-offset",
-   "version": "0.3.6",
+   "version": "0.3.8",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/Diggsey/rust-field-offset"
   },
@@ -956,7 +956,7 @@
   },
   {
    "name": "futures-lite",
-   "version": "2.6.1",
+   "version": "2.7.0",
    "license": "Apache-2.0 OR MIT",
    "url": "https://github.com/smol-rs/futures-lite"
   },
@@ -1208,7 +1208,7 @@
   },
   {
    "name": "httpdate",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/pyfisch/httpdate"
   },
@@ -1652,7 +1652,7 @@
   },
   {
    "name": "mac-notification-sys",
-   "version": "0.6.15",
+   "version": "0.6.16",
    "license": "MIT/Apache-2.0",
    "url": "https://github.com/h4llow3En/mac-notification-sys"
   },
@@ -1808,13 +1808,13 @@
   },
   {
    "name": "notify",
-   "version": "9.0.0",
+   "version": "9.0.1",
    "license": "CC0-1.0",
    "url": "https://github.com/notify-rs/notify.git"
   },
   {
    "name": "notify-rust",
-   "version": "4.19.0",
+   "version": "4.19.1",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/hoodie/notify-rust"
   },
@@ -2084,43 +2084,49 @@
   },
   {
    "name": "oxc_allocator",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_ast",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_ast_macros",
-   "version": "0.160.0",
+   "version": "0.164.0",
+   "license": "MIT",
+   "url": "https://github.com/oxc-project/oxc"
+  },
+  {
+   "name": "oxc_ast_visit",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_data_structures",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_diagnostics",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_ecmascript",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_estree",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
@@ -2132,31 +2138,31 @@
   },
   {
    "name": "oxc_parser",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_regular_expression",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_span",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_str",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
   {
    "name": "oxc_syntax",
-   "version": "0.160.0",
+   "version": "0.164.0",
    "license": "MIT",
    "url": "https://github.com/oxc-project/oxc"
   },
@@ -2252,7 +2258,7 @@
   },
   {
    "name": "pin-project-lite",
-   "version": "0.2.18",
+   "version": "0.2.19",
    "license": "Apache-2.0 OR MIT",
    "url": "https://github.com/taiki-e/pin-project-lite"
   },
@@ -2355,6 +2361,12 @@
   {
    "name": "quick-xml",
    "version": "0.42.0",
+   "license": "MIT",
+   "url": "https://github.com/tafia/quick-xml"
+  },
+  {
+   "name": "quick-xml",
+   "version": "0.43.0",
    "license": "MIT",
    "url": "https://github.com/tafia/quick-xml"
   },
@@ -3116,7 +3128,7 @@
   },
   {
    "name": "tokio",
-   "version": "1.54.2",
+   "version": "1.55.1",
    "license": "MIT",
    "url": "https://github.com/tokio-rs/tokio"
   },
@@ -3698,6 +3710,12 @@
   },
   {
    "name": "windows-link",
+   "version": "0.101.0",
+   "license": "MIT OR Apache-2.0",
+   "url": "https://github.com/microsoft/windows-rs"
+  },
+  {
+   "name": "windows-link",
    "version": "0.2.1",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/microsoft/windows-rs"
@@ -3716,7 +3734,13 @@
   },
   {
    "name": "windows-registry",
-   "version": "0.6.1",
+   "version": "0.101.0",
+   "license": "MIT OR Apache-2.0",
+   "url": "https://github.com/microsoft/windows-rs"
+  },
+  {
+   "name": "windows-result",
+   "version": "0.101.0",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/microsoft/windows-rs"
   },
@@ -3728,7 +3752,19 @@
   },
   {
    "name": "windows-strings",
+   "version": "0.101.0",
+   "license": "MIT OR Apache-2.0",
+   "url": "https://github.com/microsoft/windows-rs"
+  },
+  {
+   "name": "windows-strings",
    "version": "0.5.1",
+   "license": "MIT OR Apache-2.0",
+   "url": "https://github.com/microsoft/windows-rs"
+  },
+  {
+   "name": "windows-sys",
+   "version": "0.101.0",
    "license": "MIT OR Apache-2.0",
    "url": "https://github.com/microsoft/windows-rs"
   },
@@ -3854,25 +3890,25 @@
   },
   {
    "name": "zbus",
-   "version": "5.19.0",
+   "version": "5.19.2",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   },
   {
    "name": "zbus",
-   "version": "6.5.0",
+   "version": "6.11.1",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   },
   {
    "name": "zbus_macros",
-   "version": "5.19.0",
+   "version": "5.19.2",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   },
   {
    "name": "zbus_macros",
-   "version": "6.5.0",
+   "version": "6.11.1",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   },
@@ -3884,7 +3920,7 @@
   },
   {
    "name": "zbus_utils",
-   "version": "6.1.0",
+   "version": "6.2.2",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   },
@@ -3944,7 +3980,7 @@
   },
   {
    "name": "zip",
-   "version": "9.10.0",
+   "version": "9.10.1",
    "license": "MIT",
    "url": "https://github.com/zip-rs/zip2"
   },
@@ -3967,6 +4003,12 @@
    "url": "https://github.com/magic-akari/zmij_ecma"
   },
   {
+   "name": "zocket",
+   "version": "0.3.0",
+   "license": "MIT",
+   "url": "https://github.com/z-galaxy/zocket"
+  },
+  {
    "name": "zopfli",
    "version": "0.8.4",
    "license": "Apache-2.0",
@@ -3974,13 +4016,13 @@
   },
   {
    "name": "zruntime",
-   "version": "0.2.4",
+   "version": "0.3.1",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zruntime"
   },
   {
    "name": "zvariant",
-   "version": "5.15.1",
+   "version": "5.15.2",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   },
@@ -3992,7 +4034,7 @@
   },
   {
    "name": "zvariant_utils",
-   "version": "4.2.0",
+   "version": "4.2.1",
    "license": "MIT",
    "url": "https://github.com/z-galaxy/zbus/"
   }
@@ -4342,7 +4384,7 @@
   },
   {
    "name": "@isaacs/nonrecursive-glob-match",
-   "version": "1.1.10",
+   "version": "1.1.14",
    "license": "BlueOak-1.0.0",
    "url": "https://github.com/isaacs/nonrecursive-glob-match#readme"
   },
@@ -5314,7 +5356,7 @@
   },
   {
    "name": "minimatch",
-   "version": "11.0.22",
+   "version": "11.0.30",
    "license": "BlueOak-1.0.0",
    "url": "https://github.com/isaacs/minimatch#readme"
   },
