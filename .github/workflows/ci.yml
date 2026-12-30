@@ -88,7 +88,9 @@ jobs:
     name: Rust (macos-latest)
     needs: [changes, rust]
     if: ${{ !cancelled() && needs.rust.result == 'success' && needs.changes.outputs.rust != 'false' }}
-    runs-on: macos-15
+    # Intel: the arm64 machines are slow to get, and a job nobody takes in 15
+    # minutes is cancelled. The release tests its installers on arm64.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +103,7 @@ jobs:
         with:
           toolchain: stable
           components: clippy
-          targets: x86_64-apple-darwin
+          targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -113,9 +115,9 @@ jobs:
           cargo test
           cargo build
           node .github/scripts/install-cli.mjs --to target/debug
-      # The release builds the Intel version on Apple silicon.
+      # What most Macs run. The release builds both on Apple silicon.
       - if: github.event_name == 'push'
-        run: cargo build --locked -p locdev -p locdev-daemon --target x86_64-apple-darwin
+        run: cargo build --locked -p locdev -p locdev-daemon --target aarch64-apple-darwin
 
   # The code LocDev adds to projects: the same cases in every language.
   packages:
