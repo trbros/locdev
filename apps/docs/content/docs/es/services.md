@@ -59,7 +59,7 @@ No se instala nada automáticamente. El comando dice cómo resolverlo para ese P
 
 - Validado de verdad en Linux con PostgreSQL 18.6 y Redis 8.10 del sistema. La instalación gestionada (descarga, verificación y extracción) tiene pruebas, pero aún no se ejercitó de punta a punta.
 - Actualizar una instancia a otra versión major (PostgreSQL 16 → 17, por ejemplo) no es automático: crea una instancia nueva, exporta e importa los datos.
-- Windows y macOS aún no se probaron.
+- En Windows, las pruebas inician un MySQL del sistema, lo usan y comprueban sus datos después de actualizar LocDev. Los demás servicios en Windows, y todos en macOS, aún no se probaron.
 
 ## Otras versiones desde tu gestor de paquetes
 

@@ -11,7 +11,7 @@ locdev status
 
 ```text
 ● daemon running  pid 41628 · up 3s
-  version   0.21.0 (protocol 2)
+  version   0.23.0 (protocol 2)
   projects  0 registered, 0 running
   proxy     127.0.0.1:80 · *.localhost
   dns       127.0.0.1:10053 · *.test not resolving

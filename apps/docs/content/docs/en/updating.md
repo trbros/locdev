@@ -4,9 +4,6 @@ In **Settings → Updates** the app looks for new versions, installs them with t
 
 ![Updates: the app, the daemon and CLI, and earlier versions.](screenshot:updates)
 
-> [!WARNING]
-> No LocDev release has been published yet. Until the first one, the page says it found no release, and the rest of this page describes how updating works once there is one. Releases must live in a public repository: the app and the daemon read them without a token.
-
 ## The app
 
 The app uses the Tauri updater. Every release carries a `latest.json` and update files **signed with LocDev's release key**; the app installs only what the signature confirms (the public key ships inside the app) and refuses anything else. The interface only picks the version: the app builds the address itself, always on LocDev's releases on GitHub.
@@ -93,6 +90,6 @@ Starting may reopen projects with `auto_start`. Check the client and daemon vers
 
 ## Limitations
 
-- Automated tests cover reading the releases (against a fake API) and the page (with the mock backend). Downloading and replacing the app through the Tauri updater is outside them.
-- Updating a `.deb` or `.rpm` through the app hasn't been run against a real release yet: the first one is the update after the version that brought it.
+- Automated tests cover reading the releases (against a fake API) and the page (with the mock backend). Before a release is published, its installers are tested on Linux, Windows and macOS: over the previous version, with a site running, checking that projects, runtimes and data stay. The download and the signature check inside the app are outside the tests.
+- On Linux those tests cover the `.deb`, with the same `dpkg -i` the app runs. The `.rpm` and the AppImage aren't tested.
 - Going back only reaches releases that already carried the signed `latest.json`.
