@@ -8,7 +8,9 @@ LocDev の最初の公開バージョンは 0.19.0 です。デスクトップ�
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従います。項目は追加、変更、修正、セキュリティ、互換性のない変更です。インストーラーの提供状況は[公開済みリリース](https://github.com/trbros/locdev/releases)で確認してください。[ドキュメント](https://locdev.app/ja/docs)。
 
-## [Unreleased]
+## [0.24.1] - 2026-12-30
+
+アプリ 0.24.1、デーモンと CLI 0.23.0。
 
 ### 修正
 

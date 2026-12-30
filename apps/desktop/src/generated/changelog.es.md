@@ -8,7 +8,9 @@ El daemon/CLI y la aplicación de escritorio tienen versiones separadas: los cam
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Secciones: Añadido, Modificado, Corregido, Seguridad y Cambios incompatibles. Los instaladores dependen de las [releases publicadas](https://github.com/trbros/locdev/releases). [Documentación completa](https://locdev.app/es/docs).
 
-## [Unreleased]
+## [0.24.1] - 2026-12-30
+
+App 0.24.1 con daemon y CLI 0.23.0.
 
 ### Corregido
 

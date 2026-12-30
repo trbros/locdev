@@ -17,7 +17,9 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
-## [Unreleased]
+## [0.24.1] - 2026-12-30
+
+App 0.24.1 with daemon and CLI 0.23.0.
 
 ### Fixed
 
