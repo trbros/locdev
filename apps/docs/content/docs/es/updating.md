@@ -4,9 +4,6 @@ En **Configuración → Actualizaciones** la app busca versiones nuevas, las ins
 
 ![Actualizaciones: la app, el daemon y la CLI, y las versiones anteriores.](screenshot:updates)
 
-> [!WARNING]
-> Todavía no se ha publicado ninguna release de LocDev. Hasta la primera, la pantalla indica que no encontró ninguna, y el resto de esta página describe cómo funciona la actualización cuando la haya. Las releases deben estar en un repositorio público: la app y el daemon las leen sin token.
-
 ## La app
 
 La app usa el actualizador de Tauri. Cada release trae un `latest.json` y los archivos de actualización **firmados con la clave de release de LocDev**; la app solo instala lo que la firma confirma (la clave pública viene dentro de la app) y rechaza lo demás. La interfaz solo elige la versión: la propia app arma la dirección, siempre en las releases de LocDev en GitHub.
@@ -93,6 +90,6 @@ El inicio puede reabrir los proyectos con `auto_start`. Comprueba las versiones 
 
 ## Limitaciones
 
-- Las pruebas automáticas cubren la lectura de las releases (contra una API falsa) y la pantalla (con el backend simulado). La descarga y el reemplazo de la app con el actualizador de Tauri quedan fuera de ellas.
-- La actualización de `.deb` y `.rpm` desde la app aún no se ejecutó con una release real: la primera es la actualización siguiente a la versión que la trajo.
+- Las pruebas automáticas cubren la lectura de las releases (contra una API falsa) y la pantalla (con el backend simulado). Antes de publicar una release, sus instaladores se prueban en Linux, Windows y macOS: sobre la versión anterior, con un sitio en marcha, comprobando que los proyectos, los runtimes y los datos siguen ahí. La descarga y la comprobación de la firma dentro de la app quedan fuera de las pruebas.
+- En Linux, esas pruebas cubren el `.deb`, con el mismo `dpkg -i` que ejecuta la app. El `.rpm` y el AppImage no se prueban.
 - Volver atrás solo alcanza releases que ya traían el `latest.json` firmado.

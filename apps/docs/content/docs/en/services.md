@@ -59,7 +59,7 @@ Nothing is installed automatically. The command says how to fix it for that PHP:
 
 - Validated for real on Linux with the system's PostgreSQL 18.6 and Redis 8.10. Managed installation (download, verification and extraction) has tests, but hasn't been exercised end to end yet.
 - Upgrading an instance to another major version (PostgreSQL 16 → 17, for example) isn't automatic: create a new instance, export and import the data.
-- Windows and macOS haven't been tested yet.
+- On Windows, the tests start a system MySQL, use it and check its data after updating LocDev. The other services on Windows, and all of them on macOS, haven't been tested yet.
 
 ## Other versions from your package manager
 
