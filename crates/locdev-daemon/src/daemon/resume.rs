@@ -81,7 +81,7 @@ impl Daemon {
         info!(running = ?resume.running, "starting what ran before the update");
 
         // Services first (sites need their database), then the sites, then
-        // the processes a site doesn't start by itself.
+        // their helpers and auxiliary processes.
         let targets: Vec<_> = resume.running.iter().filter_map(|id| target(id)).collect();
         for target in &targets {
             if let Target::Service(name) = target
@@ -107,15 +107,8 @@ impl Daemon {
         let started = async {
             let project = self.project(name).await?;
             match process {
-                None => self.launch(&project).await,
-                // Started with the site.
-                Some(process)
-                    if self
-                        .supervisor
-                        .is_active(&super::procs::aux_id(name, process)) =>
-                {
-                    Ok(())
-                }
+                // Without its helpers: one that was stopped by hand stays so.
+                None => self.launch_main(&project).await,
                 Some("dev") => self.launch_dev(&project).await,
                 Some(process) => self.launch_aux(&project, process).await,
             }

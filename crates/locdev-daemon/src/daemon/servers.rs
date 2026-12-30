@@ -17,9 +17,7 @@ impl Daemon {
     /// Starts a project's main process (with its runtimes on PATH) and, when
     /// the user chose so, its helper.
     pub(super) async fn launch(&self, project: &Project) -> Result<(), AppError> {
-        self.runtimes.wait_detected().await;
-        let spec = self.main_spec(project)?;
-        self.supervisor.start(spec)?;
+        self.launch_main(project).await?;
         if project
             .dev_server
             .as_ref()
@@ -29,6 +27,14 @@ impl Daemon {
             tracing::warn!(project = %project.name, %error, "helper dev server did not start");
         }
         self.launch_auto_aux(project).await;
+        Ok(())
+    }
+
+    /// Starts the main process alone.
+    pub(super) async fn launch_main(&self, project: &Project) -> Result<(), AppError> {
+        self.runtimes.wait_detected().await;
+        let spec = self.main_spec(project)?;
+        self.supervisor.start(spec)?;
         Ok(())
     }
 

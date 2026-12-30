@@ -3995,6 +3995,7 @@ async fn tells_about_a_release_that_only_changes_the_app() {
 #[tokio::test]
 async fn an_update_brings_back_what_was_running() {
     use locdev_core::model::{DevServerMode, ProcessState};
+    use locdev_core::protocol::ProcessAction;
 
     async fn states(daemon: &Daemon) -> Vec<(String, ProcessState, Option<ProcessState>)> {
         let Response::Projects { projects } = daemon.call(Request::ListProjects).await.unwrap()
@@ -4060,6 +4061,28 @@ async fn an_update_brings_back_what_was_running() {
         .await
         .unwrap();
 
+    // One that does start with the site, stopped by hand while the site runs.
+    daemon
+        .call(Request::SetProcess {
+            name: "shop".into(),
+            process: "mailer".into(),
+            mode: Some(DevServerMode::Auto),
+            command: Some(print_and_wait("mail")),
+            label: None,
+        })
+        .await
+        .unwrap();
+    for action in [ProcessAction::Restart, ProcessAction::Stop] {
+        daemon
+            .call(Request::ControlProcess {
+                name: "shop".into(),
+                process: "mailer".into(),
+                action,
+            })
+            .await
+            .unwrap();
+    }
+
     let running = Some(ProcessState::Running);
     let stopped = locdev_ipc::launcher::stop_for_update(&daemon.paths).await;
     assert!(stopped.unwrap());
@@ -4082,6 +4105,23 @@ async fn an_update_brings_back_what_was_running() {
         now[1].1,
         ProcessState::Running,
         "starts with LocDev, but had been stopped: {now:?}"
+    );
+
+    // The helper is the last to start, so the mailer would be there by now.
+    let Response::ProjectProcesses { processes } = daemon
+        .call(Request::ProjectProcesses {
+            name: "shop".into(),
+        })
+        .await
+        .unwrap()
+    else {
+        panic!();
+    };
+    let mailer = processes.iter().find(|p| p.id == "mailer").unwrap();
+    assert_ne!(
+        mailer.info.state,
+        ProcessState::Running,
+        "starts with the site, but had been stopped"
     );
 
     // An ordinary stop: only what starts with LocDev comes back.
