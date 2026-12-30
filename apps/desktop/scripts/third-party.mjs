@@ -16,6 +16,9 @@ const tree = execFileSync(
   [
     "tree",
     "--locked",
+    // CI asks cargo for colors, which would end up in the links.
+    "--color",
+    "never",
     "-e",
     "normal",
     "--target",
