@@ -192,7 +192,7 @@ pub fn start_command(
         }
         ServiceKind::Mariadb | ServiceKind::Mysql => {
             let mut cmd = format!(
-                "{} --no-defaults --basedir={} --datadir={} --port={port} --bind-address=127.0.0.1 --skip-name-resolve --pid-file={}",
+                "{} --no-defaults --basedir={} --datadir={} --port={port} --bind-address=127.0.0.1 --pid-file={}",
                 path(&server),
                 path(basedir),
                 path(&dirs.data),
@@ -203,7 +203,11 @@ pub fn start_command(
                 cmd.push_str(&format!(" --socket={}", path(&socket_path(dirs, port))));
             }
             if kind == ServiceKind::Mysql {
+                // `--initialize-insecure` only makes `root@localhost`, which a
+                // connection to 127.0.0.1 is only while names are resolved.
                 cmd.push_str(" --mysqlx=OFF");
+            } else {
+                cmd.push_str(" --skip-name-resolve");
             }
             cmd
         }
