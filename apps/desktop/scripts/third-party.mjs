@@ -3,7 +3,7 @@
 // the npm packages the app depends on at runtime, with their licenses as
 // their authors declare them. Writes src/generated/third-party.json;
 // `--check` fails if that file is out of date (run by `make check`).
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +16,9 @@ const tree = execFileSync(
   [
     "tree",
     "--locked",
+    // CI asks cargo for colors, which would end up in the links.
+    "--color",
+    "never",
     "-e",
     "normal",
     "--target",
@@ -38,7 +41,7 @@ for (const line of tree.split("\n")) {
   const [p, license, repository] = line.split("|");
   if (!p) continue;
   // Workspace and path crates are LocDev itself.
-  if (p.includes("(/") || p.includes("(\\")) continue;
+  if (/ \((\/|\\|[A-Za-z]:\\)/.test(p)) continue;
   const m = /^(\S+) v(\S+)/.exec(p);
   if (!m) continue;
   rust.set(`${m[1]}@${m[2]}`, {
@@ -49,9 +52,8 @@ for (const line of tree.split("\n")) {
   });
 }
 
-const npmRaw = JSON.parse(
-  execFileSync("pnpm", ["licenses", "list", "--prod", "--json"], { encoding: "utf8", maxBuffer: 64 << 20 }),
-);
+// Through a shell: on Windows pnpm can be a .cmd, which can't be run directly.
+const npmRaw = JSON.parse(execSync("pnpm licenses list --prod --json", { encoding: "utf8", maxBuffer: 64 << 20 }));
 const npm = new Map();
 for (const [license, packages] of Object.entries(npmRaw)) {
   for (const p of packages) {
