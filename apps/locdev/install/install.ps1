@@ -7,6 +7,7 @@
 #   LOCDEV_VERSION      tag to install (default: the latest release), e.g. v0.8.0
 #   LOCDEV_INSTALL_DIR  where the binaries go (default: %LOCALAPPDATA%\LocDev\cli)
 #   LOCDEV_REPO         owner/name of the repository (default: trbros/locdev)
+#   LOCDEV_BASE_URL     a mirror holding the release's files (needs LOCDEV_VERSION)
 #
 # No administrator rights: it writes the two programs in the folder above and
 # adds that folder to your user Path.
@@ -27,7 +28,7 @@ if (-not $tag) {
 }
 
 $name = "locdev-$tag-$target"
-$base = "https://github.com/$repo/releases/download/$tag"
+$base = if ($env:LOCDEV_BASE_URL) { $env:LOCDEV_BASE_URL } else { "https://github.com/$repo/releases/download/$tag" }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {

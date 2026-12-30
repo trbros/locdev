@@ -1,0 +1,94 @@
+# What CI's builds and tests don't tell: published vulnerabilities, licenses,
+# where dependencies come from, and mistakes in the workflows and install
+# scripts themselves. A PR only runs it when it touches one of those; the
+# weekly run finds what was published about dependencies that didn't change.
+name: Security
+
+on:
+  pull_request:
+    paths: &paths
+      - Cargo.lock
+      - "**/Cargo.toml"
+      - deny.toml
+      - apps/*/package.json
+      - apps/*/pnpm-lock.yaml
+      - apps/*/pnpm-workspace.yaml
+      - apps/locdev/install/**
+      - .github/**
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependencies:
+    name: Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cargo-deny
+        env:
+          VERSION: 0.22.3
+          SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+        run: |
+          name="cargo-deny-$VERSION-x86_64-unknown-linux-musl"
+          curl -sSfLO "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $name.tar.gz" | sha256sum -c
+          tar -xzf "$name.tar.gz" -C ~/.cargo/bin --strip-components=1 "$name/cargo-deny"
+          rm "$name.tar.gz"
+      - name: "Rust: vulnerabilities, yanked versions, licenses and sources"
+        run: cargo deny check
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/desktop/package.json
+      # Each one runs even if another found something.
+      - name: "npm: vulnerabilities of the app"
+        if: ${{ !cancelled() }}
+        run: pnpm audit
+        working-directory: apps/desktop
+      - name: "npm: vulnerabilities of the site"
+        if: ${{ !cancelled() }}
+        run: pnpm audit
+        working-directory: apps/docs
+
+  workflows:
+    name: Workflows and install scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # It runs shellcheck on every `run:` too.
+      - name: actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint"
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        run: pipx run zizmor==1.34.0 --min-severity=medium .github
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: install.sh
+        if: ${{ !cancelled() }}
+        run: shellcheck --severity=warning apps/locdev/install/install.sh
+      - name: install.ps1
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/apps/locdev/install/install.ps1", [ref]$null, [ref]$errors)
+          $errors
+          if ($errors) { exit 1 }

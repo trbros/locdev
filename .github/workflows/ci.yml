@@ -18,16 +18,18 @@ env:
 
 jobs:
   # GitHub runs few macOS jobs at a time, for the whole organization: a round of
-  # Dependabot PRs leaves the others queued. macOS only runs for changes that
-  # reach the Rust code, after Linux passed, and always on main.
+  # Dependabot PRs leaves the others queued. macOS and Windows only run for
+  # changes that reach the Rust code (macOS after Linux passed), and always on
+  # main. A skipped job counts as passed for main's required checks.
   changes:
     name: Changes
     runs-on: ubuntu-latest
     outputs:
       rust: ${{ steps.rust.outputs.rust }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # The merge commit and its parents: the diff is the whole PR.
           fetch-depth: 2
       - id: rust
@@ -50,21 +52,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps: &rust
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
           components: rustfmt, clippy
       # Written on main only and read by every PR: a PR's own cache serves no
       # other and pushes main's out of the repository's space.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      # The programs those tests ran, installed over the latest release.
+      - run: cargo build
+      - name: Installing and updating the CLI
+        run: node .github/scripts/install-cli.mjs --to target/debug
 
   rust-windows:
     name: Rust (windows-latest)
+    needs: changes
+    # Skipped only on a clear "no Rust here", never because `changes` failed.
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 30
     steps: *rust
@@ -75,28 +87,32 @@ jobs:
     # The name main requires, also when the job is skipped.
     name: Rust (macos-latest)
     needs: [changes, rust]
-    # Skipped only on a clear "no Rust here", never because `changes` failed.
     if: ${{ !cancelled() && needs.rust.result == 'success' && needs.changes.outputs.rust != 'false' }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 1
       - name: Stop Spotlight from indexing the build
         run: sudo mdutil -a -i off || true
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           components: clippy
           targets: x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --no-run --locked
       - if: github.event_name == 'push'
         run: cargo clippy --all-targets -- -D warnings
       - if: github.event_name == 'push'
-        run: cargo test
+        run: |
+          cargo test
+          cargo build
+          node .github/scripts/install-cli.mjs --to target/debug
       # The release builds the Intel version on Apple silicon.
       - if: github.event_name == 'push'
         run: cargo build --locked -p locdev -p locdev-daemon --target x86_64-apple-darwin
@@ -105,12 +121,15 @@ jobs:
   packages:
     name: Packages
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: packages/subdomains
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: node --test
@@ -130,36 +149,69 @@ jobs:
 
   desktop:
     name: Desktop app
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: apps/desktop
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: apps/desktop/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Formatting
+        run: pnpm format:check
       - run: pnpm typecheck
+      - name: Unit tests of the scripts
+        run: node --test "scripts/tests/*.test.mjs"
+      - name: Licenses of what ships in the app
+        run: node ../../.github/scripts/licenses.mjs
       - name: Translations (every UI string in pt-BR, es and ja)
         run: pnpm test:i18n
       - run: pnpm build
       - name: UI smoke test (every page, against the mock daemon)
-        run: pnpm exec playwright install --with-deps chromium && pnpm test:ui
+        run: pnpm exec playwright install --with-deps --only-shell chromium && pnpm test:ui
       - name: Accessibility (WCAG 2.2 AA with axe, both themes, keyboard focus)
         run: pnpm test:a11y
+      # From here on it is about the Rust side of the app.
       - name: Install Tauri system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+        if: &rust-changed needs.changes.outputs.rust != 'false'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xvfb dbus
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        if: *rust-changed
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: *rust-changed
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # tauri-build requires the sidecar binaries to exist.
       - run: node scripts/prepare-sidecars.mjs --debug
-      - run: cargo clippy -p locdev-desktop -- -D warnings
+        if: *rust-changed
+      - run: cargo clippy -p locdev-desktop --all-targets -- -D warnings
+        if: *rust-changed
+      # With the feature `tauri build` adds, so that it reuses what this compiles.
+      - run: cargo test -p locdev-desktop --features tauri/custom-protocol
+        if: *rust-changed
+      # The interface and the sidecars are built already. The release builds
+      # and tests the installers of every system (install.yml).
+      - name: Package the app (.deb)
+        if: *rust-changed
+        run: pnpm tauri build --debug --bundles deb --config '{"build":{"beforeBuildCommand":""},"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Installing, updating and removing the app
+        if: *rust-changed
+        run: node ../../.github/scripts/install-desktop.mjs --to ../../target/debug/bundle/deb
 
   # The site reads the repository root (CHANGELOG.md, Cargo.toml, crates), so
   # it runs on every push instead of only on apps/docs changes. Vercel
@@ -167,15 +219,18 @@ jobs:
   docs:
     name: Docs site
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/docs
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: apps/docs/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -183,6 +238,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Public placeholders only; the tests and the build read .env.
       - run: cp .env.example .env
+      - name: Formatting and lint
+        run: pnpm biome ci --diagnostic-level=error
+      - name: Licenses
+        run: node ../../.github/scripts/licenses.mjs
       - run: pnpm typecheck
       # Content, translations, routes, the changelog copy and the /compare
       # LocDev column against this repository.

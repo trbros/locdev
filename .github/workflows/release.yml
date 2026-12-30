@@ -10,9 +10,10 @@
 # - SHA256SUMS of every file, and versions.json (app and daemon versions).
 #
 # The release is created as a draft and published only when every build
-# succeeded, so the site's download page (/download, which lists published
-# releases) and installed apps never see a half-built one. A tag with a `-`
-# is published as a pre-release: the site's "preview" channel.
+# succeeded and installs over the previous release, so the site's download page
+# (/download, which lists published releases) and installed apps never see a
+# half-built one. A tag with a `-` is published as a pre-release: the site's
+# "preview" channel.
 #
 # Secrets: TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD) sign the updater files;
 # the APPLE_* ones are optional (unsigned builds still install, with a
@@ -25,9 +26,10 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
-# No Rust cache: a tag can't read another tag's, so saving one only took time.
+# No caches: nothing another run left goes into a release, and a tag can't read
+# another tag's Rust cache, so saving one only took time.
 # Intel Macs are built on Apple silicon, in half the time.
 env:
   CARGO_INCREMENTAL: 0
@@ -39,9 +41,13 @@ jobs:
   # One draft for both jobs below, so neither races to create it.
   draft:
     name: Draft release
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # The tag names the app's version: the app updater's latest.json and
       # the daemon's update check both rely on it.
       - name: Check the tag against the versions
@@ -68,6 +74,8 @@ jobs:
 
   app:
     name: App · ${{ matrix.name }}
+    permissions:
+      contents: write
     needs: draft
     strategy:
       fail-fast: false
@@ -90,7 +98,9 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Stop Spotlight from indexing the build
         if: runner.os == 'macOS'
         run: sudo mdutil -a -i off || true
@@ -99,19 +109,23 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: apps/desktop/package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+        working-directory: apps/desktop
+      # Dependabot's updates don't touch it.
+      - name: List of third-party software, for Settings → About
+        run: node scripts/third-party.mjs
         working-directory: apps/desktop
 
       # Optional macOS signing; unsigned builds still work but warn on install.
@@ -140,7 +154,7 @@ jobs:
       # Builds the app; its beforeBuildCommand builds locdevd + locdev for the
       # same target and bundles them as sidecars (the app's Settings → About
       # can put that locdev on the user's PATH).
-      - uses: tauri-apps/tauri-action@v1
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Signs the updater files (createUpdaterArtifacts in tauri.conf.json);
@@ -160,6 +174,8 @@ jobs:
 
   cli:
     name: CLI · ${{ matrix.target }}
+    permissions:
+      contents: write
     needs: draft
     strategy:
       fail-fast: false
@@ -177,27 +193,32 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Stop Spotlight from indexing the build
         if: runner.os == 'macOS'
         run: sudo mdutil -a -i off || true
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
       - run: cargo build --release --locked -p locdev -p locdev-daemon --target ${{ matrix.target }}
 
       - name: Package
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
-          dir="locdev-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          dir="locdev-${GITHUB_REF_NAME}-$TARGET"
           mkdir "$dir"
-          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
-          cp "target/${{ matrix.target }}/release/locdev$ext" "target/${{ matrix.target }}/release/locdevd$ext" README.md "$dir/"
+          ext=""; [[ "$TARGET" == *windows* ]] && ext=".exe"
+          cp "target/$TARGET/release/locdev$ext" "target/$TARGET/release/locdevd$ext" README.md "$dir/"
           if [ -f LICENSE ]; then cp LICENSE "$dir/"; fi
           # The CLI's own version is the daemon's (Cargo workspace), not the
           # app's: logged so the release notes can say which one shipped.
-          if [ "${{ matrix.target }}" = x86_64-apple-darwin ]; then
+          if [ "$TARGET" = x86_64-apple-darwin ]; then
             # Built on Apple silicon, which may not run it.
             lipo "$dir/locdev" -verify_arch x86_64
             lipo "$dir/locdevd" -verify_arch x86_64
@@ -216,10 +237,14 @@ jobs:
 
   checksums:
     name: Install scripts + SHA256SUMS
+    permissions:
+      contents: write
     needs: [app, cli]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Attach the install scripts, then checksum every asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -229,14 +254,36 @@ jobs:
           mkdir assets && cd assets
           gh release download "$GITHUB_REF_NAME" --pattern '*'
           rm -f SHA256SUMS
-          sha256sum * > SHA256SUMS
+          sha256sum -- * > SHA256SUMS
           gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers
+          retention-days: 1
+          compression-level: 0
+          path: |
+            assets/*_amd64.deb
+            assets/*_x64-setup.exe
+            assets/*_aarch64.dmg
+            assets/*-x86_64-unknown-linux-gnu.tar.gz
+            assets/*-x86_64-pc-windows-msvc.zip
+            assets/*-aarch64-apple-darwin.tar.gz
 
-  # Every build and the checksums made it: the release goes public, and the
-  # site's download page and installed apps pick it up.
+  # The files people will download, installed over the latest release.
+  install:
+    name: Install and update
+    needs: checksums
+    uses: ./.github/workflows/install.yml
+    with:
+      artifact: installers
+
+  # Every build, the checksums and the install tests made it: the release goes
+  # public, and the site's download page and installed apps pick it up.
   publish:
     name: Publish the release
-    needs: [app, cli, checksums]
+    permissions:
+      contents: write
+    needs: [app, cli, checksums, install]
     runs-on: ubuntu-latest
     steps:
       - name: Publish
