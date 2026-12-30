@@ -17,6 +17,13 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [Unreleased]
+
+### Fixed
+
+- **Updating the standalone CLI on Windows** no longer fails halfway when the
+  daemon takes a moment to end: the install script waits for it.
+
 ## [0.24.0] - 2026-12-30
 
 App 0.24.0 with daemon and CLI 0.23.0.

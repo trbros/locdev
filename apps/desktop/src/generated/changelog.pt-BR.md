@@ -8,6 +8,13 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
+## [Unreleased]
+
+### Corrigido
+
+- **Atualizar a CLI avulsa no Windows** não falha mais no meio quando o daemon
+  demora um pouco para encerrar: o script de instalação espera por ele.
+
 ## [0.24.0] - 2026-12-30
 
 App 0.24.0 com daemon e CLI 0.23.0.

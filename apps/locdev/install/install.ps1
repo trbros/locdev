@@ -47,8 +47,19 @@ try {
   # Windows can't replace a running program: stop the daemon of an older copy.
   $old = Join-Path $dir 'locdev.exe'
   if (Test-Path $old) { Start-Process $old 'stop' -WindowStyle Hidden -Wait }
-  foreach ($bin in 'locdev.exe', 'locdevd.exe') {
-    Copy-Item (Join-Path $tmp "$name\$bin") (Join-Path $dir $bin) -Force
+  # It answers before its sites have stopped, so its file can stay in use for a
+  # while. The daemon goes first: if it never frees up, nothing has changed.
+  foreach ($bin in 'locdevd.exe', 'locdev.exe') {
+    $limit = (Get-Date).AddSeconds(60)
+    while ($true) {
+      try {
+        Copy-Item (Join-Path $tmp "$name\$bin") (Join-Path $dir $bin) -Force
+        break
+      } catch [IO.IOException] {
+        if ((Get-Date) -gt $limit) { throw }
+        Start-Sleep -Milliseconds 500
+      }
+    }
   }
 } finally {
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
