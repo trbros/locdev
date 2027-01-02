@@ -17,6 +17,31 @@ Sections: Added, Changed, Fixed, Security, Breaking.
 
 Installer availability depends on [published releases](https://github.com/trbros/locdev/releases). [Full documentation](https://locdev.app/en/docs).
 
+## [0.24.2] - 2027-01-02
+
+App 0.24.2 with daemon and CLI 0.23.0.
+
+### Security
+
+- Updated both versions of `zbus` in the Rust dependency tree to **5.19.3** and
+  **6.12.0** to address advisory `RUSTSEC-2026-0752`.
+- Updated `js-yaml` from 4.3.2 to **4.3.3** in the desktop app's lockfile.
+- In the JavaScript source for `@locdev/subdomains`, trimming trailing slashes
+  now takes linear time, even for paths with long runs of slashes.
+
+### Changed
+
+- The desktop and documentation site now run their dependency audits in a
+  separate CI job. Both audits can run even if the Rust check fails.
+- Added contribution guidelines, a code of conduct, contributor credits,
+  issue forms and a pull request checklist.
+
+### Fixed
+
+- The desktop translation checker now uses JSON serialization to handle
+  single-quoted strings. The documentation tests now verify that README links
+  point to the correct HTTPS domain and documentation path.
+
 ## [0.24.1] - 2026-12-30
 
 App 0.24.1 with daemon and CLI 0.23.0.

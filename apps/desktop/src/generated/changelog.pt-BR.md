@@ -8,6 +8,37 @@ O daemon/CLI e o app desktop têm numeração separada: mudanças somente na int
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Seções: Adicionado, Alterado, Corrigido, Segurança e Mudanças incompatíveis. A disponibilidade dos instaladores depende das [releases publicadas](https://github.com/trbros/locdev/releases). [Documentação completa](https://locdev.app/pt-BR/docs).
 
+## [0.24.2] - 2027-01-02
+
+App 0.24.2 com daemon e CLI 0.23.0.
+
+### Segurança
+
+- Atualizamos as duas versões de `zbus` usadas pelas dependências Rust para
+  **5.19.3** e **6.12.0** para corrigir a vulnerabilidade identificada no
+  alerta `RUSTSEC-2026-0752`.
+- Atualizamos `js-yaml` de 4.3.2 para **4.3.3** no `pnpm-lock.yaml`
+  do app desktop.
+- No código JavaScript de `@locdev/subdomains`, a remoção de barras no fim
+  do caminho agora leva tempo linear, mesmo em caminhos com sequências
+  longas de barras.
+
+### Alterado
+
+- As auditorias de dependências do app desktop e do site de documentação
+  agora rodam em uma tarefa separada da CI. Ambas podem ser executadas
+  mesmo se a verificação de Rust falhar.
+- Adicionamos um guia de contribuição, um código de conduta, créditos aos
+  colaboradores, formulários para abrir issues e uma lista de verificação
+  para pull requests.
+
+### Corrigido
+
+- O verificador de traduções do desktop agora usa serialização JSON para
+  tratar textos entre aspas simples. Os testes da documentação verificam se
+  os links dos READMEs usam HTTPS e apontam para o domínio e o caminho
+  corretos da documentação.
+
 ## [0.24.1] - 2026-12-30
 
 App 0.24.1 com daemon e CLI 0.23.0.

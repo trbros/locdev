@@ -1,20 +1,52 @@
 {
-  "name": "@locdev/subdomains",
-  "version": "0.1.0",
-  "description": "Subdomains for web apps that only route by path, the same on your computer and in production",
-  "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/trbros/locdev.git", "directory": "packages/subdomains/js" },
-  "type": "module",
-  "exports": {
-    ".": { "types": "./core.d.mts", "default": "./core.mjs" },
-    "./next": { "types": "./next.d.mts", "default": "./next.mjs" },
-    "./sveltekit": { "types": "./sveltekit.d.mts", "default": "./sveltekit.mjs" },
-    "./astro": { "types": "./astro.d.mts", "default": "./astro.mjs" },
-    "./nuxt": { "types": "./nuxt.d.mts", "default": "./nuxt.mjs" },
-    "./vue": { "types": "./vue.d.mts", "default": "./vue.mjs" },
-    "./fetch": { "types": "./fetch.d.mts", "default": "./fetch.mjs" }
-  },
-  "files": ["*.mjs", "*.d.mts"],
-  "scripts": { "test": "node --test" },
-  "engines": { "node": ">=20.10" }
+	"name": "@locdev/subdomains",
+	"version": "0.1.1",
+	"description": "Subdomains for web apps that only route by path, the same on your computer and in production",
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/trbros/locdev.git",
+		"directory": "packages/subdomains/js"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./core.d.mts",
+			"default": "./core.mjs"
+		},
+		"./next": {
+			"types": "./next.d.mts",
+			"default": "./next.mjs"
+		},
+		"./sveltekit": {
+			"types": "./sveltekit.d.mts",
+			"default": "./sveltekit.mjs"
+		},
+		"./astro": {
+			"types": "./astro.d.mts",
+			"default": "./astro.mjs"
+		},
+		"./nuxt": {
+			"types": "./nuxt.d.mts",
+			"default": "./nuxt.mjs"
+		},
+		"./vue": {
+			"types": "./vue.d.mts",
+			"default": "./vue.mjs"
+		},
+		"./fetch": {
+			"types": "./fetch.d.mts",
+			"default": "./fetch.mjs"
+		}
+	},
+	"files": [
+		"*.mjs",
+		"*.d.mts"
+	],
+	"scripts": {
+		"test": "node --test"
+	},
+	"engines": {
+		"node": ">=20.10"
+	}
 }
