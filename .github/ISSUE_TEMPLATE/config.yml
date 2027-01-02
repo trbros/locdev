@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security reporting
+    url: https://locdev.app/en/security
+    about: Keep vulnerability details private. Follow the project's reporting process.
+  - name: LocDev help and documentation
+    url: https://locdev.app/en/support
+    about: Check setup instructions and usage examples before opening an issue.
+  - name: Contributing to LocDev
+    url: https://github.com/trbros/locdev/blob/main/CONTRIBUTING.md
+    about: Find local setup steps, project conventions and test commands.

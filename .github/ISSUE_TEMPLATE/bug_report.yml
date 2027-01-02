@@ -1,0 +1,74 @@
+name: Bug report
+description: Report a reproducible failure in LocDev.
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        [Search existing issues](https://github.com/trbros/locdev/issues) and read the [Code of Conduct](https://github.com/trbros/locdev/blob/main/CODE_OF_CONDUCT.md).
+
+        **This form is public.** Remove tokens, private hostnames, home paths, certificates, database dumps and .env contents. For vulnerabilities, use the [security reporting instructions](https://locdev.app/en/security).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI or terminal UI
+        - Daemon or IPC
+        - Desktop app
+        - Domains, DNS or HTTPS
+        - Framework detection
+        - Runtimes and services
+        - Storage or subdomain packages
+        - Installer or updater
+        - Documentation site
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LocDev version
+      description: Include the version from the desktop app or locdev --version.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Environment
+      description: OS version, CPU architecture, shell and relevant runtime versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the project layout, how you started it, the command and the failing step. Mention the desktop, CLI or TUI.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead? Include any exact error message.
+    validations:
+      required: true
+  - type: textarea
+    id: regression
+    attributes:
+      label: Last working version
+      description: If this used to work, mention the last version or commit that worked.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Supporting evidence
+      description: Optional redacted logs, screenshots or a public reproduction. Remove tokens, private hostnames, home paths, certificates, database dumps and .env contents.
