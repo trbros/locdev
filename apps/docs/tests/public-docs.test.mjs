@@ -24,7 +24,21 @@ test("public READMEs link every manual article in their own language", () => {
 					`${locale}: ${slug}`,
 				);
 		}
-		assert.ok(readme.includes("https://locdev.app/docs"));
+		const hasDocsLink = Array.from(readme.matchAll(/\]\(([^)]+)\)/g)).some(
+			([, target]) => {
+				try {
+					const url = new URL(target);
+					return (
+						url.protocol === "https:" &&
+						url.hostname === "locdev.app" &&
+						url.pathname === "/docs"
+					);
+				} catch {
+					return false;
+				}
+			},
+		);
+		assert.ok(hasDocsLink, `${locale}: missing https://locdev.app/docs link`);
 		assert.ok(readme.includes(`CHANGELOG${suffix}.md`));
 		assert.ok(readme.includes(`https://locdev.app/${locale}/donate`));
 		assert.ok(readme.includes('alt="LocDev"'));
