@@ -24,7 +24,7 @@ const plural = new RegExp(String.raw`\btn\(\s*${literal}\s*,\s*${literal}`, "g")
 const text = (double, single) =>
   double !== undefined
     ? JSON.parse(`"${double}"`)
-    : JSON.parse(`"${single.replace(/\\'/g, "'").replace(/"/g, '\\"')}"`);
+    : JSON.parse(JSON.stringify(single.replace(/\\'/g, "'")));
 for (const file of files) {
   const src = readFileSync(file, "utf8");
   for (const m of src.matchAll(call)) used.add(text(m[1], m[2]));
