@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   dependencies:
-    name: Dependencies
+    name: Rust dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,16 +50,29 @@ jobs:
           rm "$name.tar.gz"
       - name: "Rust: vulnerabilities, yanked versions, licenses and sources"
         run: cargo deny check
+
+  npm:
+    name: Node dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: apps/desktop/package.json
-      # Each one runs even if another found something.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        id: node
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Run both audits after setup, even if the first finds an advisory.
       - name: "npm: vulnerabilities of the app"
-        if: ${{ !cancelled() }}
         run: pnpm audit
         working-directory: apps/desktop
       - name: "npm: vulnerabilities of the site"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         run: pnpm audit
         working-directory: apps/docs
 
