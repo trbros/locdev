@@ -3453,6 +3453,20 @@ http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
         })
         .await
         .unwrap();
+
+    // Wait until the upstream HTTP server is ready.
+    tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            if http_get(port, "/").await.is_ok_and(|body| !body.is_empty()) {
+                break;
+            }
+
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("the upstream HTTP server never became ready");
+
     let error = daemon
         .call(start(vec!["not-an-email".into()]))
         .await
