@@ -1,0 +1,45 @@
+name: Framework integration
+description: Request detection, runtime support or a development command for a stack.
+title: "[Framework] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        [Search existing issues](https://github.com/trbros/locdev/issues) and read the [Code of Conduct](https://github.com/trbros/locdev/blob/main/CODE_OF_CONDUCT.md).
+
+        **This form is public.** Remove tokens, private hostnames, home paths, certificates, database dumps and .env contents. For vulnerabilities, use the [security reporting instructions](https://locdev.app/en/security).
+  - type: input
+    id: framework
+    attributes:
+      label: Framework and version
+      description: Include a link to its official documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: Project markers
+      description: Which files or dependencies distinguish it? Include a small directory tree.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Development command
+      description: Show how to start the server and set the listening host and port.
+    validations:
+      required: true
+  - type: textarea
+    id: integration
+    attributes:
+      label: Requested integration
+      description: Describe what LocDev should detect or suggest and how you would confirm it works.
+    validations:
+      required: true
+  - type: textarea
+    id: runtime
+    attributes:
+      label: Runtime and platform constraints
+      description: List required tools, versions or OS differences.

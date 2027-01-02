@@ -1,0 +1,53 @@
+name: Feature request
+description: Request a new capability in LocDev.
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        [Search existing issues](https://github.com/trbros/locdev/issues) and read the [Code of Conduct](https://github.com/trbros/locdev/blob/main/CODE_OF_CONDUCT.md).
+
+        **This form is public.** Remove tokens, private hostnames, home paths, certificates, database dumps and .env contents. For vulnerabilities, use the [security reporting instructions](https://locdev.app/en/security).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI or terminal UI
+        - Daemon or IPC
+        - Desktop app
+        - Domains, DNS or HTTPS
+        - Framework detection
+        - Runtimes and services
+        - Storage or subdomain packages
+        - Installer or updater
+        - Documentation site
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Which local development task are you trying to complete?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: Describe a concrete example and how you would know the feature works.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+      description: What have you tried? Why is it insufficient?
+  - type: textarea
+    id: impact
+    attributes:
+      label: Compatibility and trade-offs
+      description: Consider shared ports, DNS, certificate trust, stored data and platform differences.
